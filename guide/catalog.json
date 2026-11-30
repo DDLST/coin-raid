@@ -225,6 +225,10 @@
       "description": "Полный сброс, обновление времени и диспетчер отдельных режимов сессии.",
       "group": "core"
     },
+    "src/game/core/Telemetry.ts": {
+      "description": "Журнал событий игры в текущей вкладке и выгрузка JSON.",
+      "group": "core"
+    },
     "src/game/core/BossAwakeningSystem.ts": {
       "description": "Условие пробуждения босса по осколкам и однократный переход к его появлению.",
       "group": "core"
