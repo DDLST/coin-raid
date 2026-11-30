@@ -171,23 +171,6 @@ button:disabled {
   z-index: 11;
   background: #102d2499;
 }
-.guide-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-}
-.guide-title strong {
-  font-size: 9px;
-  letter-spacing: 1.5px;
-  color: #b9e3d4;
-}
-.guide-title button {
-  background: none;
-  color: #e3e7d4;
-  font-size: 23px;
-  padding: 0 3px;
-  line-height: 1;
-}
 .guide p {
   font-size: 10px;
   line-height: 1.45;
@@ -1715,9 +1698,6 @@ button:disabled {
   .guide-grid span {
     font-size: 12px;
   }
-  .guide-title strong {
-    font-size: 11px;
-  }
   .guide .guide-tip {
     font-size: 11px;
   }
@@ -1949,9 +1929,6 @@ button:disabled {
   background: #0e2926bb;
   border: 1px solid #d1e1c33a;
   box-shadow: 0 10px 36px #0004;
-}
-.guide-title strong {
-  font-size: 13px;
 }
 .guide p {
   font-size: 13px;
@@ -2186,9 +2163,6 @@ button:disabled {
     bottom: 12px;
     width: 350px;
     max-width: 43vw;
-  }
-  .guide-title strong {
-    font-size: 11px;
   }
   .guide-grid b,
   .guide-grid span {
@@ -3010,12 +2984,68 @@ body.at-title #counter-ready,
 body.at-title #achievement-banner,
 body.at-title #boss-countdown,
 body.at-title #checkpoint-banner,
-body.at-title #guide,
+body.at-title #guide-dock,
 body.at-title #route-marker,
 body.at-title #interaction,
 body.at-title #training-panel,
 body.at-title #toast {
   display: none;
+}
+#guide-dock {
+  position: fixed;
+  top: max(68px, calc(env(safe-area-inset-top) + 54px));
+  left: max(12px, env(safe-area-inset-left));
+  z-index: 11;
+  display: grid;
+  justify-items: start;
+  gap: 6px;
+  width: min(306px, calc(100vw - 24px));
+  pointer-events: none;
+}
+#guide-toggle {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  min-height: 34px;
+  padding: 5px 10px;
+  border: 1px solid #b4d2bb80;
+  border-radius: 8px;
+  background: #102a26cd;
+  color: #edf1db;
+  font-size: 12px;
+  font-weight: 650;
+  pointer-events: auto;
+}
+#guide-toggle:hover {
+  background: #1b433b;
+}
+#guide-toggle kbd {
+  padding: 1px 5px;
+  border: 1px solid #b4d2bb59;
+  border-radius: 4px;
+  font-size: 11px;
+}
+#guide-dock > .guide {
+  position: static;
+  width: 100%;
+  max-width: none;
+  max-height: clamp(72px, calc(100dvh - 225px), 330px);
+  padding: 10px 12px;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  pointer-events: auto;
+  background: #102923b3;
+  backdrop-filter: none;
+  box-shadow: 0 6px 20px #0004;
+}
+#guide-dock .guide p:first-child {
+  margin-top: 0;
+}
+@media (max-width: 640px) {
+  #guide-dock {
+    width: min(270px, 68vw);
+  }
 }
 .title-options label {
   display: flex;

@@ -1,6 +1,6 @@
 import Phaser from 'phaser';
 import { PEOPLE } from '../Constants';
-import { attachAtlasFrame, INTERIORS } from '../rendering/ArtworkAssets';
+import { INTERIOR_ATLAS_KEY } from '../rendering/ArtworkAssets';
 import { type Role } from '../story/StoryProgress';
 import { type Bounds, type Point, type Terrain } from '../world/Navigation';
 import { villagePosition } from '../world/WorldLayout';
@@ -38,15 +38,7 @@ export function interiorObstacles(h: Point): Terrain[] {
 }
 export function interiorArt(scene: Phaser.Scene, h: House): Phaser.GameObjects.Container {
   const group = scene.add.container(h.x, h.y).setDepth(13);
-  const room = scene.add.image(0, 0, '__WHITE').setDisplaySize(350, 350).setTint(0x44342b);
-  group.add(room);
-  attachAtlasFrame(
-    room,
-    INTERIORS,
-    PEOPLE.findIndex(({ role }) => role === h.role),
-    350,
-    350,
-  );
+  group.add(scene.add.image(0, 0, INTERIOR_ATLAS_KEY, h.role).setDisplaySize(350, 350));
   const title = scene.add
     .text(0, -183, houseName(h.village, h.role), {
       fontFamily: 'system-ui',

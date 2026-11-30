@@ -174,18 +174,20 @@
 
 Единственный владелец режима и проверка допустимых переходов.
 
-Строк: 52.
+Строк: 59.
 
 | Символ | Строка | Назначение |
 | --- | --- | --- |
 | `GameState` | [3](../src/game/core/GameStateSystem.ts#L3) | Форма данных для проверки TypeScript. |
 | `GameStateSystem` | [20](../src/game/core/GameStateSystem.ts#L20) | Объявление в этом модуле. |
 | `current` | [21](../src/game/core/GameStateSystem.ts#L21) | Поле состояния или ссылка на систему. |
-| `state` | [25](../src/game/core/GameStateSystem.ts#L25) | Режим игры: playing, menu, paused, dialog, shop, map и другие состояния. |
-| `playing` | [29](../src/game/core/GameStateSystem.ts#L29) | Объявление в этом модуле. |
-| `cinematic` | [33](../src/game/core/GameStateSystem.ts#L33) | Объявление в этом модуле. |
-| `transitionTo` | [37](../src/game/core/GameStateSystem.ts#L37) | Проверяет и выполняет переход режима. |
-| `reset` | [48](../src/game/core/GameStateSystem.ts#L48) | Сбрасывает данные или ресурсы, которыми владеет модуль. |
+| `changes` | [22](../src/game/core/GameStateSystem.ts#L22) | Поле состояния или ссылка на систему. |
+| `state` | [26](../src/game/core/GameStateSystem.ts#L26) | Режим игры: playing, menu, paused, dialog, shop, map и другие состояния. |
+| `revision` | [30](../src/game/core/GameStateSystem.ts#L30) | Объявление в этом модуле. |
+| `playing` | [34](../src/game/core/GameStateSystem.ts#L34) | Объявление в этом модуле. |
+| `cinematic` | [38](../src/game/core/GameStateSystem.ts#L38) | Объявление в этом модуле. |
+| `transitionTo` | [42](../src/game/core/GameStateSystem.ts#L42) | Проверяет и выполняет переход режима. |
+| `reset` | [54](../src/game/core/GameStateSystem.ts#L54) | Сбрасывает данные или ресурсы, которыми владеет модуль. |
 
 ### [src/game/core/JourneyState.ts](../src/game/core/JourneyState.ts)
 
@@ -291,7 +293,7 @@
 
 Создаёт сцену Phaser, загружает атласы, связывает системы и вызывает их в игровом цикле.
 
-Строк: 204.
+Строк: 207.
 
 | Символ | Строка | Назначение |
 | --- | --- | --- |
@@ -302,43 +304,43 @@
 | `bossAwakening` | [50](../src/game/GameScene.ts#L50) | Условие и переход к бою с боссом. |
 | `enemySpawner` | [51](../src/game/GameScene.ts#L51) | Волны и часы появления. |
 | `flow` | [52](../src/game/GameScene.ts#L52) | Единственный владелец режима игры. |
-| `hero` | [53](../src/game/GameScene.ts#L53) | Группа PlayerState: текущие ресурсы и боевые окна героя. |
-| `worldState` | [54](../src/game/GameScene.ts#L54) | Группа WorldState: объекты, геометрия, область и погода. |
-| `journey` | [55](../src/game/GameScene.ts#L55) | Группа JourneyState: профиль и прогресс путешествия. |
-| `telemetry` | [56](../src/game/GameScene.ts#L56) | Поле состояния или ссылка на систему. |
-| `ui` | [57](../src/game/GameScene.ts#L57) | Группа InterfaceState: окна, ввод, вкладки и уведомления. |
-| `visuals` | [58](../src/game/GameScene.ts#L58) | Группа RenderState: спрайты и визуальные эффекты. |
-| `player` | [59](../src/game/GameScene.ts#L59) | Контроллер движения, здоровья и лечения героя. Спрайт расположен в visuals.player. |
-| `ultimate` | [60](../src/game/GameScene.ts#L60) | Абсолютное умение героя. |
-| `defeats` | [61](../src/game/GameScene.ts#L61) | Награды и завершение боя. |
-| `enemyAttacks` | [62](../src/game/GameScene.ts#L62) | Обычные приёмы врагов. |
-| `hud` | [63](../src/game/GameScene.ts#L63) | Показатели героя и текущая цель. |
-| `combat` | [64](../src/game/GameScene.ts#L64) | Обычные атаки героя, комбо, навыки, парирование и попадания. |
-| `projectiles` | [65](../src/game/GameScene.ts#L65) | Владелец движения и столкновений снарядов. |
-| `hazards` | [66](../src/game/GameScene.ts#L66) | Владелец времени и попаданий опасных зон. |
-| `effects` | [67](../src/game/GameScene.ts#L67) | Временные визуальные эффекты, частицы и всплывающий текст. |
-| `enemies` | [68](../src/game/GameScene.ts#L68) | Создание, движение, поиск пути и обновление состояния врагов. |
-| `bosses` | [69](../src/game/GameScene.ts#L69) | Предупреждения появления и выполнение уникальных приёмов боссов. |
-| `world` | [70](../src/game/GameScene.ts#L70) | Границы, переходы между областями, камера, контрольные точки и возрождение. |
-| `scenery` | [71](../src/game/GameScene.ts#L71) | Создание декораций биомов и деревень с ленивой загрузкой. |
-| `village` | [72](../src/game/GameScene.ts#L72) | Дома, собеседники, взаимодействия, доставки и быстрое путешествие. |
-| `economy` | [73](../src/game/GameScene.ts#L73) | Сбор осколков, кошелёк, ассортимент, покупки и экипировка. |
-| `achievements` | [74](../src/game/GameScene.ts#L74) | Достижения и очередь уведомлений. |
-| `loot` | [75](../src/game/GameScene.ts#L75) | Сундуки и начисление награды. |
-| `quests` | [76](../src/game/GameScene.ts#L76) | Испытания, сундуки, сюжетные поручения, журнал и достижения. |
-| `menu` | [77](../src/game/GameScene.ts#L77) | Меню, пауза, справка, начальный экран и подтверждение выхода. |
-| `map` | [78](../src/game/GameScene.ts#L78) | Локальная карта, карта мира и выбор области. |
-| `controls` | [79](../src/game/GameScene.ts#L79) | Привязка DOM-кнопок, клавиатуры и мыши, сброс ввода и полноэкранный режим. |
-| `saves` | [80](../src/game/GameScene.ts#L80) | Ручная запись, загрузка и отображение состояния сохранения. |
-| `story` | [81](../src/game/GameScene.ts#L81) | Новое путешествие, сюжетные сцены и похищение оружия. |
-| `tutorial` | [82](../src/game/GameScene.ts#L82) | Вводные карточки, практические уроки и подсказки обучения. |
-| `actors` | [83](../src/game/GameScene.ts#L83) | Позы, руки, оружие, враги, жители и отрисовка границ биома. |
-| `weather` | [84](../src/game/GameScene.ts#L84) | Дождь, гроза, метеоры, ураган и замедление от поверхности. |
-| `create` | [93](../src/game/GameScene.ts#L93) | Создание объектов сцены, подключение управления и запуск путешествия. |
-| `element` | [134](../src/game/GameScene.ts#L134) | Получение обязательного DOM-элемента по id с проверкой его наличия. |
-| `seals` | [141](../src/game/GameScene.ts#L141) | Число уже побеждённых боссов. |
-| `update` | [145](../src/game/GameScene.ts#L145) | Порядок обновления систем на каждом кадре; пауза останавливает игровые действия. |
-| `syncWorldClock` | [197](../src/game/GameScene.ts#L197) | Объявление в этом модуле. |
+| `hero` | [56](../src/game/GameScene.ts#L56) | Группа PlayerState: текущие ресурсы и боевые окна героя. |
+| `worldState` | [57](../src/game/GameScene.ts#L57) | Группа WorldState: объекты, геометрия, область и погода. |
+| `journey` | [58](../src/game/GameScene.ts#L58) | Группа JourneyState: профиль и прогресс путешествия. |
+| `telemetry` | [59](../src/game/GameScene.ts#L59) | Поле состояния или ссылка на систему. |
+| `ui` | [60](../src/game/GameScene.ts#L60) | Группа InterfaceState: окна, ввод, вкладки и уведомления. |
+| `visuals` | [61](../src/game/GameScene.ts#L61) | Группа RenderState: спрайты и визуальные эффекты. |
+| `player` | [62](../src/game/GameScene.ts#L62) | Контроллер движения, здоровья и лечения героя. Спрайт расположен в visuals.player. |
+| `ultimate` | [63](../src/game/GameScene.ts#L63) | Абсолютное умение героя. |
+| `defeats` | [64](../src/game/GameScene.ts#L64) | Награды и завершение боя. |
+| `enemyAttacks` | [65](../src/game/GameScene.ts#L65) | Обычные приёмы врагов. |
+| `hud` | [66](../src/game/GameScene.ts#L66) | Показатели героя и текущая цель. |
+| `combat` | [67](../src/game/GameScene.ts#L67) | Обычные атаки героя, комбо, навыки, парирование и попадания. |
+| `projectiles` | [68](../src/game/GameScene.ts#L68) | Владелец движения и столкновений снарядов. |
+| `hazards` | [69](../src/game/GameScene.ts#L69) | Владелец времени и попаданий опасных зон. |
+| `effects` | [70](../src/game/GameScene.ts#L70) | Временные визуальные эффекты, частицы и всплывающий текст. |
+| `enemies` | [71](../src/game/GameScene.ts#L71) | Создание, движение, поиск пути и обновление состояния врагов. |
+| `bosses` | [72](../src/game/GameScene.ts#L72) | Предупреждения появления и выполнение уникальных приёмов боссов. |
+| `world` | [73](../src/game/GameScene.ts#L73) | Границы, переходы между областями, камера, контрольные точки и возрождение. |
+| `scenery` | [74](../src/game/GameScene.ts#L74) | Создание декораций биомов и деревень с ленивой загрузкой. |
+| `village` | [75](../src/game/GameScene.ts#L75) | Дома, собеседники, взаимодействия, доставки и быстрое путешествие. |
+| `economy` | [76](../src/game/GameScene.ts#L76) | Сбор осколков, кошелёк, ассортимент, покупки и экипировка. |
+| `achievements` | [77](../src/game/GameScene.ts#L77) | Достижения и очередь уведомлений. |
+| `loot` | [78](../src/game/GameScene.ts#L78) | Сундуки и начисление награды. |
+| `quests` | [79](../src/game/GameScene.ts#L79) | Испытания, сундуки, сюжетные поручения, журнал и достижения. |
+| `menu` | [80](../src/game/GameScene.ts#L80) | Меню, пауза, справка, начальный экран и подтверждение выхода. |
+| `map` | [81](../src/game/GameScene.ts#L81) | Локальная карта, карта мира и выбор области. |
+| `controls` | [82](../src/game/GameScene.ts#L82) | Привязка DOM-кнопок, клавиатуры и мыши, сброс ввода и полноэкранный режим. |
+| `saves` | [83](../src/game/GameScene.ts#L83) | Ручная запись, загрузка и отображение состояния сохранения. |
+| `story` | [84](../src/game/GameScene.ts#L84) | Новое путешествие, сюжетные сцены и похищение оружия. |
+| `tutorial` | [85](../src/game/GameScene.ts#L85) | Вводные карточки, практические уроки и подсказки обучения. |
+| `actors` | [86](../src/game/GameScene.ts#L86) | Позы, руки, оружие, враги, жители и отрисовка границ биома. |
+| `weather` | [87](../src/game/GameScene.ts#L87) | Дождь, гроза, метеоры, ураган и замедление от поверхности. |
+| `create` | [96](../src/game/GameScene.ts#L96) | Создание объектов сцены, подключение управления и запуск путешествия. |
+| `element` | [137](../src/game/GameScene.ts#L137) | Получение обязательного DOM-элемента по id с проверкой его наличия. |
+| `seals` | [144](../src/game/GameScene.ts#L144) | Число уже побеждённых боссов. |
+| `update` | [148](../src/game/GameScene.ts#L148) | Порядок обновления систем на каждом кадре; пауза останавливает игровые действия. |
+| `syncWorldClock` | [200](../src/game/GameScene.ts#L200) | Объявление в этом модуле. |
 
 ### [src/main.ts](../src/main.ts)
 
@@ -837,7 +839,7 @@
 
 Границы, переходы между областями, камера, контрольные точки и возрождение.
 
-Строк: 440.
+Строк: 439.
 
 | Символ | Строка | Назначение |
 | --- | --- | --- |
@@ -847,14 +849,14 @@
 | `playerBounds` | [48](../src/game/world/WorldSystem.ts#L48) | Допустимые границы героя с учётом печати, деревни и интерьера. |
 | `activeTerrain` | [87](../src/game/world/WorldSystem.ts#L87) | Выбирает препятствия улицы или комнаты. |
 | `configureCamera` | [93](../src/game/world/WorldSystem.ts#L93) | Масштабирует камеру, ведёт героя или центрирует комнату. |
-| `freePosition` | [114](../src/game/world/WorldSystem.ts#L114) | Находит свободную точку появления; при неудаче использует сетку навигации. |
-| `clearActors` | [137](../src/game/world/WorldSystem.ts#L137) | Удаляет динамические объекты и сбрасывает временные боевые состояния. |
-| `startRegion` | [178](../src/game/world/WorldSystem.ts#L178) | Подготавливает биом, врагов и силу, сбрасывает бой и при необходимости запускает сцену похищения. |
-| `reachCheckpoint` | [273](../src/game/world/WorldSystem.ts#L273) | Показывает имя достигнутого костра. |
-| `respawn` | [280](../src/game/world/WorldSystem.ts#L280) | Возвращает героя после смерти и обновляет испытания непройденного биома. |
-| `checkProgress` | [308](../src/game/world/WorldSystem.ts#L308) | Проверяет квоту силы и смерть босса, открывает путь и запускает переходы. |
-| `startVillage` | [357](../src/game/world/WorldSystem.ts#L357) | Активирует деревню, костёр, камеру и восстановление при возвращении. |
-| `freeNear` | [414](../src/game/world/WorldSystem.ts#L414) | Подбирает ближайшую свободную точку для сюжетного объекта. |
+| `freePosition` | [113](../src/game/world/WorldSystem.ts#L113) | Находит свободную точку появления; при неудаче использует сетку навигации. |
+| `clearActors` | [136](../src/game/world/WorldSystem.ts#L136) | Удаляет динамические объекты и сбрасывает временные боевые состояния. |
+| `startRegion` | [177](../src/game/world/WorldSystem.ts#L177) | Подготавливает биом, врагов и силу, сбрасывает бой и при необходимости запускает сцену похищения. |
+| `reachCheckpoint` | [272](../src/game/world/WorldSystem.ts#L272) | Показывает имя достигнутого костра. |
+| `respawn` | [279](../src/game/world/WorldSystem.ts#L279) | Возвращает героя после смерти и обновляет испытания непройденного биома. |
+| `checkProgress` | [307](../src/game/world/WorldSystem.ts#L307) | Проверяет квоту силы и смерть босса, открывает путь и запускает переходы. |
+| `startVillage` | [356](../src/game/world/WorldSystem.ts#L356) | Активирует деревню, костёр, камеру и восстановление при возвращении. |
+| `freeNear` | [413](../src/game/world/WorldSystem.ts#L413) | Подбирает ближайшую свободную точку для сюжетного объекта. |
 
 ## Деревни
 
@@ -875,7 +877,7 @@
 
 Координаты домов, двери, границы интерьеров, препятствия и оформление помещений.
 
-Строк: 73.
+Строк: 65.
 
 | Символ | Строка | Назначение |
 | --- | --- | --- |
@@ -891,30 +893,32 @@
 | `interiorBounds` | [24](../src/game/village/VillageLayout.ts#L24) | Границы перемещения в комнате. |
 | `interiorObstacles` | [33](../src/game/village/VillageLayout.ts#L33) | Непроходимые предметы комнаты. |
 | `interiorArt` | [39](../src/game/village/VillageLayout.ts#L39) | Рисует интерьер и его название. |
-| `attachAtlasFrame` | [43](../src/game/village/VillageLayout.ts#L43) | Объявление в этом модуле. |
 
 ### [src/game/village/VillageSystem.ts](../src/game/village/VillageSystem.ts)
 
 Дома, собеседники, взаимодействия, доставки и быстрое путешествие.
 
-Строк: 360.
+Строк: 411.
 
 | Символ | Строка | Назначение |
 | --- | --- | --- |
-| `VillageSystem` | [15](../src/game/village/VillageSystem.ts#L15) | Объявление в этом модуле. |
-| `updateCamp` | [17](../src/game/village/VillageSystem.ts#L17) | Выбирает ближайшую дверь, жителя, сундук или предмет для E. |
-| `enterHouse` | [89](../src/game/village/VillageSystem.ts#L89) | Скрывает улицу и помещает героя в интерьер дома. |
-| `clearInterior` | [121](../src/game/village/VillageSystem.ts#L121) | Удаляет интерьер и возвращает видимость наружных объектов. |
-| `exitHouse` | [143](../src/game/village/VillageSystem.ts#L143) | Возвращает героя к двери на улице. |
-| `interact` | [163](../src/game/village/VillageSystem.ts#L163) | Исполняет доступное действие E по ближайшей цели. |
-| `say` | [218](../src/game/village/VillageSystem.ts#L218) | Начинает постепенный вывод реплики. |
-| `leaveDialog` | [224](../src/game/village/VillageSystem.ts#L224) | Закрывает разговор и возвращает управление. |
-| `openTravel` | [230](../src/game/village/VillageSystem.ts#L230) | Строит список посещённых деревень для перехода. |
-| `closeTravel` | [251](../src/game/village/VillageSystem.ts#L251) | Возвращает из списка путешествий в меню. |
-| `travelTo` | [257](../src/game/village/VillageSystem.ts#L257) | Перемещает к доступному посещённому костру. |
-| `renderDeliveryTalk` | [282](../src/game/village/VillageSystem.ts#L282) | Обновляет кнопку доставки для текущего жителя. |
-| `talkDelivery` | [309](../src/game/village/VillageSystem.ts#L309) | Принимает, передаёт или завершает доставку и выдаёт награду. |
-| `updateDialog` | [352](../src/game/village/VillageSystem.ts#L352) | Объявление в этом модуле. |
+| `VillageSystem` | [16](../src/game/village/VillageSystem.ts#L16) | Объявление в этом модуле. |
+| `interiorPrefetchStarted` | [17](../src/game/village/VillageSystem.ts#L17) | Поле состояния или ссылка на систему. |
+| `pendingEntrance` | [18](../src/game/village/VillageSystem.ts#L18) | Поле состояния или ссылка на систему. |
+| `updateCamp` | [21](../src/game/village/VillageSystem.ts#L21) | Выбирает ближайшую дверь, жителя, сундук или предмет для E. |
+| `requestEntrance` | [103](../src/game/village/VillageSystem.ts#L103) | Ожидает готовности рисунка и проверяет, что герой всё ещё стоит у двери. |
+| `enterHouse` | [139](../src/game/village/VillageSystem.ts#L139) | Скрывает улицу и помещает героя в готовый интерьер дома. |
+| `clearInterior` | [171](../src/game/village/VillageSystem.ts#L171) | Удаляет интерьер и возвращает видимость наружных объектов. |
+| `exitHouse` | [194](../src/game/village/VillageSystem.ts#L194) | Возвращает героя к двери на улице. |
+| `interact` | [214](../src/game/village/VillageSystem.ts#L214) | Исполняет доступное действие E по ближайшей цели. |
+| `say` | [269](../src/game/village/VillageSystem.ts#L269) | Начинает постепенный вывод реплики. |
+| `leaveDialog` | [275](../src/game/village/VillageSystem.ts#L275) | Закрывает разговор и возвращает управление. |
+| `openTravel` | [281](../src/game/village/VillageSystem.ts#L281) | Строит список посещённых деревень для перехода. |
+| `closeTravel` | [302](../src/game/village/VillageSystem.ts#L302) | Возвращает из списка путешествий в меню. |
+| `travelTo` | [308](../src/game/village/VillageSystem.ts#L308) | Перемещает к доступному посещённому костру. |
+| `renderDeliveryTalk` | [333](../src/game/village/VillageSystem.ts#L333) | Обновляет кнопку доставки для текущего жителя. |
+| `talkDelivery` | [360](../src/game/village/VillageSystem.ts#L360) | Принимает, передаёт или завершает доставку и выдаёт награду. |
+| `updateDialog` | [403](../src/game/village/VillageSystem.ts#L403) | Объявление в этом модуле. |
 
 ## Торговля и осколки
 
@@ -1260,17 +1264,18 @@
 
 Декодирование обязательных атласов, общий кеш рисунков и подключение декораций по запросу.
 
-Строк: 124.
+Строк: 140.
 
 | Символ | Строка | Назначение |
 | --- | --- | --- |
-| `LANDMARKS` | [30](../src/game/rendering/ArtworkAssets.ts#L30) | Параметры, таблица данных или функция, объявленная константой. |
-| `INTERIORS` | [36](../src/game/rendering/ArtworkAssets.ts#L36) | Параметры, таблица данных или функция, объявленная константой. |
-| `LoadedArtwork` | [43](../src/game/rendering/ArtworkAssets.ts#L43) | Форма данных для проверки TypeScript. |
-| `loadImage` | [47](../src/game/rendering/ArtworkAssets.ts#L47) | Объявление в этом модуле. |
-| `loadStartupArtwork` | [66](../src/game/rendering/ArtworkAssets.ts#L66) | Объявление в этом модуле. |
-| `onProgress` | [67](../src/game/rendering/ArtworkAssets.ts#L67) | Поле состояния или ссылка на систему. |
-| `attachAtlasFrame` | [81](../src/game/rendering/ArtworkAssets.ts#L81) | Объявление в этом модуле. |
+| `LANDMARKS` | [31](../src/game/rendering/ArtworkAssets.ts#L31) | Параметры, таблица данных или функция, объявленная константой. |
+| `INTERIOR_ATLAS_KEY` | [37](../src/game/rendering/ArtworkAssets.ts#L37) | Параметры, таблица данных или функция, объявленная константой. |
+| `LoadedArtwork` | [39](../src/game/rendering/ArtworkAssets.ts#L39) | Форма данных для проверки TypeScript. |
+| `loadImage` | [43](../src/game/rendering/ArtworkAssets.ts#L43) | Объявление в этом модуле. |
+| `loadStartupArtwork` | [62](../src/game/rendering/ArtworkAssets.ts#L62) | Объявление в этом модуле. |
+| `onProgress` | [63](../src/game/rendering/ArtworkAssets.ts#L63) | Поле состояния или ссылка на систему. |
+| `loadInteriorArtwork` | [77](../src/game/rendering/ArtworkAssets.ts#L77) | Объявление в этом модуле. |
+| `attachAtlasFrame` | [97](../src/game/rendering/ArtworkAssets.ts#L97) | Объявление в этом модуле. |
 
 ### [src/game/rendering/Atmosphere.ts](../src/game/rendering/Atmosphere.ts)
 
@@ -1716,16 +1721,19 @@
 
 Ручная запись, загрузка и отображение состояния сохранения.
 
-Строк: 287.
+Строк: 341.
 
 | Символ | Строка | Назначение |
 | --- | --- | --- |
-| `SaveSystem` | [18](../src/game/persistence/SaveSystem.ts#L18) | Объявление в этом модуле. |
-| `initialize` | [20](../src/game/persistence/SaveSystem.ts#L20) | Объявление в этом модуле. |
-| `refreshSaveUI` | [31](../src/game/persistence/SaveSystem.ts#L31) | Обновляет доступность загрузки и текст о ручном сохранении. |
-| `snapshot` | [43](../src/game/persistence/SaveSystem.ts#L43) | Создаёт объект сохранения из текущего состояния систем. |
-| `saveProgress` | [111](../src/game/persistence/SaveSystem.ts#L111) | Пишет JSON в localStorage из меню, паузы или финала. |
-| `loadProgress` | [135](../src/game/persistence/SaveSystem.ts#L135) | Проверяет запись, восстанавливает профиль, объекты и окна, сбрасывает временные эффекты. |
+| `SaveSystem` | [19](../src/game/persistence/SaveSystem.ts#L19) | Объявление в этом модуле. |
+| `interiorLoadRevision` | [20](../src/game/persistence/SaveSystem.ts#L20) | Поле состояния или ссылка на систему. |
+| `initialize` | [23](../src/game/persistence/SaveSystem.ts#L23) | Объявление в этом модуле. |
+| `refreshSaveUI` | [34](../src/game/persistence/SaveSystem.ts#L34) | Обновляет доступность загрузки и текст о ручном сохранении. |
+| `snapshot` | [49](../src/game/persistence/SaveSystem.ts#L49) | Создаёт объект сохранения из текущего состояния систем. |
+| `saveProgress` | [117](../src/game/persistence/SaveSystem.ts#L117) | Пишет JSON в localStorage из меню, паузы или финала. |
+| `loadProgress` | [141](../src/game/persistence/SaveSystem.ts#L141) | Проверяет запись, восстанавливает профиль, объекты и окна, сбрасывает временные эффекты. |
+| `loadSavedInterior` | [174](../src/game/persistence/SaveSystem.ts#L174) | Объявление в этом модуле. |
+| `applyProgress` | [210](../src/game/persistence/SaveSystem.ts#L210) | Объявление в этом модуле. |
 
 ## Интерфейс и ввод
 
@@ -1733,7 +1741,7 @@
 
 DOM-разметка игровых окон и идентификаторы, к которым обращаются контроллеры.
 
-Строк: 470.
+Строк: 483.
 
 ### [src/game/ui/HudController.ts](../src/game/ui/HudController.ts)
 
@@ -1750,25 +1758,25 @@ DOM-разметка игровых окон и идентификаторы, к
 
 Привязка DOM-кнопок, клавиатуры и мыши, сброс ввода и полноэкранный режим.
 
-Строк: 570.
+Строк: 584.
 
 | Символ | Строка | Назначение |
 | --- | --- | --- |
 | `InputController` | [11](../src/game/ui/InputController.ts#L11) | Объявление в этом модуле. |
 | `disposers` | [12](../src/game/ui/InputController.ts#L12) | Поле состояния или ссылка на систему. |
 | `bindControls` | [14](../src/game/ui/InputController.ts#L14) | Подключает DOM-кнопки, события мыши, клавиатуры, скрытия вкладки и предупреждение о выходе. |
-| `fullscreen` | [450](../src/game/ui/InputController.ts#L450) | Переключает полноэкранный режим браузера. |
-| `resetInput` | [460](../src/game/ui/InputController.ts#L460) | Сбрасывает движение, удержание мыши и клавиши. |
-| `updateGlobal` | [467](../src/game/ui/InputController.ts#L467) | Объявление в этом модуле. |
-| `updatePlaying` | [526](../src/game/ui/InputController.ts#L526) | Объявление в этом модуле. |
-| `bindPointer` | [557](../src/game/ui/InputController.ts#L557) | Объявление в этом модуле. |
-| `destroy` | [563](../src/game/ui/InputController.ts#L563) | Объявление в этом модуле. |
+| `fullscreen` | [467](../src/game/ui/InputController.ts#L467) | Переключает полноэкранный режим браузера. |
+| `resetInput` | [477](../src/game/ui/InputController.ts#L477) | Сбрасывает движение, удержание мыши и клавиши. |
+| `updateGlobal` | [484](../src/game/ui/InputController.ts#L484) | Объявление в этом модуле. |
+| `updatePlaying` | [540](../src/game/ui/InputController.ts#L540) | Объявление в этом модуле. |
+| `bindPointer` | [571](../src/game/ui/InputController.ts#L571) | Объявление в этом модуле. |
+| `destroy` | [577](../src/game/ui/InputController.ts#L577) | Объявление в этом модуле. |
 
 ### [src/game/ui/InterfaceState.ts](../src/game/ui/InterfaceState.ts)
 
 Выбранные вкладки, ввод и временные данные окон; режим здесь не хранится.
 
-Строк: 55.
+Строк: 56.
 
 | Символ | Строка | Назначение |
 | --- | --- | --- |
@@ -1842,8 +1850,7 @@ DOM-разметка игровых окон и идентификаторы, к
 | `renderSkills` | [106](../src/game/ui/MenuController.ts#L106) | Выводит навыки текущего оружия и условия изучения. |
 | `renderEquipment` | [132](../src/game/ui/MenuController.ts#L132) | Выводит страницы принадлежащих герою вещей. |
 | `renderAudio` | [157](../src/game/ui/MenuController.ts#L157) | Показывает текущие громкости и выключение звука. |
-| `setGuideText` | [169](../src/game/ui/MenuController.ts#L169) | Обновляет краткую справку управления. |
-| `syncGuide` | [182](../src/game/ui/MenuController.ts#L182) | Согласует видимость справки с режимом игры. |
+| `syncGuide` | [169](../src/game/ui/MenuController.ts#L169) | Согласует видимость полупрозрачной справки и её кнопки с режимом игры. |
 | `toggleGuide` | [190](../src/game/ui/MenuController.ts#L190) | Включает или убирает справку. |
 | `togglePause` | [196](../src/game/ui/MenuController.ts#L196) | Ставит мир на паузу и продолжает его. |
 | `showPauseModal` | [210](../src/game/ui/MenuController.ts#L210) | Показывает окно привала. |
@@ -1874,7 +1881,7 @@ DOM-разметка игровых окон и идентификаторы, к
 
 Внешний вид HUD, окон, карты, магазина, истории и адаптация к размеру экрана.
 
-Строк: 3210.
+Строк: 3240.
 
 | Символ | Строка | Назначение |
 | --- | --- | --- |
@@ -1949,577 +1956,591 @@ DOM-разметка игровых окон и идентификаторы, к
 | `width` | [169](../src/style.css#L169) | Поле состояния или ссылка на систему. |
 | `padding` | [170](../src/style.css#L170) | Поле состояния или ссылка на систему. |
 | `background` | [172](../src/style.css#L172) | Поле состояния или ссылка на систему. |
-| `display` | [175](../src/style.css#L175) | Поле состояния или ссылка на систему. |
-| `color` | [182](../src/style.css#L182) | Поле состояния или ссылка на систему. |
-| `background` | [185](../src/style.css#L185) | Поле состояния или ссылка на систему. |
-| `color` | [186](../src/style.css#L186) | Поле состояния или ссылка на систему. |
-| `padding` | [188](../src/style.css#L188) | Поле состояния или ссылка на систему. |
-| `color` | [194](../src/style.css#L194) | Поле состояния или ссылка на систему. |
-| `margin` | [195](../src/style.css#L195) | Поле состояния или ссылка на систему. |
-| `display` | [198](../src/style.css#L198) | Поле состояния или ссылка на систему. |
-| `gap` | [200](../src/style.css#L200) | Поле состояния или ссылка на систему. |
-| `color` | [204](../src/style.css#L204) | Поле состояния или ссылка на систему. |
-| `display` | [207](../src/style.css#L207) | Поле состояния или ссылка на систему. |
-| `color` | [208](../src/style.css#L208) | Поле состояния или ссылка на систему. |
-| `color` | [214](../src/style.css#L214) | Поле состояния или ссылка на систему. |
-| `position` | [218](../src/style.css#L218) | Поле состояния или ссылка на систему. |
-| `left` | [219](../src/style.css#L219) | Поле состояния или ссылка на систему. |
-| `bottom` | [220](../src/style.css#L220) | Поле состояния или ссылка на систему. |
-| `transform` | [221](../src/style.css#L221) | Поле состояния или ссылка на систему. |
-| `background` | [225](../src/style.css#L225) | Поле состояния или ссылка на систему. |
-| `border` | [226](../src/style.css#L226) | Поле состояния или ссылка на систему. |
-| `padding` | [227](../src/style.css#L227) | Поле состояния или ссылка на систему. |
-| `color` | [229](../src/style.css#L229) | Поле состояния или ссылка на систему. |
-| `opacity` | [231](../src/style.css#L231) | Поле состояния или ссылка на систему. |
-| `transition` | [232](../src/style.css#L232) | Поле состояния или ссылка на систему. |
-| `opacity` | [236](../src/style.css#L236) | Поле состояния или ссылка на систему. |
-| `position` | [239](../src/style.css#L239) | Поле состояния или ссылка на систему. |
-| `left` | [240](../src/style.css#L240) | Поле состояния или ссылка на систему. |
-| `top` | [241](../src/style.css#L241) | Поле состояния или ссылка на систему. |
-| `transform` | [242](../src/style.css#L242) | Поле состояния или ссылка на систему. |
-| `width` | [246](../src/style.css#L246) | Поле состояния или ссылка на систему. |
-| `padding` | [247](../src/style.css#L247) | Поле состояния или ссылка на систему. |
-| `background` | [248](../src/style.css#L248) | Поле состояния или ссылка на систему. |
-| `display` | [252](../src/style.css#L252) | Поле состояния или ссылка на систему. |
-| `color` | [254](../src/style.css#L254) | Поле состояния или ссылка на систему. |
-| `display` | [258](../src/style.css#L258) | Поле состояния или ссылка на систему. |
-| `margin` | [261](../src/style.css#L261) | Поле состояния или ссылка на систему. |
-| `color` | [264](../src/style.css#L264) | Поле состояния или ссылка на систему. |
+| `color` | [177](../src/style.css#L177) | Поле состояния или ссылка на систему. |
+| `margin` | [178](../src/style.css#L178) | Поле состояния или ссылка на систему. |
+| `display` | [181](../src/style.css#L181) | Поле состояния или ссылка на систему. |
+| `gap` | [183](../src/style.css#L183) | Поле состояния или ссылка на систему. |
+| `color` | [187](../src/style.css#L187) | Поле состояния или ссылка на систему. |
+| `display` | [190](../src/style.css#L190) | Поле состояния или ссылка на систему. |
+| `color` | [191](../src/style.css#L191) | Поле состояния или ссылка на систему. |
+| `color` | [197](../src/style.css#L197) | Поле состояния или ссылка на систему. |
+| `position` | [201](../src/style.css#L201) | Поле состояния или ссылка на систему. |
+| `left` | [202](../src/style.css#L202) | Поле состояния или ссылка на систему. |
+| `bottom` | [203](../src/style.css#L203) | Поле состояния или ссылка на систему. |
+| `transform` | [204](../src/style.css#L204) | Поле состояния или ссылка на систему. |
+| `background` | [208](../src/style.css#L208) | Поле состояния или ссылка на систему. |
+| `border` | [209](../src/style.css#L209) | Поле состояния или ссылка на систему. |
+| `padding` | [210](../src/style.css#L210) | Поле состояния или ссылка на систему. |
+| `color` | [212](../src/style.css#L212) | Поле состояния или ссылка на систему. |
+| `opacity` | [214](../src/style.css#L214) | Поле состояния или ссылка на систему. |
+| `transition` | [215](../src/style.css#L215) | Поле состояния или ссылка на систему. |
+| `opacity` | [219](../src/style.css#L219) | Поле состояния или ссылка на систему. |
+| `position` | [222](../src/style.css#L222) | Поле состояния или ссылка на систему. |
+| `left` | [223](../src/style.css#L223) | Поле состояния или ссылка на систему. |
+| `top` | [224](../src/style.css#L224) | Поле состояния или ссылка на систему. |
+| `transform` | [225](../src/style.css#L225) | Поле состояния или ссылка на систему. |
+| `width` | [229](../src/style.css#L229) | Поле состояния или ссылка на систему. |
+| `padding` | [230](../src/style.css#L230) | Поле состояния или ссылка на систему. |
+| `background` | [231](../src/style.css#L231) | Поле состояния или ссылка на систему. |
+| `display` | [235](../src/style.css#L235) | Поле состояния или ссылка на систему. |
+| `color` | [237](../src/style.css#L237) | Поле состояния или ссылка на систему. |
+| `display` | [241](../src/style.css#L241) | Поле состояния или ссылка на систему. |
+| `margin` | [244](../src/style.css#L244) | Поле состояния или ссылка на систему. |
+| `color` | [247](../src/style.css#L247) | Поле состояния или ссылка на систему. |
+| `position` | [251](../src/style.css#L251) | Поле состояния или ссылка на систему. |
+| `left` | [252](../src/style.css#L252) | Поле состояния или ссылка на систему. |
+| `bottom` | [253](../src/style.css#L253) | Поле состояния или ссылка на систему. |
+| `transform` | [254](../src/style.css#L254) | Поле состояния или ссылка на систему. |
+| `padding` | [259](../src/style.css#L259) | Поле состояния или ссылка на систему. |
+| `color` | [261](../src/style.css#L261) | Поле состояния или ссылка на систему. |
+| `background` | [262](../src/style.css#L262) | Поле состояния или ссылка на систему. |
 | `position` | [268](../src/style.css#L268) | Поле состояния или ссылка на систему. |
-| `left` | [269](../src/style.css#L269) | Поле состояния или ссылка на систему. |
-| `bottom` | [270](../src/style.css#L270) | Поле состояния или ссылка на систему. |
-| `transform` | [271](../src/style.css#L271) | Поле состояния или ссылка на систему. |
-| `padding` | [276](../src/style.css#L276) | Поле состояния или ссылка на систему. |
-| `color` | [278](../src/style.css#L278) | Поле состояния или ссылка на систему. |
-| `background` | [279](../src/style.css#L279) | Поле состояния или ссылка на систему. |
-| `position` | [285](../src/style.css#L285) | Поле состояния или ссылка на систему. |
-| `inset` | [286](../src/style.css#L286) | Поле состояния или ссылка на систему. |
-| `background` | [288](../src/style.css#L288) | Поле состояния или ссылка на систему. |
-| `display` | [290](../src/style.css#L290) | Поле состояния или ссылка на систему. |
-| `padding` | [292](../src/style.css#L292) | Поле состояния или ссылка на систему. |
-| `width` | [295](../src/style.css#L295) | Поле состояния или ссылка на систему. |
-| `padding` | [296](../src/style.css#L296) | Поле состояния или ссылка на систему. |
-| `border` | [297](../src/style.css#L297) | Поле состояния или ссылка на систему. |
-| `background` | [299](../src/style.css#L299) | Поле состояния или ссылка на систему. |
-| `display` | [304](../src/style.css#L304) | Поле состояния или ссылка на систему. |
-| `color` | [308](../src/style.css#L308) | Поле состояния или ссылка на систему. |
-| `margin` | [315](../src/style.css#L315) | Поле состояния или ссылка на систему. |
-| `color` | [320](../src/style.css#L320) | Поле состояния или ссылка на систему. |
-| `margin` | [321](../src/style.css#L321) | Поле состояния или ссылка на систему. |
+| `inset` | [269](../src/style.css#L269) | Поле состояния или ссылка на систему. |
+| `background` | [271](../src/style.css#L271) | Поле состояния или ссылка на систему. |
+| `display` | [273](../src/style.css#L273) | Поле состояния или ссылка на систему. |
+| `padding` | [275](../src/style.css#L275) | Поле состояния или ссылка на систему. |
+| `width` | [278](../src/style.css#L278) | Поле состояния или ссылка на систему. |
+| `padding` | [279](../src/style.css#L279) | Поле состояния или ссылка на систему. |
+| `border` | [280](../src/style.css#L280) | Поле состояния или ссылка на систему. |
+| `background` | [282](../src/style.css#L282) | Поле состояния или ссылка на систему. |
+| `display` | [287](../src/style.css#L287) | Поле состояния или ссылка на систему. |
+| `color` | [291](../src/style.css#L291) | Поле состояния или ссылка на систему. |
+| `margin` | [298](../src/style.css#L298) | Поле состояния или ссылка на систему. |
+| `color` | [303](../src/style.css#L303) | Поле состояния или ссылка на систему. |
+| `margin` | [304](../src/style.css#L304) | Поле состояния или ссылка на систему. |
+| `width` | [307](../src/style.css#L307) | Поле состояния или ссылка на систему. |
+| `padding` | [308](../src/style.css#L308) | Поле состояния или ссылка на систему. |
+| `background` | [310](../src/style.css#L310) | Поле состояния или ссылка на систему. |
+| `color` | [311](../src/style.css#L311) | Поле состояния или ссылка на систему. |
+| `padding` | [316](../src/style.css#L316) | Поле состояния или ссылка на систему. |
+| `background` | [317](../src/style.css#L317) | Поле состояния или ссылка на систему. |
+| `border` | [318](../src/style.css#L318) | Поле состояния или ссылка на систему. |
+| `color` | [319](../src/style.css#L319) | Поле состояния или ссылка на систему. |
 | `width` | [324](../src/style.css#L324) | Поле состояния или ссылка на систему. |
-| `padding` | [325](../src/style.css#L325) | Поле состояния или ссылка на систему. |
-| `background` | [327](../src/style.css#L327) | Поле состояния или ссылка на систему. |
-| `color` | [328](../src/style.css#L328) | Поле состояния или ссылка на систему. |
-| `padding` | [333](../src/style.css#L333) | Поле состояния или ссылка на систему. |
-| `background` | [334](../src/style.css#L334) | Поле состояния или ссылка на систему. |
-| `border` | [335](../src/style.css#L335) | Поле состояния или ссылка на систему. |
-| `color` | [336](../src/style.css#L336) | Поле состояния или ссылка на систему. |
-| `width` | [341](../src/style.css#L341) | Поле состояния или ссылка на систему. |
+| `color` | [331](../src/style.css#L331) | Поле состояния или ссылка на систему. |
+| `margin` | [332](../src/style.css#L332) | Поле состояния или ссылка на систему. |
+| `display` | [335](../src/style.css#L335) | Поле состояния или ссылка на систему. |
+| `gap` | [337](../src/style.css#L337) | Поле состояния или ссылка на систему. |
+| `margin` | [338](../src/style.css#L338) | Поле состояния или ссылка на систему. |
+| `padding` | [341](../src/style.css#L341) | Поле состояния или ссылка на систему. |
+| `border` | [342](../src/style.css#L342) | Поле состояния или ссылка на систему. |
+| `background` | [344](../src/style.css#L344) | Поле состояния или ссылка на систему. |
 | `color` | [348](../src/style.css#L348) | Поле состояния или ссылка на систему. |
-| `margin` | [349](../src/style.css#L349) | Поле состояния или ссылка на систему. |
-| `display` | [352](../src/style.css#L352) | Поле состояния или ссылка на систему. |
-| `gap` | [354](../src/style.css#L354) | Поле состояния или ссылка на систему. |
-| `margin` | [355](../src/style.css#L355) | Поле состояния или ссылка на систему. |
-| `padding` | [358](../src/style.css#L358) | Поле состояния или ссылка на систему. |
-| `border` | [359](../src/style.css#L359) | Поле состояния или ссылка на систему. |
-| `background` | [361](../src/style.css#L361) | Поле состояния или ссылка на систему. |
-| `color` | [365](../src/style.css#L365) | Поле состояния или ссылка на систему. |
-| `display` | [366](../src/style.css#L366) | Поле состояния или ссылка на систему. |
-| `display` | [371](../src/style.css#L371) | Поле состояния или ссылка на систему. |
-| `margin` | [377](../src/style.css#L377) | Поле состояния или ссылка на систему. |
-| `color` | [378](../src/style.css#L378) | Поле состояния или ссылка на систему. |
-| `display` | [381](../src/style.css#L381) | Поле состояния или ссылка на систему. |
-| `gap` | [384](../src/style.css#L384) | Поле состояния или ссылка на систему. |
-| `margin` | [386](../src/style.css#L386) | Поле состояния или ссылка на систему. |
-| `display` | [389](../src/style.css#L389) | Поле состояния или ссылка на систему. |
-| `color` | [391](../src/style.css#L391) | Поле состояния или ссылка на систему. |
-| `display` | [394](../src/style.css#L394) | Поле состояния или ссылка на систему. |
-| `gap` | [397](../src/style.css#L397) | Поле состояния или ссылка на систему. |
-| `margin` | [402](../src/style.css#L402) | Поле состояния или ссылка на систему. |
-| `color` | [406](../src/style.css#L406) | Поле состояния или ссылка на систему. |
-| `display` | [412](../src/style.css#L412) | Поле состояния или ссылка на систему. |
-| `gap` | [413](../src/style.css#L413) | Поле состояния или ссылка на систему. |
-| `padding` | [414](../src/style.css#L414) | Поле состояния или ссылка на систему. |
+| `display` | [349](../src/style.css#L349) | Поле состояния или ссылка на систему. |
+| `display` | [354](../src/style.css#L354) | Поле состояния или ссылка на систему. |
+| `margin` | [360](../src/style.css#L360) | Поле состояния или ссылка на систему. |
+| `color` | [361](../src/style.css#L361) | Поле состояния или ссылка на систему. |
+| `display` | [364](../src/style.css#L364) | Поле состояния или ссылка на систему. |
+| `gap` | [367](../src/style.css#L367) | Поле состояния или ссылка на систему. |
+| `margin` | [369](../src/style.css#L369) | Поле состояния или ссылка на систему. |
+| `display` | [372](../src/style.css#L372) | Поле состояния или ссылка на систему. |
+| `color` | [374](../src/style.css#L374) | Поле состояния или ссылка на систему. |
+| `display` | [377](../src/style.css#L377) | Поле состояния или ссылка на систему. |
+| `gap` | [380](../src/style.css#L380) | Поле состояния или ссылка на систему. |
+| `margin` | [385](../src/style.css#L385) | Поле состояния или ссылка на систему. |
+| `color` | [389](../src/style.css#L389) | Поле состояния или ссылка на систему. |
+| `display` | [395](../src/style.css#L395) | Поле состояния или ссылка на систему. |
+| `gap` | [396](../src/style.css#L396) | Поле состояния или ссылка на систему. |
+| `padding` | [397](../src/style.css#L397) | Поле состояния или ссылка на систему. |
+| `background` | [398](../src/style.css#L398) | Поле состояния или ссылка на систему. |
+| `margin` | [400](../src/style.css#L400) | Поле состояния или ссылка на систему. |
+| `flex` | [405](../src/style.css#L405) | Поле состояния или ссылка на систему. |
+| `background` | [406](../src/style.css#L406) | Поле состояния или ссылка на систему. |
+| `padding` | [407](../src/style.css#L407) | Поле состояния или ссылка на систему. |
+| `color` | [408](../src/style.css#L408) | Поле состояния или ссылка на систему. |
 | `background` | [415](../src/style.css#L415) | Поле состояния или ссылка на систему. |
-| `margin` | [417](../src/style.css#L417) | Поле состояния или ссылка на систему. |
-| `flex` | [422](../src/style.css#L422) | Поле состояния или ссылка на систему. |
-| `background` | [423](../src/style.css#L423) | Поле состояния или ссылка на систему. |
-| `padding` | [424](../src/style.css#L424) | Поле состояния или ссылка на систему. |
-| `color` | [425](../src/style.css#L425) | Поле состояния или ссылка на систему. |
-| `background` | [432](../src/style.css#L432) | Поле состояния или ссылка на систему. |
+| `color` | [416](../src/style.css#L416) | Поле состояния или ссылка на систему. |
+| `display` | [423](../src/style.css#L423) | Поле состояния или ссылка на систему. |
+| `gap` | [426](../src/style.css#L426) | Поле состояния или ссылка на систему. |
 | `color` | [433](../src/style.css#L433) | Поле состояния или ссылка на систему. |
-| `display` | [440](../src/style.css#L440) | Поле состояния или ссылка на систему. |
-| `gap` | [443](../src/style.css#L443) | Поле состояния или ссылка на систему. |
-| `color` | [450](../src/style.css#L450) | Поле состояния или ссылка на систему. |
+| `margin` | [435](../src/style.css#L435) | Поле состояния или ссылка на систему. |
+| `display` | [438](../src/style.css#L438) | Поле состояния или ссылка на систему. |
+| `gap` | [440](../src/style.css#L440) | Поле состояния или ссылка на систему. |
+| `padding` | [441](../src/style.css#L441) | Поле состояния или ссылка на систему. |
+| `background` | [442](../src/style.css#L442) | Поле состояния или ссылка на систему. |
+| `border` | [443](../src/style.css#L443) | Поле состояния или ссылка на систему. |
+| `color` | [446](../src/style.css#L446) | Поле состояния или ссылка на систему. |
+| `color` | [451](../src/style.css#L451) | Поле состояния или ссылка на систему. |
 | `margin` | [452](../src/style.css#L452) | Поле состояния или ссылка на систему. |
 | `display` | [455](../src/style.css#L455) | Поле состояния или ссылка на систему. |
 | `gap` | [457](../src/style.css#L457) | Поле состояния или ссылка на систему. |
-| `padding` | [458](../src/style.css#L458) | Поле состояния или ссылка на систему. |
-| `background` | [459](../src/style.css#L459) | Поле состояния или ссылка на систему. |
-| `border` | [460](../src/style.css#L460) | Поле состояния или ссылка на систему. |
-| `color` | [463](../src/style.css#L463) | Поле состояния или ссылка на систему. |
-| `color` | [468](../src/style.css#L468) | Поле состояния или ссылка на систему. |
-| `margin` | [469](../src/style.css#L469) | Поле состояния или ссылка на систему. |
-| `display` | [472](../src/style.css#L472) | Поле состояния или ссылка на систему. |
-| `gap` | [474](../src/style.css#L474) | Поле состояния или ссылка на систему. |
-| `color` | [476](../src/style.css#L476) | Поле состояния или ссылка на систему. |
-| `margin` | [477](../src/style.css#L477) | Поле состояния или ссылка на систему. |
-| `display` | [480](../src/style.css#L480) | Поле состояния или ссылка на систему. |
-| `display` | [483](../src/style.css#L483) | Поле состояния или ссылка на систему. |
-| `width` | [484](../src/style.css#L484) | Поле состояния или ссылка на систему. |
-| `height` | [485](../src/style.css#L485) | Поле состояния или ссылка на систему. |
-| `background` | [487](../src/style.css#L487) | Поле состояния или ссылка на систему. |
-| `width` | [490](../src/style.css#L490) | Поле состояния или ссылка на систему. |
-| `display` | [494](../src/style.css#L494) | Поле состояния или ссылка на систему. |
-| `gap` | [495](../src/style.css#L495) | Поле состояния или ссылка на систему. |
-| `flex` | [499](../src/style.css#L499) | Поле состояния или ссылка на систему. |
-| `padding` | [500](../src/style.css#L500) | Поле состояния или ссылка на систему. |
-| `background` | [502](../src/style.css#L502) | Поле состояния или ссылка на систему. |
-| `border` | [503](../src/style.css#L503) | Поле состояния или ссылка на систему. |
-| `color` | [504](../src/style.css#L504) | Поле состояния или ссылка на систему. |
-| `display` | [515](../src/style.css#L515) | Поле состояния или ссылка на систему. |
-| `gap` | [517](../src/style.css#L517) | Поле состояния или ссылка на систему. |
-| `display` | [520](../src/style.css#L520) | Поле состояния или ссылка на систему. |
-| `gap` | [524](../src/style.css#L524) | Поле состояния или ссылка на систему. |
-| `border` | [525](../src/style.css#L525) | Поле состояния или ссылка на систему. |
-| `background` | [526](../src/style.css#L526) | Поле состояния или ссылка на систему. |
-| `padding` | [527](../src/style.css#L527) | Поле состояния или ссылка на систему. |
-| `width` | [533](../src/style.css#L533) | Поле состояния или ссылка на систему. |
-| `height` | [534](../src/style.css#L534) | Поле состояния или ссылка на систему. |
-| `display` | [538](../src/style.css#L538) | Поле состояния или ссылка на систему. |
-| `color` | [541](../src/style.css#L541) | Поле состояния или ссылка на систему. |
-| `margin` | [545](../src/style.css#L545) | Поле состояния или ссылка на систему. |
-| `color` | [552](../src/style.css#L552) | Поле состояния или ссылка на систему. |
-| `margin` | [553](../src/style.css#L553) | Поле состояния или ссылка на систему. |
-| `width` | [557](../src/style.css#L557) | Поле состояния или ссылка на систему. |
-| `padding` | [558](../src/style.css#L558) | Поле состояния или ссылка на систему. |
-| `background` | [559](../src/style.css#L559) | Поле состояния или ссылка на систему. |
+| `color` | [459](../src/style.css#L459) | Поле состояния или ссылка на систему. |
+| `margin` | [460](../src/style.css#L460) | Поле состояния или ссылка на систему. |
+| `display` | [463](../src/style.css#L463) | Поле состояния или ссылка на систему. |
+| `display` | [466](../src/style.css#L466) | Поле состояния или ссылка на систему. |
+| `width` | [467](../src/style.css#L467) | Поле состояния или ссылка на систему. |
+| `height` | [468](../src/style.css#L468) | Поле состояния или ссылка на систему. |
+| `background` | [470](../src/style.css#L470) | Поле состояния или ссылка на систему. |
+| `width` | [473](../src/style.css#L473) | Поле состояния или ссылка на систему. |
+| `display` | [477](../src/style.css#L477) | Поле состояния или ссылка на систему. |
+| `gap` | [478](../src/style.css#L478) | Поле состояния или ссылка на систему. |
+| `flex` | [482](../src/style.css#L482) | Поле состояния или ссылка на систему. |
+| `padding` | [483](../src/style.css#L483) | Поле состояния или ссылка на систему. |
+| `background` | [485](../src/style.css#L485) | Поле состояния или ссылка на систему. |
+| `border` | [486](../src/style.css#L486) | Поле состояния или ссылка на систему. |
+| `color` | [487](../src/style.css#L487) | Поле состояния или ссылка на систему. |
+| `display` | [498](../src/style.css#L498) | Поле состояния или ссылка на систему. |
+| `gap` | [500](../src/style.css#L500) | Поле состояния или ссылка на систему. |
+| `display` | [503](../src/style.css#L503) | Поле состояния или ссылка на систему. |
+| `gap` | [507](../src/style.css#L507) | Поле состояния или ссылка на систему. |
+| `border` | [508](../src/style.css#L508) | Поле состояния или ссылка на систему. |
+| `background` | [509](../src/style.css#L509) | Поле состояния или ссылка на систему. |
+| `padding` | [510](../src/style.css#L510) | Поле состояния или ссылка на систему. |
+| `width` | [516](../src/style.css#L516) | Поле состояния или ссылка на систему. |
+| `height` | [517](../src/style.css#L517) | Поле состояния или ссылка на систему. |
+| `display` | [521](../src/style.css#L521) | Поле состояния или ссылка на систему. |
+| `color` | [524](../src/style.css#L524) | Поле состояния или ссылка на систему. |
+| `margin` | [528](../src/style.css#L528) | Поле состояния или ссылка на систему. |
+| `color` | [535](../src/style.css#L535) | Поле состояния или ссылка на систему. |
+| `margin` | [536](../src/style.css#L536) | Поле состояния или ссылка на систему. |
+| `width` | [540](../src/style.css#L540) | Поле состояния или ссылка на систему. |
+| `padding` | [541](../src/style.css#L541) | Поле состояния или ссылка на систему. |
+| `background` | [542](../src/style.css#L542) | Поле состояния или ссылка на систему. |
+| `color` | [544](../src/style.css#L544) | Поле состояния или ссылка на систему. |
+| `background` | [550](../src/style.css#L550) | Поле состояния или ссылка на систему. |
+| `color` | [551](../src/style.css#L551) | Поле состояния или ссылка на систему. |
+| `opacity` | [552](../src/style.css#L552) | Поле состояния или ссылка на систему. |
+| `display` | [556](../src/style.css#L556) | Поле состояния или ссылка на систему. |
+| `gap` | [559](../src/style.css#L559) | Поле состояния или ссылка на систему. |
 | `color` | [561](../src/style.css#L561) | Поле состояния или ссылка на систему. |
-| `background` | [567](../src/style.css#L567) | Поле состояния или ссылка на систему. |
-| `color` | [568](../src/style.css#L568) | Поле состояния или ссылка на систему. |
-| `opacity` | [569](../src/style.css#L569) | Поле состояния или ссылка на систему. |
-| `display` | [573](../src/style.css#L573) | Поле состояния или ссылка на систему. |
-| `gap` | [576](../src/style.css#L576) | Поле состояния или ссылка на систему. |
-| `color` | [578](../src/style.css#L578) | Поле состояния или ссылка на систему. |
-| `margin` | [579](../src/style.css#L579) | Поле состояния или ссылка на систему. |
-| `width` | [583](../src/style.css#L583) | Поле состояния или ссылка на систему. |
-| `height` | [584](../src/style.css#L584) | Поле состояния или ссылка на систему. |
-| `background` | [586](../src/style.css#L586) | Поле состояния или ссылка на систему. |
-| `color` | [587](../src/style.css#L587) | Поле состояния или ссылка на систему. |
-| `color` | [591](../src/style.css#L591) | Поле состояния или ссылка на систему. |
-| `margin` | [593](../src/style.css#L593) | Поле состояния или ссылка на систему. |
-| `color` | [598](../src/style.css#L598) | Поле состояния или ссылка на систему. |
-| `margin` | [599](../src/style.css#L599) | Поле состояния или ссылка на систему. |
-| `display` | [602](../src/style.css#L602) | Поле состояния или ссылка на систему. |
-| `gap` | [604](../src/style.css#L604) | Поле состояния или ссылка на систему. |
-| `padding` | [607](../src/style.css#L607) | Поле состояния или ссылка на систему. |
-| `border` | [608](../src/style.css#L608) | Поле состояния или ссылка на систему. |
-| `background` | [610](../src/style.css#L610) | Поле состояния или ссылка на систему. |
-| `display` | [613](../src/style.css#L613) | Поле состояния или ссылка на систему. |
-| `gap` | [615](../src/style.css#L615) | Поле состояния или ссылка на систему. |
-| `margin` | [622](../src/style.css#L622) | Поле состояния или ссылка на систему. |
-| `color` | [624](../src/style.css#L624) | Поле состояния или ссылка на систему. |
-| `color` | [629](../src/style.css#L629) | Поле состояния или ссылка на систему. |
-| `opacity` | [632](../src/style.css#L632) | Поле состояния или ссылка на систему. |
-| `display` | [635](../src/style.css#L635) | Поле состояния или ссылка на систему. |
+| `margin` | [562](../src/style.css#L562) | Поле состояния или ссылка на систему. |
+| `width` | [566](../src/style.css#L566) | Поле состояния или ссылка на систему. |
+| `height` | [567](../src/style.css#L567) | Поле состояния или ссылка на систему. |
+| `background` | [569](../src/style.css#L569) | Поле состояния или ссылка на систему. |
+| `color` | [570](../src/style.css#L570) | Поле состояния или ссылка на систему. |
+| `color` | [574](../src/style.css#L574) | Поле состояния или ссылка на систему. |
+| `margin` | [576](../src/style.css#L576) | Поле состояния или ссылка на систему. |
+| `color` | [581](../src/style.css#L581) | Поле состояния или ссылка на систему. |
+| `margin` | [582](../src/style.css#L582) | Поле состояния или ссылка на систему. |
+| `display` | [585](../src/style.css#L585) | Поле состояния или ссылка на систему. |
+| `gap` | [587](../src/style.css#L587) | Поле состояния или ссылка на систему. |
+| `padding` | [590](../src/style.css#L590) | Поле состояния или ссылка на систему. |
+| `border` | [591](../src/style.css#L591) | Поле состояния или ссылка на систему. |
+| `background` | [593](../src/style.css#L593) | Поле состояния или ссылка на систему. |
+| `display` | [596](../src/style.css#L596) | Поле состояния или ссылка на систему. |
+| `gap` | [598](../src/style.css#L598) | Поле состояния или ссылка на систему. |
+| `margin` | [605](../src/style.css#L605) | Поле состояния или ссылка на систему. |
+| `color` | [607](../src/style.css#L607) | Поле состояния или ссылка на систему. |
+| `color` | [612](../src/style.css#L612) | Поле состояния или ссылка на систему. |
+| `opacity` | [615](../src/style.css#L615) | Поле состояния или ссылка на систему. |
+| `display` | [618](../src/style.css#L618) | Поле состояния или ссылка на систему. |
+| `gap` | [619](../src/style.css#L619) | Поле состояния или ссылка на систему. |
+| `display` | [622](../src/style.css#L622) | Поле состояния или ссылка на систему. |
+| `gap` | [625](../src/style.css#L625) | Поле состояния или ссылка на систему. |
+| `color` | [627](../src/style.css#L627) | Поле состояния или ссылка на систему. |
+| `width` | [630](../src/style.css#L630) | Поле состояния или ссылка на систему. |
+| `display` | [634](../src/style.css#L634) | Поле состояния или ссылка на систему. |
 | `gap` | [636](../src/style.css#L636) | Поле состояния или ссылка на систему. |
-| `display` | [639](../src/style.css#L639) | Поле состояния или ссылка на систему. |
-| `gap` | [642](../src/style.css#L642) | Поле состояния или ссылка на систему. |
-| `color` | [644](../src/style.css#L644) | Поле состояния или ссылка на систему. |
-| `width` | [647](../src/style.css#L647) | Поле состояния или ссылка на систему. |
-| `display` | [651](../src/style.css#L651) | Поле состояния или ссылка на систему. |
-| `gap` | [653](../src/style.css#L653) | Поле состояния или ссылка на систему. |
-| `background` | [657](../src/style.css#L657) | Поле состояния или ссылка на систему. |
-| `color` | [658](../src/style.css#L658) | Поле состояния или ссылка на систему. |
-| `border` | [660](../src/style.css#L660) | Поле состояния или ссылка на систему. |
-| `padding` | [662](../src/style.css#L662) | Поле состояния или ссылка на систему. |
-| `width` | [663](../src/style.css#L663) | Поле состояния или ссылка на систему. |
-| `position` | [667](../src/style.css#L667) | Поле состояния или ссылка на систему. |
-| `inset` | [668](../src/style.css#L668) | Поле состояния или ссылка на систему. |
-| `display` | [670](../src/style.css#L670) | Поле состояния или ссылка на систему. |
-| `background` | [673](../src/style.css#L673) | Поле состояния или ссылка на систему. |
-| `padding` | [674](../src/style.css#L674) | Поле состояния или ссылка на систему. |
-| `width` | [677](../src/style.css#L677) | Поле состояния или ссылка на систему. |
-| `padding` | [678](../src/style.css#L678) | Поле состояния или ссылка на систему. |
-| `display` | [679](../src/style.css#L679) | Поле состояния или ссылка на систему. |
-| `gap` | [680](../src/style.css#L680) | Поле состояния или ссылка на систему. |
-| `background` | [681](../src/style.css#L681) | Поле состояния или ссылка на систему. |
-| `width` | [684](../src/style.css#L684) | Поле состояния или ссылка на систему. |
-| `height` | [685](../src/style.css#L685) | Поле состояния или ссылка на систему. |
-| `flex` | [690](../src/style.css#L690) | Поле состояния или ссылка на систему. |
-| `margin` | [694](../src/style.css#L694) | Поле состояния или ссылка на систему. |
-| `color` | [701](../src/style.css#L701) | Поле состояния или ссылка на систему. |
-| `margin` | [703](../src/style.css#L703) | Поле состояния или ссылка на систему. |
-| `display` | [706](../src/style.css#L706) | Поле состояния или ссылка на систему. |
-| `gap` | [708](../src/style.css#L708) | Поле состояния или ссылка на систему. |
-| `padding` | [711](../src/style.css#L711) | Поле состояния или ссылка на систему. |
-| `background` | [713](../src/style.css#L713) | Поле состояния или ссылка на систему. |
-| `border` | [714](../src/style.css#L714) | Поле состояния или ссылка на систему. |
-| `color` | [715](../src/style.css#L715) | Поле состояния или ссылка на систему. |
-| `width` | [719](../src/style.css#L719) | Поле состояния или ссылка на систему. |
-| `display` | [722](../src/style.css#L722) | Поле состояния или ссылка на систему. |
-| `width` | [723](../src/style.css#L723) | Поле состояния или ссылка на систему. |
-| `background` | [725](../src/style.css#L725) | Поле состояния или ссылка на систему. |
-| `margin` | [726](../src/style.css#L726) | Поле состояния или ссылка на систему. |
-| `display` | [729](../src/style.css#L729) | Поле состояния или ссылка на систему. |
-| `gap` | [731](../src/style.css#L731) | Поле состояния или ссылка на систему. |
-| `color` | [734](../src/style.css#L734) | Поле состояния или ссылка на систему. |
-| `margin` | [735](../src/style.css#L735) | Поле состояния или ссылка на систему. |
-| `display` | [738](../src/style.css#L738) | Поле состояния или ссылка на систему. |
-| `gap` | [741](../src/style.css#L741) | Поле состояния или ссылка на систему. |
-| `color` | [743](../src/style.css#L743) | Поле состояния или ссылка на систему. |
-| `margin` | [744](../src/style.css#L744) | Поле состояния или ссылка на систему. |
-| `color` | [747](../src/style.css#L747) | Поле состояния или ссылка на систему. |
-| `position` | [750](../src/style.css#L750) | Поле состояния или ссылка на систему. |
-| `inset` | [751](../src/style.css#L751) | Поле состояния или ссылка на систему. |
-| `background` | [753](../src/style.css#L753) | Поле состояния или ссылка на систему. |
-| `position` | [757](../src/style.css#L757) | Поле состояния или ссылка на систему. |
-| `bottom` | [758](../src/style.css#L758) | Поле состояния или ссылка на систему. |
-| `left` | [759](../src/style.css#L759) | Поле состояния или ссылка на систему. |
-| `margin` | [766](../src/style.css#L766) | Поле состояния или ссылка на систему. |
-| `color` | [767](../src/style.css#L767) | Поле состояния или ссылка на систему. |
-| `color` | [772](../src/style.css#L772) | Поле состояния или ссылка на систему. |
-| `position` | [776](../src/style.css#L776) | Поле состояния или ссылка на систему. |
-| `right` | [777](../src/style.css#L777) | Поле состояния или ссылка на систему. |
-| `bottom` | [778](../src/style.css#L778) | Поле состояния или ссылка на систему. |
-| `background` | [780](../src/style.css#L780) | Поле состояния или ссылка на систему. |
-| `color` | [781](../src/style.css#L781) | Поле состояния или ссылка на систему. |
-| `padding` | [782](../src/style.css#L782) | Поле состояния или ссылка на систему. |
-| `overflow` | [787](../src/style.css#L787) | Поле состояния или ссылка на систему. |
-| `position` | [788](../src/style.css#L788) | Поле состояния или ссылка на систему. |
-| `width` | [789](../src/style.css#L789) | Поле состояния или ссылка на систему. |
-| `height` | [790](../src/style.css#L790) | Поле состояния или ссылка на систему. |
-| `border` | [791](../src/style.css#L791) | Поле состояния или ссылка на систему. |
-| `background` | [793](../src/style.css#L793) | Поле состояния или ссылка на систему. |
-| `margin` | [794](../src/style.css#L794) | Поле состояния или ссылка на систему. |
-| `position` | [797](../src/style.css#L797) | Поле состояния или ссылка на систему. |
-| `top` | [798](../src/style.css#L798) | Поле состояния или ссылка на систему. |
-| `left` | [799](../src/style.css#L799) | Поле состояния или ссылка на систему. |
-| `transform` | [800](../src/style.css#L800) | Поле состояния или ссылка на систему. |
-| `color` | [802](../src/style.css#L802) | Поле состояния или ссылка на систему. |
-| `display` | [806](../src/style.css#L806) | Поле состояния или ссылка на систему. |
+| `background` | [640](../src/style.css#L640) | Поле состояния или ссылка на систему. |
+| `color` | [641](../src/style.css#L641) | Поле состояния или ссылка на систему. |
+| `border` | [643](../src/style.css#L643) | Поле состояния или ссылка на систему. |
+| `padding` | [645](../src/style.css#L645) | Поле состояния или ссылка на систему. |
+| `width` | [646](../src/style.css#L646) | Поле состояния или ссылка на систему. |
+| `position` | [650](../src/style.css#L650) | Поле состояния или ссылка на систему. |
+| `inset` | [651](../src/style.css#L651) | Поле состояния или ссылка на систему. |
+| `display` | [653](../src/style.css#L653) | Поле состояния или ссылка на систему. |
+| `background` | [656](../src/style.css#L656) | Поле состояния или ссылка на систему. |
+| `padding` | [657](../src/style.css#L657) | Поле состояния или ссылка на систему. |
+| `width` | [660](../src/style.css#L660) | Поле состояния или ссылка на систему. |
+| `padding` | [661](../src/style.css#L661) | Поле состояния или ссылка на систему. |
+| `display` | [662](../src/style.css#L662) | Поле состояния или ссылка на систему. |
+| `gap` | [663](../src/style.css#L663) | Поле состояния или ссылка на систему. |
+| `background` | [664](../src/style.css#L664) | Поле состояния или ссылка на систему. |
+| `width` | [667](../src/style.css#L667) | Поле состояния или ссылка на систему. |
+| `height` | [668](../src/style.css#L668) | Поле состояния или ссылка на систему. |
+| `flex` | [673](../src/style.css#L673) | Поле состояния или ссылка на систему. |
+| `margin` | [677](../src/style.css#L677) | Поле состояния или ссылка на систему. |
+| `color` | [684](../src/style.css#L684) | Поле состояния или ссылка на систему. |
+| `margin` | [686](../src/style.css#L686) | Поле состояния или ссылка на систему. |
+| `display` | [689](../src/style.css#L689) | Поле состояния или ссылка на систему. |
+| `gap` | [691](../src/style.css#L691) | Поле состояния или ссылка на систему. |
+| `padding` | [694](../src/style.css#L694) | Поле состояния или ссылка на систему. |
+| `background` | [696](../src/style.css#L696) | Поле состояния или ссылка на систему. |
+| `border` | [697](../src/style.css#L697) | Поле состояния или ссылка на систему. |
+| `color` | [698](../src/style.css#L698) | Поле состояния или ссылка на систему. |
+| `width` | [702](../src/style.css#L702) | Поле состояния или ссылка на систему. |
+| `display` | [705](../src/style.css#L705) | Поле состояния или ссылка на систему. |
+| `width` | [706](../src/style.css#L706) | Поле состояния или ссылка на систему. |
+| `background` | [708](../src/style.css#L708) | Поле состояния или ссылка на систему. |
+| `margin` | [709](../src/style.css#L709) | Поле состояния или ссылка на систему. |
+| `display` | [712](../src/style.css#L712) | Поле состояния или ссылка на систему. |
+| `gap` | [714](../src/style.css#L714) | Поле состояния или ссылка на систему. |
+| `color` | [717](../src/style.css#L717) | Поле состояния или ссылка на систему. |
+| `margin` | [718](../src/style.css#L718) | Поле состояния или ссылка на систему. |
+| `display` | [721](../src/style.css#L721) | Поле состояния или ссылка на систему. |
+| `gap` | [724](../src/style.css#L724) | Поле состояния или ссылка на систему. |
+| `color` | [726](../src/style.css#L726) | Поле состояния или ссылка на систему. |
+| `margin` | [727](../src/style.css#L727) | Поле состояния или ссылка на систему. |
+| `color` | [730](../src/style.css#L730) | Поле состояния или ссылка на систему. |
+| `position` | [733](../src/style.css#L733) | Поле состояния или ссылка на систему. |
+| `inset` | [734](../src/style.css#L734) | Поле состояния или ссылка на систему. |
+| `background` | [736](../src/style.css#L736) | Поле состояния или ссылка на систему. |
+| `position` | [740](../src/style.css#L740) | Поле состояния или ссылка на систему. |
+| `bottom` | [741](../src/style.css#L741) | Поле состояния или ссылка на систему. |
+| `left` | [742](../src/style.css#L742) | Поле состояния или ссылка на систему. |
+| `margin` | [749](../src/style.css#L749) | Поле состояния или ссылка на систему. |
+| `color` | [750](../src/style.css#L750) | Поле состояния или ссылка на систему. |
+| `color` | [755](../src/style.css#L755) | Поле состояния или ссылка на систему. |
+| `position` | [759](../src/style.css#L759) | Поле состояния или ссылка на систему. |
+| `right` | [760](../src/style.css#L760) | Поле состояния или ссылка на систему. |
+| `bottom` | [761](../src/style.css#L761) | Поле состояния или ссылка на систему. |
+| `background` | [763](../src/style.css#L763) | Поле состояния или ссылка на систему. |
+| `color` | [764](../src/style.css#L764) | Поле состояния или ссылка на систему. |
+| `padding` | [765](../src/style.css#L765) | Поле состояния или ссылка на систему. |
+| `overflow` | [770](../src/style.css#L770) | Поле состояния или ссылка на систему. |
+| `position` | [771](../src/style.css#L771) | Поле состояния или ссылка на систему. |
+| `width` | [772](../src/style.css#L772) | Поле состояния или ссылка на систему. |
+| `height` | [773](../src/style.css#L773) | Поле состояния или ссылка на систему. |
+| `border` | [774](../src/style.css#L774) | Поле состояния или ссылка на систему. |
+| `background` | [776](../src/style.css#L776) | Поле состояния или ссылка на систему. |
+| `margin` | [777](../src/style.css#L777) | Поле состояния или ссылка на систему. |
+| `position` | [780](../src/style.css#L780) | Поле состояния или ссылка на систему. |
+| `top` | [781](../src/style.css#L781) | Поле состояния или ссылка на систему. |
+| `left` | [782](../src/style.css#L782) | Поле состояния или ссылка на систему. |
+| `transform` | [783](../src/style.css#L783) | Поле состояния или ссылка на систему. |
+| `color` | [785](../src/style.css#L785) | Поле состояния или ссылка на систему. |
+| `display` | [789](../src/style.css#L789) | Поле состояния или ссылка на систему. |
+| `gap` | [790](../src/style.css#L790) | Поле состояния или ссылка на систему. |
+| `position` | [791](../src/style.css#L791) | Поле состояния или ссылка на систему. |
+| `top` | [792](../src/style.css#L792) | Поле состояния или ссылка на систему. |
+| `left` | [793](../src/style.css#L793) | Поле состояния или ссылка на систему. |
+| `flex` | [797](../src/style.css#L797) | Поле состояния или ссылка на систему. |
+| `width` | [798](../src/style.css#L798) | Поле состояния или ссылка на систему. |
+| `height` | [799](../src/style.css#L799) | Поле состояния или ссылка на систему. |
+| `display` | [800](../src/style.css#L800) | Поле состояния или ссылка на систему. |
+| `border` | [803](../src/style.css#L803) | Поле состояния или ссылка на систему. |
+| `background` | [805](../src/style.css#L805) | Поле состояния или ссылка на систему. |
 | `gap` | [807](../src/style.css#L807) | Поле состояния или ссылка на систему. |
-| `position` | [808](../src/style.css#L808) | Поле состояния или ссылка на систему. |
-| `top` | [809](../src/style.css#L809) | Поле состояния или ссылка на систему. |
-| `left` | [810](../src/style.css#L810) | Поле состояния или ссылка на систему. |
-| `flex` | [814](../src/style.css#L814) | Поле состояния или ссылка на систему. |
-| `width` | [815](../src/style.css#L815) | Поле состояния или ссылка на систему. |
-| `height` | [816](../src/style.css#L816) | Поле состояния или ссылка на систему. |
-| `display` | [817](../src/style.css#L817) | Поле состояния или ссылка на систему. |
-| `border` | [820](../src/style.css#L820) | Поле состояния или ссылка на систему. |
-| `background` | [822](../src/style.css#L822) | Поле состояния или ссылка на систему. |
-| `gap` | [824](../src/style.css#L824) | Поле состояния или ссылка на систему. |
-| `padding` | [826](../src/style.css#L826) | Поле состояния или ссылка на систему. |
-| `color` | [833](../src/style.css#L833) | Поле состояния или ссылка на систему. |
-| `display` | [1612](../src/style.css#L1612) | Поле состояния или ссылка на систему. |
-| `display` | [1664](../src/style.css#L1664) | Поле состояния или ссылка на систему. |
-| `color` | [1665](../src/style.css#L1665) | Поле состояния или ссылка на систему. |
-| `width` | [1790](../src/style.css#L1790) | Поле состояния или ссылка на систему. |
-| `display` | [1793](../src/style.css#L1793) | Поле состояния или ссылка на систему. |
-| `gap` | [1794](../src/style.css#L1794) | Поле состояния или ссылка на систему. |
-| `flex` | [1799](../src/style.css#L1799) | Поле состояния или ссылка на систему. |
-| `background` | [1803](../src/style.css#L1803) | Поле состояния или ссылка на систему. |
-| `width` | [1806](../src/style.css#L1806) | Поле состояния или ссылка на систему. |
-| `padding` | [1807](../src/style.css#L1807) | Поле состояния или ссылка на систему. |
-| `background` | [1808](../src/style.css#L1808) | Поле состояния или ссылка на систему. |
-| `border` | [1809](../src/style.css#L1809) | Поле состояния или ссылка на систему. |
-| `display` | [1814](../src/style.css#L1814) | Поле состояния или ссылка на систему. |
+| `padding` | [809](../src/style.css#L809) | Поле состояния или ссылка на систему. |
+| `color` | [816](../src/style.css#L816) | Поле состояния или ссылка на систему. |
+| `display` | [1595](../src/style.css#L1595) | Поле состояния или ссылка на систему. |
+| `display` | [1647](../src/style.css#L1647) | Поле состояния или ссылка на систему. |
+| `color` | [1648](../src/style.css#L1648) | Поле состояния или ссылка на систему. |
+| `width` | [1770](../src/style.css#L1770) | Поле состояния или ссылка на систему. |
+| `display` | [1773](../src/style.css#L1773) | Поле состояния или ссылка на систему. |
+| `gap` | [1774](../src/style.css#L1774) | Поле состояния или ссылка на систему. |
+| `flex` | [1779](../src/style.css#L1779) | Поле состояния или ссылка на систему. |
+| `background` | [1783](../src/style.css#L1783) | Поле состояния или ссылка на систему. |
+| `width` | [1786](../src/style.css#L1786) | Поле состояния или ссылка на систему. |
+| `padding` | [1787](../src/style.css#L1787) | Поле состояния или ссылка на систему. |
+| `background` | [1788](../src/style.css#L1788) | Поле состояния или ссылка на систему. |
+| `border` | [1789](../src/style.css#L1789) | Поле состояния или ссылка на систему. |
+| `display` | [1794](../src/style.css#L1794) | Поле состояния или ссылка на систему. |
+| `color` | [1798](../src/style.css#L1798) | Поле состояния или ссылка на систему. |
+| `display` | [1802](../src/style.css#L1802) | Поле состояния или ссылка на систему. |
+| `width` | [1803](../src/style.css#L1803) | Поле состояния или ссылка на систему. |
+| `background` | [1807](../src/style.css#L1807) | Поле состояния или ссылка на систему. |
+| `color` | [1812](../src/style.css#L1812) | Поле состояния или ссылка на систему. |
+| `margin` | [1813](../src/style.css#L1813) | Поле состояния или ссылка на систему. |
 | `color` | [1818](../src/style.css#L1818) | Поле состояния или ссылка на систему. |
-| `display` | [1822](../src/style.css#L1822) | Поле состояния или ссылка на систему. |
-| `width` | [1823](../src/style.css#L1823) | Поле состояния или ссылка на систему. |
-| `background` | [1827](../src/style.css#L1827) | Поле состояния или ссылка на систему. |
-| `color` | [1832](../src/style.css#L1832) | Поле состояния или ссылка на систему. |
-| `margin` | [1833](../src/style.css#L1833) | Поле состояния или ссылка на систему. |
-| `color` | [1838](../src/style.css#L1838) | Поле состояния или ссылка на систему. |
-| `margin` | [1840](../src/style.css#L1840) | Поле состояния или ссылка на систему. |
-| `display` | [1843](../src/style.css#L1843) | Поле состояния или ссылка на систему. |
-| `gap` | [1845](../src/style.css#L1845) | Поле состояния или ссылка на систему. |
-| `margin` | [1848](../src/style.css#L1848) | Поле состояния или ссылка на систему. |
-| `position` | [1851](../src/style.css#L1851) | Поле состояния или ссылка на систему. |
-| `left` | [1852](../src/style.css#L1852) | Поле состояния или ссылка на систему. |
-| `bottom` | [1853](../src/style.css#L1853) | Поле состояния или ссылка на систему. |
-| `width` | [1854](../src/style.css#L1854) | Поле состояния или ссылка на систему. |
-| `padding` | [1856](../src/style.css#L1856) | Поле состояния или ссылка на систему. |
-| `background` | [1857](../src/style.css#L1857) | Поле состояния или ссылка на систему. |
-| `color` | [1861](../src/style.css#L1861) | Поле состояния или ссылка на систему. |
-| `color` | [1866](../src/style.css#L1866) | Поле состояния или ссылка на систему. |
-| `margin` | [1867](../src/style.css#L1867) | Поле состояния или ссылка на систему. |
-| `display` | [1876](../src/style.css#L1876) | Поле состояния или ссылка на систему. |
-| `gap` | [1878](../src/style.css#L1878) | Поле состояния или ссылка на систему. |
-| `margin` | [1881](../src/style.css#L1881) | Поле состояния или ссылка на систему. |
-| `width` | [1884](../src/style.css#L1884) | Поле состояния или ссылка на систему. |
-| `bottom` | [1940](../src/style.css#L1940) | Поле состояния или ссылка на систему. |
-| `left` | [1944](../src/style.css#L1944) | Поле состояния или ссылка на систему. |
-| `right` | [1945](../src/style.css#L1945) | Поле состояния или ссылка на систему. |
-| `bottom` | [1946](../src/style.css#L1946) | Поле состояния или ссылка на систему. |
-| `width` | [1947](../src/style.css#L1947) | Поле состояния или ссылка на систему. |
-| `padding` | [1948](../src/style.css#L1948) | Поле состояния или ссылка на систему. |
-| `background` | [1949](../src/style.css#L1949) | Поле состояния или ссылка на систему. |
-| `border` | [1950](../src/style.css#L1950) | Поле состояния или ссылка на систему. |
-| `margin` | [1959](../src/style.css#L1959) | Поле состояния или ссылка на систему. |
-| `gap` | [1963](../src/style.css#L1963) | Поле состояния или ссылка на систему. |
-| `display` | [1975](../src/style.css#L1975) | Поле состояния или ссылка на систему. |
-| `color` | [1979](../src/style.css#L1979) | Поле состояния или ссылка на систему. |
-| `position` | [1982](../src/style.css#L1982) | Поле состояния или ссылка на систему. |
-| `left` | [1983](../src/style.css#L1983) | Поле состояния или ссылка на систему. |
-| `top` | [1984](../src/style.css#L1984) | Поле состояния или ссылка на систему. |
-| `transform` | [1985](../src/style.css#L1985) | Поле состояния или ссылка на систему. |
+| `margin` | [1820](../src/style.css#L1820) | Поле состояния или ссылка на систему. |
+| `display` | [1823](../src/style.css#L1823) | Поле состояния или ссылка на систему. |
+| `gap` | [1825](../src/style.css#L1825) | Поле состояния или ссылка на систему. |
+| `margin` | [1828](../src/style.css#L1828) | Поле состояния или ссылка на систему. |
+| `position` | [1831](../src/style.css#L1831) | Поле состояния или ссылка на систему. |
+| `left` | [1832](../src/style.css#L1832) | Поле состояния или ссылка на систему. |
+| `bottom` | [1833](../src/style.css#L1833) | Поле состояния или ссылка на систему. |
+| `width` | [1834](../src/style.css#L1834) | Поле состояния или ссылка на систему. |
+| `padding` | [1836](../src/style.css#L1836) | Поле состояния или ссылка на систему. |
+| `background` | [1837](../src/style.css#L1837) | Поле состояния или ссылка на систему. |
+| `color` | [1841](../src/style.css#L1841) | Поле состояния или ссылка на систему. |
+| `color` | [1846](../src/style.css#L1846) | Поле состояния или ссылка на систему. |
+| `margin` | [1847](../src/style.css#L1847) | Поле состояния или ссылка на систему. |
+| `display` | [1856](../src/style.css#L1856) | Поле состояния или ссылка на систему. |
+| `gap` | [1858](../src/style.css#L1858) | Поле состояния или ссылка на систему. |
+| `margin` | [1861](../src/style.css#L1861) | Поле состояния или ссылка на систему. |
+| `width` | [1864](../src/style.css#L1864) | Поле состояния или ссылка на систему. |
+| `bottom` | [1920](../src/style.css#L1920) | Поле состояния или ссылка на систему. |
+| `left` | [1924](../src/style.css#L1924) | Поле состояния или ссылка на систему. |
+| `right` | [1925](../src/style.css#L1925) | Поле состояния или ссылка на систему. |
+| `bottom` | [1926](../src/style.css#L1926) | Поле состояния или ссылка на систему. |
+| `width` | [1927](../src/style.css#L1927) | Поле состояния или ссылка на систему. |
+| `padding` | [1928](../src/style.css#L1928) | Поле состояния или ссылка на систему. |
+| `background` | [1929](../src/style.css#L1929) | Поле состояния или ссылка на систему. |
+| `border` | [1930](../src/style.css#L1930) | Поле состояния или ссылка на систему. |
+| `margin` | [1936](../src/style.css#L1936) | Поле состояния или ссылка на систему. |
+| `gap` | [1940](../src/style.css#L1940) | Поле состояния или ссылка на систему. |
+| `display` | [1952](../src/style.css#L1952) | Поле состояния или ссылка на систему. |
+| `color` | [1956](../src/style.css#L1956) | Поле состояния или ссылка на систему. |
+| `position` | [1959](../src/style.css#L1959) | Поле состояния или ссылка на систему. |
+| `left` | [1960](../src/style.css#L1960) | Поле состояния или ссылка на систему. |
+| `top` | [1961](../src/style.css#L1961) | Поле состояния или ссылка на систему. |
+| `transform` | [1962](../src/style.css#L1962) | Поле состояния или ссылка на систему. |
+| `padding` | [1964](../src/style.css#L1964) | Поле состояния или ссылка на систему. |
+| `border` | [1966](../src/style.css#L1966) | Поле состояния или ссылка на систему. |
+| `background` | [1967](../src/style.css#L1967) | Поле состояния или ссылка на систему. |
+| `color` | [1968](../src/style.css#L1968) | Поле состояния или ссылка на систему. |
+| `left` | [1974](../src/style.css#L1974) | Поле состояния или ссылка на систему. |
+| `right` | [1975](../src/style.css#L1975) | Поле состояния или ссылка на систему. |
+| `bottom` | [1976](../src/style.css#L1976) | Поле состояния или ссылка на систему. |
+| `width` | [1977](../src/style.css#L1977) | Поле состояния или ссылка на систему. |
+| `display` | [1980](../src/style.css#L1980) | Поле состояния или ссылка на систему. |
+| `gap` | [1981](../src/style.css#L1981) | Поле состояния или ссылка на систему. |
+| `flex` | [1985](../src/style.css#L1985) | Поле состояния или ссылка на систему. |
 | `padding` | [1987](../src/style.css#L1987) | Поле состояния или ссылка на систему. |
-| `border` | [1989](../src/style.css#L1989) | Поле состояния или ссылка на систему. |
-| `background` | [1990](../src/style.css#L1990) | Поле состояния или ссылка на систему. |
-| `color` | [1991](../src/style.css#L1991) | Поле состояния или ссылка на систему. |
-| `left` | [1997](../src/style.css#L1997) | Поле состояния или ссылка на систему. |
-| `right` | [1998](../src/style.css#L1998) | Поле состояния или ссылка на систему. |
-| `bottom` | [1999](../src/style.css#L1999) | Поле состояния или ссылка на систему. |
-| `width` | [2000](../src/style.css#L2000) | Поле состояния или ссылка на систему. |
-| `display` | [2003](../src/style.css#L2003) | Поле состояния или ссылка на систему. |
-| `gap` | [2004](../src/style.css#L2004) | Поле состояния или ссылка на систему. |
-| `flex` | [2008](../src/style.css#L2008) | Поле состояния или ссылка на систему. |
-| `padding` | [2010](../src/style.css#L2010) | Поле состояния или ссылка на систему. |
-| `display` | [2013](../src/style.css#L2013) | Поле состояния или ссылка на систему. |
-| `gap` | [2015](../src/style.css#L2015) | Поле состояния или ссылка на систему. |
-| `padding` | [2019](../src/style.css#L2019) | Поле состояния или ссылка на систему. |
-| `border` | [2020](../src/style.css#L2020) | Поле состояния или ссылка на систему. |
-| `background` | [2022](../src/style.css#L2022) | Поле состояния или ссылка на систему. |
-| `display` | [2023](../src/style.css#L2023) | Поле состояния или ссылка на систему. |
-| `gap` | [2025](../src/style.css#L2025) | Поле состояния или ссылка на систему. |
-| `display` | [2029](../src/style.css#L2029) | Поле состояния или ссылка на систему. |
-| `gap` | [2030](../src/style.css#L2030) | Поле состояния или ссылка на систему. |
-| `color` | [2035](../src/style.css#L2035) | Поле состояния или ссылка на систему. |
-| `color` | [2044](../src/style.css#L2044) | Поле состояния или ссылка на систему. |
-| `margin` | [2045](../src/style.css#L2045) | Поле состояния или ссылка на систему. |
-| `color` | [2050](../src/style.css#L2050) | Поле состояния или ссылка на систему. |
-| `padding` | [2055](../src/style.css#L2055) | Поле состояния или ссылка на систему. |
-| `background` | [2059](../src/style.css#L2059) | Поле состояния или ссылка на систему. |
-| `color` | [2060](../src/style.css#L2060) | Поле состояния или ссылка на систему. |
-| `background` | [2065](../src/style.css#L2065) | Поле состояния или ссылка на систему. |
-| `color` | [2066](../src/style.css#L2066) | Поле состояния или ссылка на систему. |
-| `color` | [2072](../src/style.css#L2072) | Поле состояния или ссылка на систему. |
-| `width` | [2075](../src/style.css#L2075) | Поле состояния или ссылка на систему. |
-| `display` | [2078](../src/style.css#L2078) | Поле состояния или ссылка на систему. |
-| `gap` | [2080](../src/style.css#L2080) | Поле состояния или ссылка на систему. |
-| `margin` | [2081](../src/style.css#L2081) | Поле состояния или ссылка на систему. |
-| `padding` | [2084](../src/style.css#L2084) | Поле состояния или ссылка на систему. |
-| `border` | [2085](../src/style.css#L2085) | Поле состояния или ссылка на систему. |
-| `background` | [2087](../src/style.css#L2087) | Поле состояния или ссылка на систему. |
-| `display` | [2088](../src/style.css#L2088) | Поле состояния или ссылка на систему. |
-| `gap` | [2091](../src/style.css#L2091) | Поле состояния или ссылка на систему. |
-| `color` | [2099](../src/style.css#L2099) | Поле состояния или ссылка на систему. |
-| `width` | [2123](../src/style.css#L2123) | Поле состояния или ссылка на систему. |
-| `display` | [2280](../src/style.css#L2280) | Поле состояния или ссылка на систему. |
-| `gap` | [2282](../src/style.css#L2282) | Поле состояния или ссылка на систему. |
-| `width` | [2288](../src/style.css#L2288) | Поле состояния или ссылка на систему. |
-| `gap` | [2289](../src/style.css#L2289) | Поле состояния или ссылка на систему. |
-| `position` | [2292](../src/style.css#L2292) | Поле состояния или ссылка на систему. |
-| `width` | [2295](../src/style.css#L2295) | Поле состояния или ссылка на систему. |
-| `margin` | [2296](../src/style.css#L2296) | Поле состояния или ссылка на систему. |
-| `position` | [2300](../src/style.css#L2300) | Поле состояния или ссылка на систему. |
-| `width` | [2303](../src/style.css#L2303) | Поле состояния или ссылка на систему. |
-| `margin` | [2304](../src/style.css#L2304) | Поле состояния или ссылка на систему. |
-| `display` | [2326](../src/style.css#L2326) | Поле состояния или ссылка на систему. |
-| `gap` | [2329](../src/style.css#L2329) | Поле состояния или ссылка на систему. |
-| `margin` | [2332](../src/style.css#L2332) | Поле состояния или ссылка на систему. |
-| `width` | [2335](../src/style.css#L2335) | Поле состояния или ссылка на систему. |
-| `margin` | [2336](../src/style.css#L2336) | Поле состояния или ссылка на систему. |
-| `padding` | [2337](../src/style.css#L2337) | Поле состояния или ссылка на систему. |
-| `display` | [2341](../src/style.css#L2341) | Поле состояния или ссылка на систему. |
-| `gap` | [2343](../src/style.css#L2343) | Поле состояния или ссылка на систему. |
-| `display` | [2347](../src/style.css#L2347) | Поле состояния или ссылка на систему. |
-| `gap` | [2348](../src/style.css#L2348) | Поле состояния или ссылка на систему. |
-| `padding` | [2351](../src/style.css#L2351) | Поле состояния или ссылка на систему. |
-| `border` | [2352](../src/style.css#L2352) | Поле состояния или ссылка на систему. |
-| `background` | [2354](../src/style.css#L2354) | Поле состояния или ссылка на систему. |
-| `color` | [2355](../src/style.css#L2355) | Поле состояния или ссылка на систему. |
-| `color` | [2358](../src/style.css#L2358) | Поле состояния или ссылка на систему. |
-| `background` | [2360](../src/style.css#L2360) | Поле состояния или ссылка на систему. |
-| `color` | [2365](../src/style.css#L2365) | Поле состояния или ссылка на систему. |
-| `display` | [2369](../src/style.css#L2369) | Поле состояния или ссылка на систему. |
-| `display` | [2372](../src/style.css#L2372) | Поле состояния или ссылка на систему. |
-| `color` | [2375](../src/style.css#L2375) | Поле состояния или ссылка на систему. |
-| `margin` | [2380](../src/style.css#L2380) | Поле состояния или ссылка на систему. |
-| `opacity` | [2383](../src/style.css#L2383) | Поле состояния или ссылка на систему. |
-| `height` | [2386](../src/style.css#L2386) | Поле состояния или ссылка на систему. |
-| `width` | [2387](../src/style.css#L2387) | Поле состояния или ссылка на систему. |
-| `display` | [2389](../src/style.css#L2389) | Поле состояния или ссылка на систему. |
-| `border` | [2390](../src/style.css#L2390) | Поле состояния или ссылка на систему. |
-| `position` | [2394](../src/style.css#L2394) | Поле состояния или ссылка на систему. |
-| `right` | [2395](../src/style.css#L2395) | Поле состояния или ссылка на систему. |
-| `top` | [2396](../src/style.css#L2396) | Поле состояния или ссылка на систему. |
-| `padding` | [2399](../src/style.css#L2399) | Поле состояния или ссылка на систему. |
-| `border` | [2400](../src/style.css#L2400) | Поле состояния или ссылка на систему. |
-| `background` | [2401](../src/style.css#L2401) | Поле состояния или ссылка на систему. |
-| `display` | [2407](../src/style.css#L2407) | Поле состояния или ссылка на систему. |
-| `color` | [2410](../src/style.css#L2410) | Поле состояния или ссылка на систему. |
-| `display` | [2413](../src/style.css#L2413) | Поле состояния или ссылка на систему. |
-| `color` | [2415](../src/style.css#L2415) | Поле состояния или ссылка на систему. |
-| `margin` | [2416](../src/style.css#L2416) | Поле состояния или ссылка на систему. |
-| `display` | [2419](../src/style.css#L2419) | Поле состояния или ссылка на систему. |
-| `color` | [2422](../src/style.css#L2422) | Поле состояния или ссылка на систему. |
-| `animation` | [2479](../src/style.css#L2479) | Поле состояния или ссылка на систему. |
-| `animation` | [2482](../src/style.css#L2482) | Поле состояния или ссылка на систему. |
-| `display` | [2505](../src/style.css#L2505) | Поле состояния или ссылка на систему. |
-| `padding` | [2508](../src/style.css#L2508) | Поле состояния или ссылка на систему. |
-| `margin` | [2517](../src/style.css#L2517) | Поле состояния или ссылка на систему. |
-| `background` | [2520](../src/style.css#L2520) | Поле состояния или ссылка на систему. |
-| `padding` | [2522](../src/style.css#L2522) | Поле состояния или ссылка на систему. |
+| `display` | [1990](../src/style.css#L1990) | Поле состояния или ссылка на систему. |
+| `gap` | [1992](../src/style.css#L1992) | Поле состояния или ссылка на систему. |
+| `padding` | [1996](../src/style.css#L1996) | Поле состояния или ссылка на систему. |
+| `border` | [1997](../src/style.css#L1997) | Поле состояния или ссылка на систему. |
+| `background` | [1999](../src/style.css#L1999) | Поле состояния или ссылка на систему. |
+| `display` | [2000](../src/style.css#L2000) | Поле состояния или ссылка на систему. |
+| `gap` | [2002](../src/style.css#L2002) | Поле состояния или ссылка на систему. |
+| `display` | [2006](../src/style.css#L2006) | Поле состояния или ссылка на систему. |
+| `gap` | [2007](../src/style.css#L2007) | Поле состояния или ссылка на систему. |
+| `color` | [2012](../src/style.css#L2012) | Поле состояния или ссылка на систему. |
+| `color` | [2021](../src/style.css#L2021) | Поле состояния или ссылка на систему. |
+| `margin` | [2022](../src/style.css#L2022) | Поле состояния или ссылка на систему. |
+| `color` | [2027](../src/style.css#L2027) | Поле состояния или ссылка на систему. |
+| `padding` | [2032](../src/style.css#L2032) | Поле состояния или ссылка на систему. |
+| `background` | [2036](../src/style.css#L2036) | Поле состояния или ссылка на систему. |
+| `color` | [2037](../src/style.css#L2037) | Поле состояния или ссылка на систему. |
+| `background` | [2042](../src/style.css#L2042) | Поле состояния или ссылка на систему. |
+| `color` | [2043](../src/style.css#L2043) | Поле состояния или ссылка на систему. |
+| `color` | [2049](../src/style.css#L2049) | Поле состояния или ссылка на систему. |
+| `width` | [2052](../src/style.css#L2052) | Поле состояния или ссылка на систему. |
+| `display` | [2055](../src/style.css#L2055) | Поле состояния или ссылка на систему. |
+| `gap` | [2057](../src/style.css#L2057) | Поле состояния или ссылка на систему. |
+| `margin` | [2058](../src/style.css#L2058) | Поле состояния или ссылка на систему. |
+| `padding` | [2061](../src/style.css#L2061) | Поле состояния или ссылка на систему. |
+| `border` | [2062](../src/style.css#L2062) | Поле состояния или ссылка на систему. |
+| `background` | [2064](../src/style.css#L2064) | Поле состояния или ссылка на систему. |
+| `display` | [2065](../src/style.css#L2065) | Поле состояния или ссылка на систему. |
+| `gap` | [2068](../src/style.css#L2068) | Поле состояния или ссылка на систему. |
+| `color` | [2076](../src/style.css#L2076) | Поле состояния или ссылка на систему. |
+| `width` | [2100](../src/style.css#L2100) | Поле состояния или ссылка на систему. |
+| `display` | [2254](../src/style.css#L2254) | Поле состояния или ссылка на систему. |
+| `gap` | [2256](../src/style.css#L2256) | Поле состояния или ссылка на систему. |
+| `width` | [2262](../src/style.css#L2262) | Поле состояния или ссылка на систему. |
+| `gap` | [2263](../src/style.css#L2263) | Поле состояния или ссылка на систему. |
+| `position` | [2266](../src/style.css#L2266) | Поле состояния или ссылка на систему. |
+| `width` | [2269](../src/style.css#L2269) | Поле состояния или ссылка на систему. |
+| `margin` | [2270](../src/style.css#L2270) | Поле состояния или ссылка на систему. |
+| `position` | [2274](../src/style.css#L2274) | Поле состояния или ссылка на систему. |
+| `width` | [2277](../src/style.css#L2277) | Поле состояния или ссылка на систему. |
+| `margin` | [2278](../src/style.css#L2278) | Поле состояния или ссылка на систему. |
+| `display` | [2300](../src/style.css#L2300) | Поле состояния или ссылка на систему. |
+| `gap` | [2303](../src/style.css#L2303) | Поле состояния или ссылка на систему. |
+| `margin` | [2306](../src/style.css#L2306) | Поле состояния или ссылка на систему. |
+| `width` | [2309](../src/style.css#L2309) | Поле состояния или ссылка на систему. |
+| `margin` | [2310](../src/style.css#L2310) | Поле состояния или ссылка на систему. |
+| `padding` | [2311](../src/style.css#L2311) | Поле состояния или ссылка на систему. |
+| `display` | [2315](../src/style.css#L2315) | Поле состояния или ссылка на систему. |
+| `gap` | [2317](../src/style.css#L2317) | Поле состояния или ссылка на систему. |
+| `display` | [2321](../src/style.css#L2321) | Поле состояния или ссылка на систему. |
+| `gap` | [2322](../src/style.css#L2322) | Поле состояния или ссылка на систему. |
+| `padding` | [2325](../src/style.css#L2325) | Поле состояния или ссылка на систему. |
+| `border` | [2326](../src/style.css#L2326) | Поле состояния или ссылка на систему. |
+| `background` | [2328](../src/style.css#L2328) | Поле состояния или ссылка на систему. |
+| `color` | [2329](../src/style.css#L2329) | Поле состояния или ссылка на систему. |
+| `color` | [2332](../src/style.css#L2332) | Поле состояния или ссылка на систему. |
+| `background` | [2334](../src/style.css#L2334) | Поле состояния или ссылка на систему. |
+| `color` | [2339](../src/style.css#L2339) | Поле состояния или ссылка на систему. |
+| `display` | [2343](../src/style.css#L2343) | Поле состояния или ссылка на систему. |
+| `display` | [2346](../src/style.css#L2346) | Поле состояния или ссылка на систему. |
+| `color` | [2349](../src/style.css#L2349) | Поле состояния или ссылка на систему. |
+| `margin` | [2354](../src/style.css#L2354) | Поле состояния или ссылка на систему. |
+| `opacity` | [2357](../src/style.css#L2357) | Поле состояния или ссылка на систему. |
+| `height` | [2360](../src/style.css#L2360) | Поле состояния или ссылка на систему. |
+| `width` | [2361](../src/style.css#L2361) | Поле состояния или ссылка на систему. |
+| `display` | [2363](../src/style.css#L2363) | Поле состояния или ссылка на систему. |
+| `border` | [2364](../src/style.css#L2364) | Поле состояния или ссылка на систему. |
+| `position` | [2368](../src/style.css#L2368) | Поле состояния или ссылка на систему. |
+| `right` | [2369](../src/style.css#L2369) | Поле состояния или ссылка на систему. |
+| `top` | [2370](../src/style.css#L2370) | Поле состояния или ссылка на систему. |
+| `padding` | [2373](../src/style.css#L2373) | Поле состояния или ссылка на систему. |
+| `border` | [2374](../src/style.css#L2374) | Поле состояния или ссылка на систему. |
+| `background` | [2375](../src/style.css#L2375) | Поле состояния или ссылка на систему. |
+| `display` | [2381](../src/style.css#L2381) | Поле состояния или ссылка на систему. |
+| `color` | [2384](../src/style.css#L2384) | Поле состояния или ссылка на систему. |
+| `display` | [2387](../src/style.css#L2387) | Поле состояния или ссылка на систему. |
+| `color` | [2389](../src/style.css#L2389) | Поле состояния или ссылка на систему. |
+| `margin` | [2390](../src/style.css#L2390) | Поле состояния или ссылка на систему. |
+| `display` | [2393](../src/style.css#L2393) | Поле состояния или ссылка на систему. |
+| `color` | [2396](../src/style.css#L2396) | Поле состояния или ссылка на систему. |
+| `animation` | [2453](../src/style.css#L2453) | Поле состояния или ссылка на систему. |
+| `animation` | [2456](../src/style.css#L2456) | Поле состояния или ссылка на систему. |
+| `display` | [2479](../src/style.css#L2479) | Поле состояния или ссылка на систему. |
+| `padding` | [2482](../src/style.css#L2482) | Поле состояния или ссылка на систему. |
+| `margin` | [2491](../src/style.css#L2491) | Поле состояния или ссылка на систему. |
+| `background` | [2494](../src/style.css#L2494) | Поле состояния или ссылка на систему. |
+| `padding` | [2496](../src/style.css#L2496) | Поле состояния или ссылка на систему. |
+| `color` | [2497](../src/style.css#L2497) | Поле состояния или ссылка на систему. |
+| `display` | [2500](../src/style.css#L2500) | Поле состояния или ссылка на систему. |
+| `gap` | [2502](../src/style.css#L2502) | Поле состояния или ссылка на систему. |
+| `margin` | [2503](../src/style.css#L2503) | Поле состояния или ссылка на систему. |
+| `color` | [2504](../src/style.css#L2504) | Поле состояния или ссылка на систему. |
+| `display` | [2508](../src/style.css#L2508) | Поле состояния или ссылка на систему. |
+| `gap` | [2511](../src/style.css#L2511) | Поле состояния или ссылка на систему. |
+| `color` | [2515](../src/style.css#L2515) | Поле состояния или ссылка на систему. |
+| `border` | [2520](../src/style.css#L2520) | Поле состояния или ссылка на систему. |
+| `background` | [2521](../src/style.css#L2521) | Поле состояния или ссылка на систему. |
 | `color` | [2523](../src/style.css#L2523) | Поле состояния или ссылка на систему. |
-| `display` | [2526](../src/style.css#L2526) | Поле состояния или ссылка на систему. |
-| `gap` | [2528](../src/style.css#L2528) | Поле состояния или ссылка на систему. |
-| `margin` | [2529](../src/style.css#L2529) | Поле состояния или ссылка на систему. |
-| `color` | [2530](../src/style.css#L2530) | Поле состояния или ссылка на систему. |
-| `display` | [2534](../src/style.css#L2534) | Поле состояния или ссылка на систему. |
-| `gap` | [2537](../src/style.css#L2537) | Поле состояния или ссылка на систему. |
-| `color` | [2541](../src/style.css#L2541) | Поле состояния или ссылка на систему. |
-| `border` | [2546](../src/style.css#L2546) | Поле состояния или ссылка на систему. |
-| `background` | [2547](../src/style.css#L2547) | Поле состояния или ссылка на систему. |
-| `color` | [2549](../src/style.css#L2549) | Поле состояния или ссылка на систему. |
-| `padding` | [2551](../src/style.css#L2551) | Поле состояния или ссылка на систему. |
-| `display` | [2554](../src/style.css#L2554) | Поле состояния или ссылка на систему. |
-| `gap` | [2557](../src/style.css#L2557) | Поле состояния или ссылка на систему. |
-| `color` | [2560](../src/style.css#L2560) | Поле состояния или ссылка на систему. |
-| `width` | [2563](../src/style.css#L2563) | Поле состояния или ссылка на систему. |
-| `height` | [2564](../src/style.css#L2564) | Поле состояния или ссылка на систему. |
-| `background` | [2565](../src/style.css#L2565) | Поле состояния или ссылка на систему. |
-| `color` | [2566](../src/style.css#L2566) | Поле состояния или ссылка на систему. |
-| `border` | [2567](../src/style.css#L2567) | Поле состояния или ссылка на систему. |
-| `width` | [2571](../src/style.css#L2571) | Поле состояния или ссылка на систему. |
-| `padding` | [2572](../src/style.css#L2572) | Поле состояния или ссылка на систему. |
-| `margin` | [2576](../src/style.css#L2576) | Поле состояния или ссылка на систему. |
+| `padding` | [2525](../src/style.css#L2525) | Поле состояния или ссылка на систему. |
+| `display` | [2528](../src/style.css#L2528) | Поле состояния или ссылка на систему. |
+| `gap` | [2531](../src/style.css#L2531) | Поле состояния или ссылка на систему. |
+| `color` | [2534](../src/style.css#L2534) | Поле состояния или ссылка на систему. |
+| `width` | [2537](../src/style.css#L2537) | Поле состояния или ссылка на систему. |
+| `height` | [2538](../src/style.css#L2538) | Поле состояния или ссылка на систему. |
+| `background` | [2539](../src/style.css#L2539) | Поле состояния или ссылка на систему. |
+| `color` | [2540](../src/style.css#L2540) | Поле состояния или ссылка на систему. |
+| `border` | [2541](../src/style.css#L2541) | Поле состояния или ссылка на систему. |
+| `width` | [2545](../src/style.css#L2545) | Поле состояния или ссылка на систему. |
+| `padding` | [2546](../src/style.css#L2546) | Поле состояния или ссылка на систему. |
+| `margin` | [2550](../src/style.css#L2550) | Поле состояния или ссылка на систему. |
+| `margin` | [2553](../src/style.css#L2553) | Поле состояния или ссылка на систему. |
+| `margin` | [2556](../src/style.css#L2556) | Поле состояния или ссылка на систему. |
+| `height` | [2559](../src/style.css#L2559) | Поле состояния или ссылка на систему. |
+| `margin` | [2563](../src/style.css#L2563) | Поле состояния или ссылка на систему. |
+| `gap` | [2564](../src/style.css#L2564) | Поле состояния или ссылка на систему. |
+| `padding` | [2567](../src/style.css#L2567) | Поле состояния или ссылка на систему. |
+| `border` | [2568](../src/style.css#L2568) | Поле состояния или ссылка на систему. |
+| `background` | [2569](../src/style.css#L2569) | Поле состояния или ссылка на систему. |
+| `color` | [2570](../src/style.css#L2570) | Поле состояния или ссылка на систему. |
+| `color` | [2575](../src/style.css#L2575) | Поле состояния или ссылка на систему. |
 | `margin` | [2579](../src/style.css#L2579) | Поле состояния или ссылка на систему. |
-| `margin` | [2582](../src/style.css#L2582) | Поле состояния или ссылка на систему. |
-| `height` | [2585](../src/style.css#L2585) | Поле состояния или ссылка на систему. |
-| `margin` | [2589](../src/style.css#L2589) | Поле состояния или ссылка на систему. |
-| `gap` | [2590](../src/style.css#L2590) | Поле состояния или ссылка на систему. |
-| `padding` | [2593](../src/style.css#L2593) | Поле состояния или ссылка на систему. |
-| `border` | [2594](../src/style.css#L2594) | Поле состояния или ссылка на систему. |
-| `background` | [2595](../src/style.css#L2595) | Поле состояния или ссылка на систему. |
-| `color` | [2596](../src/style.css#L2596) | Поле состояния или ссылка на систему. |
-| `color` | [2601](../src/style.css#L2601) | Поле состояния или ссылка на систему. |
-| `margin` | [2605](../src/style.css#L2605) | Поле состояния или ссылка на систему. |
-| `margin` | [2610](../src/style.css#L2610) | Поле состояния или ссылка на систему. |
-| `position` | [2748](../src/style.css#L2748) | Поле состояния или ссылка на систему. |
-| `outline` | [2749](../src/style.css#L2749) | Поле состояния или ссылка на систему. |
-| `animation` | [2751](../src/style.css#L2751) | Поле состояния или ссылка на систему. |
-| `display` | [2761](../src/style.css#L2761) | Поле состояния или ссылка на систему. |
-| `gap` | [2762](../src/style.css#L2762) | Поле состояния или ссылка на систему. |
-| `margin` | [2764](../src/style.css#L2764) | Поле состояния или ссылка на систему. |
-| `font` | [2767](../src/style.css#L2767) | Поле состояния или ссылка на систему. |
-| `color` | [2768](../src/style.css#L2768) | Поле состояния или ссылка на систему. |
-| `background` | [2769](../src/style.css#L2769) | Поле состояния или ссылка на систему. |
-| `border` | [2770](../src/style.css#L2770) | Поле состояния или ссылка на систему. |
-| `padding` | [2773](../src/style.css#L2773) | Поле состояния или ссылка на систему. |
-| `animation` | [2774](../src/style.css#L2774) | Поле состояния или ссылка на систему. |
-| `background` | [2777](../src/style.css#L2777) | Поле состояния или ссылка на систему. |
-| `color` | [2778](../src/style.css#L2778) | Поле состояния или ссылка на систему. |
-| `transform` | [2779](../src/style.css#L2779) | Поле состояния или ссылка на систему. |
-| `color` | [2786](../src/style.css#L2786) | Поле состояния или ссылка на систему. |
-| `display` | [2789](../src/style.css#L2789) | Поле состояния или ссылка на систему. |
-| `top` | [2792](../src/style.css#L2792) | Поле состояния или ссылка на систему. |
-| `bottom` | [2793](../src/style.css#L2793) | Поле состояния или ссылка на систему. |
-| `left` | [2794](../src/style.css#L2794) | Поле состояния или ссылка на систему. |
-| `right` | [2795](../src/style.css#L2795) | Поле состояния или ссылка на систему. |
-| `transform` | [2796](../src/style.css#L2796) | Поле состояния или ссылка на систему. |
-| `width` | [2797](../src/style.css#L2797) | Поле состояния или ссылка на систему. |
-| `padding` | [2798](../src/style.css#L2798) | Поле состояния или ссылка на систему. |
-| `display` | [2805](../src/style.css#L2805) | Поле состояния или ссылка на систему. |
-| `margin` | [2809](../src/style.css#L2809) | Поле состояния или ссылка на систему. |
-| `padding` | [2815](../src/style.css#L2815) | Поле состояния или ссылка на систему. |
-| `position` | [2819](../src/style.css#L2819) | Поле состояния или ссылка на систему. |
-| `transform` | [2821](../src/style.css#L2821) | Поле состояния или ссылка на систему. |
+| `margin` | [2584](../src/style.css#L2584) | Поле состояния или ссылка на систему. |
+| `position` | [2722](../src/style.css#L2722) | Поле состояния или ссылка на систему. |
+| `outline` | [2723](../src/style.css#L2723) | Поле состояния или ссылка на систему. |
+| `animation` | [2725](../src/style.css#L2725) | Поле состояния или ссылка на систему. |
+| `display` | [2735](../src/style.css#L2735) | Поле состояния или ссылка на систему. |
+| `gap` | [2736](../src/style.css#L2736) | Поле состояния или ссылка на систему. |
+| `margin` | [2738](../src/style.css#L2738) | Поле состояния или ссылка на систему. |
+| `font` | [2741](../src/style.css#L2741) | Поле состояния или ссылка на систему. |
+| `color` | [2742](../src/style.css#L2742) | Поле состояния или ссылка на систему. |
+| `background` | [2743](../src/style.css#L2743) | Поле состояния или ссылка на систему. |
+| `border` | [2744](../src/style.css#L2744) | Поле состояния или ссылка на систему. |
+| `padding` | [2747](../src/style.css#L2747) | Поле состояния или ссылка на систему. |
+| `animation` | [2748](../src/style.css#L2748) | Поле состояния или ссылка на систему. |
+| `background` | [2751](../src/style.css#L2751) | Поле состояния или ссылка на систему. |
+| `color` | [2752](../src/style.css#L2752) | Поле состояния или ссылка на систему. |
+| `transform` | [2753](../src/style.css#L2753) | Поле состояния или ссылка на систему. |
+| `color` | [2760](../src/style.css#L2760) | Поле состояния или ссылка на систему. |
+| `display` | [2763](../src/style.css#L2763) | Поле состояния или ссылка на систему. |
+| `top` | [2766](../src/style.css#L2766) | Поле состояния или ссылка на систему. |
+| `bottom` | [2767](../src/style.css#L2767) | Поле состояния или ссылка на систему. |
+| `left` | [2768](../src/style.css#L2768) | Поле состояния или ссылка на систему. |
+| `right` | [2769](../src/style.css#L2769) | Поле состояния или ссылка на систему. |
+| `transform` | [2770](../src/style.css#L2770) | Поле состояния или ссылка на систему. |
+| `width` | [2771](../src/style.css#L2771) | Поле состояния или ссылка на систему. |
+| `padding` | [2772](../src/style.css#L2772) | Поле состояния или ссылка на систему. |
+| `display` | [2779](../src/style.css#L2779) | Поле состояния или ссылка на систему. |
+| `margin` | [2783](../src/style.css#L2783) | Поле состояния или ссылка на систему. |
+| `padding` | [2789](../src/style.css#L2789) | Поле состояния или ссылка на систему. |
+| `position` | [2793](../src/style.css#L2793) | Поле состояния или ссылка на систему. |
+| `transform` | [2795](../src/style.css#L2795) | Поле состояния или ссылка на систему. |
+| `background` | [2796](../src/style.css#L2796) | Поле состояния или ссылка на систему. |
+| `border` | [2797](../src/style.css#L2797) | Поле состояния или ссылка на систему. |
+| `padding` | [2799](../src/style.css#L2799) | Поле состояния или ссылка на систему. |
+| `color` | [2801](../src/style.css#L2801) | Поле состояния или ссылка на систему. |
+| `animation` | [2803](../src/style.css#L2803) | Поле состояния или ссылка на систему. |
+| `display` | [2809](../src/style.css#L2809) | Поле состояния или ссылка на систему. |
+| `color` | [2812](../src/style.css#L2812) | Поле состояния или ссылка на систему. |
 | `background` | [2822](../src/style.css#L2822) | Поле состояния или ссылка на систему. |
-| `border` | [2823](../src/style.css#L2823) | Поле состояния или ссылка на систему. |
-| `padding` | [2825](../src/style.css#L2825) | Поле состояния или ссылка на систему. |
-| `color` | [2827](../src/style.css#L2827) | Поле состояния или ссылка на систему. |
-| `animation` | [2829](../src/style.css#L2829) | Поле состояния или ссылка на систему. |
-| `display` | [2835](../src/style.css#L2835) | Поле состояния или ссылка на систему. |
+| `width` | [2825](../src/style.css#L2825) | Поле состояния или ссылка на систему. |
+| `background` | [2827](../src/style.css#L2827) | Поле состояния или ссылка на систему. |
+| `display` | [2830](../src/style.css#L2830) | Поле состояния или ссылка на систему. |
+| `gap` | [2832](../src/style.css#L2832) | Поле состояния или ссылка на систему. |
+| `color` | [2834](../src/style.css#L2834) | Поле состояния или ссылка на систему. |
 | `color` | [2838](../src/style.css#L2838) | Поле состояния или ссылка на систему. |
-| `background` | [2848](../src/style.css#L2848) | Поле состояния или ссылка на систему. |
-| `width` | [2851](../src/style.css#L2851) | Поле состояния или ссылка на систему. |
-| `background` | [2853](../src/style.css#L2853) | Поле состояния или ссылка на систему. |
-| `display` | [2856](../src/style.css#L2856) | Поле состояния или ссылка на систему. |
-| `gap` | [2858](../src/style.css#L2858) | Поле состояния или ссылка на систему. |
-| `color` | [2860](../src/style.css#L2860) | Поле состояния или ссылка на систему. |
+| `margin` | [2839](../src/style.css#L2839) | Поле состояния или ссылка на систему. |
+| `display` | [2850](../src/style.css#L2850) | Поле состояния или ссылка на систему. |
+| `gap` | [2851](../src/style.css#L2851) | Поле состояния или ссылка на систему. |
+| `padding` | [2854](../src/style.css#L2854) | Поле состояния или ссылка на систему. |
+| `border` | [2856](../src/style.css#L2856) | Поле состояния или ссылка на систему. |
+| `color` | [2861](../src/style.css#L2861) | Поле состояния или ссылка на систему. |
 | `color` | [2864](../src/style.css#L2864) | Поле состояния или ссылка на систему. |
-| `margin` | [2865](../src/style.css#L2865) | Поле состояния или ссылка на систему. |
-| `display` | [2876](../src/style.css#L2876) | Поле состояния или ссылка на систему. |
-| `gap` | [2877](../src/style.css#L2877) | Поле состояния или ссылка на систему. |
-| `padding` | [2880](../src/style.css#L2880) | Поле состояния или ссылка на систему. |
-| `border` | [2882](../src/style.css#L2882) | Поле состояния или ссылка на систему. |
-| `color` | [2887](../src/style.css#L2887) | Поле состояния или ссылка на систему. |
-| `color` | [2890](../src/style.css#L2890) | Поле состояния или ссылка на систему. |
-| `color` | [2893](../src/style.css#L2893) | Поле состояния или ссылка на систему. |
-| `color` | [2896](../src/style.css#L2896) | Поле состояния или ссылка на систему. |
-| `display` | [2958](../src/style.css#L2958) | Поле состояния или ссылка на систему. |
-| `background` | [2960](../src/style.css#L2960) | Поле состояния или ссылка на систему. |
-| `padding` | [2963](../src/style.css#L2963) | Поле состояния или ссылка на систему. |
-| `content` | [2966](../src/style.css#L2966) | Поле состояния или ссылка на систему. |
-| `position` | [2967](../src/style.css#L2967) | Поле состояния или ссылка на систему. |
-| `inset` | [2968](../src/style.css#L2968) | Поле состояния или ссылка на систему. |
-| `background` | [2969](../src/style.css#L2969) | Поле состояния или ссылка на систему. |
-| `position` | [2973](../src/style.css#L2973) | Поле состояния или ссылка на систему. |
+| `color` | [2867](../src/style.css#L2867) | Поле состояния или ссылка на систему. |
+| `color` | [2870](../src/style.css#L2870) | Поле состояния или ссылка на систему. |
+| `display` | [2932](../src/style.css#L2932) | Поле состояния или ссылка на систему. |
+| `background` | [2934](../src/style.css#L2934) | Поле состояния или ссылка на систему. |
+| `padding` | [2937](../src/style.css#L2937) | Поле состояния или ссылка на систему. |
+| `content` | [2940](../src/style.css#L2940) | Поле состояния или ссылка на систему. |
+| `position` | [2941](../src/style.css#L2941) | Поле состояния или ссылка на систему. |
+| `inset` | [2942](../src/style.css#L2942) | Поле состояния или ссылка на систему. |
+| `background` | [2943](../src/style.css#L2943) | Поле состояния или ссылка на систему. |
+| `position` | [2947](../src/style.css#L2947) | Поле состояния или ссылка на систему. |
+| `width` | [2948](../src/style.css#L2948) | Поле состояния или ссылка на систему. |
+| `padding` | [2949](../src/style.css#L2949) | Поле состояния или ссылка на систему. |
+| `background` | [2950](../src/style.css#L2950) | Поле состояния или ссылка на систему. |
+| `border` | [2951](../src/style.css#L2951) | Поле состояния или ссылка на систему. |
+| `overflow` | [2955](../src/style.css#L2955) | Поле состояния или ссылка на систему. |
+| `color` | [2962](../src/style.css#L2962) | Поле состояния или ссылка на систему. |
+| `margin` | [2964](../src/style.css#L2964) | Поле состояния или ссылка на систему. |
+| `color` | [2968](../src/style.css#L2968) | Поле состояния или ссылка на систему. |
 | `width` | [2974](../src/style.css#L2974) | Поле состояния или ссылка на систему. |
-| `padding` | [2975](../src/style.css#L2975) | Поле состояния или ссылка на систему. |
 | `background` | [2976](../src/style.css#L2976) | Поле состояния или ссылка на систему. |
-| `border` | [2977](../src/style.css#L2977) | Поле состояния или ссылка на систему. |
-| `overflow` | [2981](../src/style.css#L2981) | Поле состояния или ссылка на систему. |
-| `color` | [2988](../src/style.css#L2988) | Поле состояния или ссылка на систему. |
-| `margin` | [2990](../src/style.css#L2990) | Поле состояния или ссылка на систему. |
-| `color` | [2994](../src/style.css#L2994) | Поле состояния или ссылка на систему. |
-| `width` | [3000](../src/style.css#L3000) | Поле состояния или ссылка на систему. |
-| `background` | [3002](../src/style.css#L3002) | Поле состояния или ссылка на систему. |
-| `color` | [3004](../src/style.css#L3004) | Поле состояния или ссылка на систему. |
-| `display` | [3018](../src/style.css#L3018) | Поле состояния или ссылка на систему. |
-| `display` | [3021](../src/style.css#L3021) | Поле состояния или ссылка на систему. |
-| `gap` | [3023](../src/style.css#L3023) | Поле состояния или ссылка на систему. |
-| `margin` | [3024](../src/style.css#L3024) | Поле состояния или ссылка на систему. |
-| `color` | [3025](../src/style.css#L3025) | Поле состояния или ссылка на систему. |
-| `width` | [3029](../src/style.css#L3029) | Поле состояния или ссылка на систему. |
-| `height` | [3030](../src/style.css#L3030) | Поле состояния или ссылка на систему. |
-| `display` | [3034](../src/style.css#L3034) | Поле состояния или ссылка на систему. |
-| `width` | [3035](../src/style.css#L3035) | Поле состояния или ссылка на систему. |
+| `color` | [2978](../src/style.css#L2978) | Поле состояния или ссылка на систему. |
+| `display` | [2992](../src/style.css#L2992) | Поле состояния или ссылка на систему. |
+| `position` | [2995](../src/style.css#L2995) | Поле состояния или ссылка на систему. |
+| `top` | [2996](../src/style.css#L2996) | Поле состояния или ссылка на систему. |
+| `left` | [2997](../src/style.css#L2997) | Поле состояния или ссылка на систему. |
+| `display` | [2999](../src/style.css#L2999) | Поле состояния или ссылка на систему. |
+| `gap` | [3001](../src/style.css#L3001) | Поле состояния или ссылка на систему. |
+| `width` | [3002](../src/style.css#L3002) | Поле состояния или ссылка на систему. |
+| `display` | [3006](../src/style.css#L3006) | Поле состояния или ссылка на систему. |
+| `gap` | [3008](../src/style.css#L3008) | Поле состояния или ссылка на систему. |
+| `padding` | [3010](../src/style.css#L3010) | Поле состояния или ссылка на систему. |
+| `border` | [3011](../src/style.css#L3011) | Поле состояния или ссылка на систему. |
+| `background` | [3013](../src/style.css#L3013) | Поле состояния или ссылка на систему. |
+| `color` | [3014](../src/style.css#L3014) | Поле состояния или ссылка на систему. |
+| `background` | [3020](../src/style.css#L3020) | Поле состояния или ссылка на систему. |
+| `padding` | [3023](../src/style.css#L3023) | Поле состояния или ссылка на систему. |
+| `border` | [3024](../src/style.css#L3024) | Поле состояния или ссылка на систему. |
+| `position` | [3029](../src/style.css#L3029) | Поле состояния или ссылка на систему. |
+| `width` | [3030](../src/style.css#L3030) | Поле состояния или ссылка на систему. |
+| `padding` | [3033](../src/style.css#L3033) | Поле состояния или ссылка на систему. |
 | `background` | [3038](../src/style.css#L3038) | Поле состояния или ссылка на систему. |
-| `color` | [3040](../src/style.css#L3040) | Поле состояния или ссылка на систему. |
-| `color` | [3044](../src/style.css#L3044) | Поле состояния или ссылка на систему. |
 | `display` | [3051](../src/style.css#L3051) | Поле состояния или ссылка на систему. |
-| `cursor` | [3058](../src/style.css#L3058) | Поле состояния или ссылка на систему. |
-| `color` | [3059](../src/style.css#L3059) | Поле состояния или ссылка на систему. |
-| `display` | [3062](../src/style.css#L3062) | Поле состояния или ссылка на систему. |
-| `margin` | [3063](../src/style.css#L3063) | Поле состояния или ссылка на систему. |
+| `gap` | [3053](../src/style.css#L3053) | Поле состояния или ссылка на систему. |
+| `margin` | [3054](../src/style.css#L3054) | Поле состояния или ссылка на систему. |
+| `color` | [3055](../src/style.css#L3055) | Поле состояния или ссылка на систему. |
+| `width` | [3059](../src/style.css#L3059) | Поле состояния или ссылка на систему. |
+| `height` | [3060](../src/style.css#L3060) | Поле состояния или ссылка на систему. |
+| `display` | [3064](../src/style.css#L3064) | Поле состояния или ссылка на систему. |
+| `width` | [3065](../src/style.css#L3065) | Поле состояния или ссылка на систему. |
+| `background` | [3068](../src/style.css#L3068) | Поле состояния или ссылка на систему. |
+| `color` | [3070](../src/style.css#L3070) | Поле состояния или ссылка на систему. |
 | `color` | [3074](../src/style.css#L3074) | Поле состояния или ссылка на систему. |
-| `position` | [3075](../src/style.css#L3075) | Поле состояния или ссылка на систему. |
-| `padding` | [3076](../src/style.css#L3076) | Поле состояния или ссылка на систему. |
-| `background` | [3077](../src/style.css#L3077) | Поле состояния или ссылка на систему. |
-| `border` | [3078](../src/style.css#L3078) | Поле состояния или ссылка на систему. |
-| `content` | [3084](../src/style.css#L3084) | Поле состояния или ссылка на систему. |
-| `position` | [3085](../src/style.css#L3085) | Поле состояния или ссылка на систему. |
-| `bottom` | [3086](../src/style.css#L3086) | Поле состояния или ссылка на систему. |
-| `left` | [3087](../src/style.css#L3087) | Поле состояния или ссылка на систему. |
-| `width` | [3088](../src/style.css#L3088) | Поле состояния или ссылка на систему. |
-| `height` | [3089](../src/style.css#L3089) | Поле состояния или ссылка на систему. |
-| `background` | [3090](../src/style.css#L3090) | Поле состояния или ссылка на систему. |
-| `color` | [3097](../src/style.css#L3097) | Поле состояния или ссылка на систему. |
-| `background` | [3098](../src/style.css#L3098) | Поле состояния или ссылка на систему. |
-| `display` | [3103](../src/style.css#L3103) | Поле состояния или ссылка на систему. |
-| `color` | [3106](../src/style.css#L3106) | Поле состояния или ссылка на систему. |
-| `animation` | [3107](../src/style.css#L3107) | Поле состояния или ссылка на систему. |
-| `position` | [3110](../src/style.css#L3110) | Поле состояния или ссылка на систему. |
-| `left` | [3112](../src/style.css#L3112) | Поле состояния или ссылка на систему. |
-| `top` | [3113](../src/style.css#L3113) | Поле состояния или ссылка на систему. |
-| `transform` | [3114](../src/style.css#L3114) | Поле состояния или ссылка на систему. |
-| `display` | [3119](../src/style.css#L3119) | Поле состояния или ссылка на систему. |
-| `position` | [3120](../src/style.css#L3120) | Поле состояния или ссылка на систему. |
-| `color` | [3124](../src/style.css#L3124) | Поле состояния или ссылка на систему. |
-| `animation` | [3128](../src/style.css#L3128) | Поле состояния или ссылка на систему. |
-| `content` | [3131](../src/style.css#L3131) | Поле состояния или ссылка на систему. |
-| `position` | [3132](../src/style.css#L3132) | Поле состояния или ссылка на систему. |
-| `left` | [3133](../src/style.css#L3133) | Поле состояния или ссылка на систему. |
-| `bottom` | [3134](../src/style.css#L3134) | Поле состояния или ссылка на систему. |
-| `width` | [3135](../src/style.css#L3135) | Поле состояния или ссылка на систему. |
-| `height` | [3136](../src/style.css#L3136) | Поле состояния или ссылка на систему. |
-| `background` | [3137](../src/style.css#L3137) | Поле состояния или ссылка на систему. |
-| `display` | [3144](../src/style.css#L3144) | Поле состояния или ссылка на систему. |
-| `color` | [3145](../src/style.css#L3145) | Поле состояния или ссылка на систему. |
-| `animation` | [3148](../src/style.css#L3148) | Поле состояния или ссылка на систему. |
+| `display` | [3081](../src/style.css#L3081) | Поле состояния или ссылка на систему. |
+| `cursor` | [3088](../src/style.css#L3088) | Поле состояния или ссылка на систему. |
+| `color` | [3089](../src/style.css#L3089) | Поле состояния или ссылка на систему. |
+| `display` | [3092](../src/style.css#L3092) | Поле состояния или ссылка на систему. |
+| `margin` | [3093](../src/style.css#L3093) | Поле состояния или ссылка на систему. |
+| `color` | [3104](../src/style.css#L3104) | Поле состояния или ссылка на систему. |
+| `position` | [3105](../src/style.css#L3105) | Поле состояния или ссылка на систему. |
+| `padding` | [3106](../src/style.css#L3106) | Поле состояния или ссылка на систему. |
+| `background` | [3107](../src/style.css#L3107) | Поле состояния или ссылка на систему. |
+| `border` | [3108](../src/style.css#L3108) | Поле состояния или ссылка на систему. |
+| `content` | [3114](../src/style.css#L3114) | Поле состояния или ссылка на систему. |
+| `position` | [3115](../src/style.css#L3115) | Поле состояния или ссылка на систему. |
+| `bottom` | [3116](../src/style.css#L3116) | Поле состояния или ссылка на систему. |
+| `left` | [3117](../src/style.css#L3117) | Поле состояния или ссылка на систему. |
+| `width` | [3118](../src/style.css#L3118) | Поле состояния или ссылка на систему. |
+| `height` | [3119](../src/style.css#L3119) | Поле состояния или ссылка на систему. |
+| `background` | [3120](../src/style.css#L3120) | Поле состояния или ссылка на систему. |
+| `color` | [3127](../src/style.css#L3127) | Поле состояния или ссылка на систему. |
+| `background` | [3128](../src/style.css#L3128) | Поле состояния или ссылка на систему. |
+| `display` | [3133](../src/style.css#L3133) | Поле состояния или ссылка на систему. |
+| `color` | [3136](../src/style.css#L3136) | Поле состояния или ссылка на систему. |
+| `animation` | [3137](../src/style.css#L3137) | Поле состояния или ссылка на систему. |
+| `position` | [3140](../src/style.css#L3140) | Поле состояния или ссылка на систему. |
+| `left` | [3142](../src/style.css#L3142) | Поле состояния или ссылка на систему. |
+| `top` | [3143](../src/style.css#L3143) | Поле состояния или ссылка на систему. |
+| `transform` | [3144](../src/style.css#L3144) | Поле состояния или ссылка на систему. |
+| `display` | [3149](../src/style.css#L3149) | Поле состояния или ссылка на систему. |
+| `position` | [3150](../src/style.css#L3150) | Поле состояния или ссылка на систему. |
+| `color` | [3154](../src/style.css#L3154) | Поле состояния или ссылка на систему. |
+| `animation` | [3158](../src/style.css#L3158) | Поле состояния или ссылка на систему. |
+| `content` | [3161](../src/style.css#L3161) | Поле состояния или ссылка на систему. |
+| `position` | [3162](../src/style.css#L3162) | Поле состояния или ссылка на систему. |
+| `left` | [3163](../src/style.css#L3163) | Поле состояния или ссылка на систему. |
+| `bottom` | [3164](../src/style.css#L3164) | Поле состояния или ссылка на систему. |
+| `width` | [3165](../src/style.css#L3165) | Поле состояния или ссылка на систему. |
+| `height` | [3166](../src/style.css#L3166) | Поле состояния или ссылка на систему. |
+| `background` | [3167](../src/style.css#L3167) | Поле состояния или ссылка на систему. |
+| `display` | [3174](../src/style.css#L3174) | Поле состояния или ссылка на систему. |
+| `color` | [3175](../src/style.css#L3175) | Поле состояния или ссылка на систему. |
+| `animation` | [3178](../src/style.css#L3178) | Поле состояния или ссылка на систему. |
 
 ## Изображения и музыка
 
@@ -2569,7 +2590,7 @@ DOM-разметка игровых окон и идентификаторы, к
 
 Рисованный атлас или иллюстрация. Загрузка — rendering/SceneArtwork.ts; нарезка — rendering/textures/; титульное изображение — src/style.css.
 
-Ресурс: 0.19 МиБ.
+Ресурс: 0.63 МиБ.
 
 ### [src/assets/music/boss-battle-10-metal.mp3](../src/assets/music/boss-battle-10-metal.mp3)
 

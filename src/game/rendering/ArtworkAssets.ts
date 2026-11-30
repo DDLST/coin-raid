@@ -11,6 +11,7 @@ import residents from '../../assets/resident-atlas.webp?url';
 import roll from '../../assets/roll-atlas.webp?url';
 import stride from '../../assets/stride-atlas.webp?url';
 import village from '../../assets/village-atlas.webp?url';
+import { RESIDENT_ROLES } from '../Constants';
 
 const STARTUP_ATLASES = {
   'hero-atlas': hero,
@@ -33,12 +34,7 @@ export const LANDMARKS: DeferredAtlas = {
   columns: 4,
   rows: 2,
 };
-export const INTERIORS: DeferredAtlas = {
-  key: 'interiors-atlas',
-  url: interiors,
-  columns: 2,
-  rows: 2,
-};
+export const INTERIOR_ATLAS_KEY = 'interiors-atlas';
 
 export type LoadedArtwork = { key: string; image: HTMLImageElement };
 
@@ -75,6 +71,26 @@ export function loadStartupArtwork(
       return { key, image };
     }),
   );
+}
+
+/** Подготавливает целые рисунки комнат до входа или загрузки сохранения. */
+export async function loadInteriorArtwork(scene: Phaser.Scene): Promise<void> {
+  if (scene.textures.exists(INTERIOR_ATLAS_KEY)) {
+    return;
+  }
+  const image = await loadImage(interiors);
+  if (scene.textures.exists(INTERIOR_ATLAS_KEY)) {
+    return;
+  }
+  const texture = scene.textures.addImage(INTERIOR_ATLAS_KEY, image);
+  if (!texture) {
+    throw new Error('Не удалось создать текстуру интерьеров.');
+  }
+  const width = image.naturalWidth / 2;
+  const height = image.naturalHeight / 2;
+  for (const [index, role] of RESIDENT_ROLES.entries()) {
+    texture.add(role, 0, (index % 2) * width, Math.floor(index / 2) * height, width, height);
+  }
 }
 
 /** Подключает рисунок, когда он готов. Пока видна исходная текстура объекта. */

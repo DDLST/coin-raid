@@ -49,7 +49,10 @@ export class GameScene extends Phaser.Scene {
   readonly music = new AudioDirector(this);
   readonly bossAwakening = new BossAwakeningSystem(this);
   readonly enemySpawner = new EnemySpawnSystem(this);
-  readonly flow = new GameStateSystem(() => this.syncWorldClock());
+  readonly flow = new GameStateSystem(() => {
+    this.syncWorldClock();
+    this.menu.syncGuide();
+  });
   readonly hero = new PlayerState();
   readonly worldState = new WorldState();
   readonly journey = new JourneyState();

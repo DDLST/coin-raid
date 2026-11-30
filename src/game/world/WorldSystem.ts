@@ -109,7 +109,6 @@ export class WorldSystem {
     } else if (visuals.player) {
       cam.startFollow(visuals.player, true, 0.11, 0.11);
     }
-    this.context.menu.setGuideText();
   }
   freePosition(index: number, radius: number, away = 0): Point {
     const { worldState, visuals } = this.context;

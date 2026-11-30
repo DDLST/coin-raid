@@ -19,11 +19,16 @@ export type GameState =
 /** Единственный владелец режима игры. Окна интерфейса не хранят его копию. */
 export class GameStateSystem {
   private current: GameState = 'ready';
+  private changes = 0;
 
   constructor(private readonly onChange?: () => void) {}
 
   get state(): GameState {
     return this.current;
+  }
+
+  get revision(): number {
+    return this.changes;
   }
 
   get playing(): boolean {
@@ -42,11 +47,13 @@ export class GameStateSystem {
       throw new Error(`Недопустимый переход игры: ${this.current} -> ${next}`);
     }
     this.current = next;
+    this.changes++;
     this.onChange?.();
   }
 
   reset(): void {
     this.current = 'ready';
+    this.changes++;
     this.onChange?.();
   }
 }

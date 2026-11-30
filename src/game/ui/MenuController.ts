@@ -166,23 +166,23 @@ export class MenuController {
       : 'Выключить звук';
   }
 
-  setGuideText(): void {
-    const hint = this.context.element('overlay').querySelector('.control-hint');
-    if (hint) {
-      hint.textContent =
-        'WASD - идти · мышь - прицел · ЛКМ / ПКМ - приёмы · C - парирование · Tab - меню';
-    }
-    const grid = this.context.element('guide').querySelector('.guide-grid');
-    if (grid) {
-      grid.innerHTML =
-        '<span><b>WASD / стрелки</b> движение</span><span><b>Мышь + ЛКМ</b> удар по прицелу</span><span><b>ПКМ</b> второй приём оружия</span><span><b>C</b> парирование · затем ЛКМ</span><span><b>Space / Shift</b> уклонение</span><span><b>1 / 2 / 3 · R</b> навыки · абсолютное умение</span><span><b>Q / V</b> фляга / зелье</span><span><b>E · M</b> действие · карта</span><span><b>Tab / Esc · H · P</b> меню · справка · пауза</span>';
-    }
-  }
-
   syncGuide(): void {
-    const { ui } = this.context;
-    this.context.element('guide').hidden = !ui.guideWanted || this.context.flow.state !== 'playing';
-    if (this.context.flow.state !== 'playing' && this.context.flow.state !== 'won') {
+    const { flow, ui } = this.context;
+    const dock = this.context.element('guide-dock');
+    const guide = this.context.element('guide');
+    const toggle = this.context.element('guide-toggle');
+    const expanded = flow.playing && ui.guideWanted;
+    if (dock.hidden === flow.playing) {
+      dock.hidden = !flow.playing;
+    }
+    if (guide.hidden === expanded) {
+      guide.hidden = !expanded;
+      toggle.setAttribute('aria-expanded', String(expanded));
+      this.context.element('guide-toggle-label').textContent = expanded
+        ? 'Скрыть управление'
+        : 'Управление';
+    }
+    if (!flow.playing && flow.state !== 'won') {
       this.context.element('achievement-banner').hidden = true;
     }
   }
@@ -319,7 +319,7 @@ export class MenuController {
     for (const id of SESSION_OVERLAYS) {
       this.context.element(id).hidden = true;
     }
-    this.context.element('guide').hidden = true;
+    this.context.element('guide-dock').hidden = true;
     const toast = this.context.element('toast');
     toast.classList.remove('visible');
     toast.textContent = '';

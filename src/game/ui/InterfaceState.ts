@@ -39,7 +39,7 @@ export class InterfaceState {
   mapReturn: GameState = 'playing';
   equipmentTab: 'weapons' | 'armors' | 'skins' = 'weapons';
   equipmentPage = 0;
-  guideWanted = false;
+  guideWanted = true;
   briefingPage = 0;
   loot: Loot | null = null;
   lootLeft = 0;
@@ -47,9 +47,10 @@ export class InterfaceState {
   bossDigitLeft = 0;
 
   resetSession(): void {
-    const { keys, listeners } = this;
+    const { keys, listeners, guideWanted } = this;
     Object.assign(this, new InterfaceState());
     this.keys = keys;
     this.listeners = listeners;
+    this.guideWanted = guideWanted;
   }
 }

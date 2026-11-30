@@ -9,8 +9,8 @@
       content="RAID COIN: Осколки души. Лис, духовное оружие, туман, нежить и костры. Сюжетная браузерная игра для компьютера с клавиатурой и мышью."
     />
     <title>RAID COIN · Осколки души</title>
-    <script type="module" crossorigin src="./assets/index-668UkDRo.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BD11Ykog.css">
+    <script type="module" crossorigin src="./assets/index-BAunaDvI.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-DcgdoPRL.css">
   <!-- MIT License
 
 Copyright (c) 2026 DDLST
@@ -88,17 +88,30 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         <div><strong id="boss-name">Босс</strong><span id="boss-hp-text"></span></div>
         <div class="bar boss"><div id="boss-hp-fill"></div></div>
       </section>
-      <aside id="guide" class="guide panel" hidden>
-        <div class="guide-title">
-          <strong>УПРАВЛЕНИЕ</strong><button id="guide-close" aria-label="Убрать справку">×</button>
-        </div>
-        <p id="guide-objective">Собери свою силу, чтобы восстановить оружие.</p>
-        <div class="guide-grid"></div>
-        <p id="guide-skills" class="guide-skills"></p>
-        <p class="guide-tip">
-          Красная метка предупреждает об атаке. Ударяй во время восстановления врага.
-        </p>
-      </aside>
+      <div id="guide-dock" hidden>
+        <button id="guide-toggle" type="button" aria-controls="guide" aria-expanded="false">
+          <span id="guide-toggle-label">Управление</span><kbd>H</kbd>
+        </button>
+        <aside id="guide" class="guide panel" aria-label="Управление" hidden>
+          <p id="guide-objective">Собери свою силу, чтобы восстановить оружие.</p>
+          <div class="guide-grid">
+            <span><b>WASD / стрелки</b>Движение</span>
+            <span><b>Мышь · ЛКМ / J</b>Прицел и атака</span>
+            <span><b>ПКМ</b>Второй приём</span>
+            <span><b>C · затем ЛКМ</b>Парирование и контрудар</span>
+            <span><b>Пробел / Shift</b>Уклонение</span>
+            <span><b>1 / 2 / 3 · R</b>Навыки и абсолютное умение</span>
+            <span><b>Q · V</b>Фляга · зелье</span>
+            <span><b>E · M</b>Действие · карта</span>
+            <span><b>Tab / Esc</b>Меню</span>
+            <span><b>P · F</b>Пауза · полный экран</span>
+          </div>
+          <p id="guide-skills" class="guide-skills"></p>
+          <p class="guide-tip">
+            Красная метка предупреждает об атаке. Ударяй во время восстановления врага.
+          </p>
+        </aside>
+      </div>
       <div id="route-marker" class="route-marker" hidden>
         <b>➜ К первой роще</b><small>Иди на восток · M - карта</small>
       </div>
@@ -162,7 +175,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           </div>
           <button id="restart-button" class="secondary-button" hidden>Начать заново</button
           ><button id="modal-save" class="secondary-button" hidden>Сохранить прогресс</button>
-          <p class="control-hint" hidden>WASD · мышь + ЛКМ · Пробел · Q · R · Tab</p>
+          <p class="control-hint" hidden>WASD · мышь + ЛКМ · Пробел · Q · R · Tab · H</p>
           <p id="start-save-note" class="save-note" hidden>
             Новая игра начинается с нуля. Сохранение - только по твоей кнопке.
           </p>

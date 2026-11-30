@@ -8,11 +8,15 @@ import {
 } from '../Constants';
 import { type GameScene } from '../GameScene';
 import { deliveryJournal } from '../quests/Journal';
+import { INTERIOR_ATLAS_KEY, loadInteriorArtwork } from '../rendering/ArtworkAssets';
 import { houseName, resident } from './Residents';
 import { type House, housePoint, interiorArt } from './VillageLayout';
 
 /** Дома, собеседники, взаимодействия, доставки и быстрое путешествие. */
 export class VillageSystem {
+  private interiorPrefetchStarted = false;
+  private pendingEntrance: { house: House; revision: number } | null = null;
+
   constructor(private readonly context: GameScene) {}
   updateCamp(): void {
     const { worldState, ui, visuals } = this.context;
@@ -70,6 +74,13 @@ export class VillageSystem {
       worldState.area === 'interior' &&
       visuals.player.y >
         housePoint(worldState.villageIndex, worldState.interiorRole ?? 'smith').y + 70;
+    const house = worldState.houses[ui.nearestHouse];
+    if (house && !this.interiorPrefetchStarted) {
+      this.interiorPrefetchStarted = true;
+      void loadInteriorArtwork(this.context).catch(() => {
+        // Если подгрузка у двери не удалась, явный вход повторит запрос.
+      });
+    }
     this.context.element('interaction').hidden =
       ui.nearestNPC < 0 &&
       ui.nearestChest < 0 &&
@@ -80,11 +91,50 @@ export class VillageSystem {
       ? 'E · Выйти на улицу'
       : ui.nearestNPC >= 0
         ? `E · ${resident(worldState.villageIndex, worldState.villagers[ui.nearestNPC].role).name}: поговорить`
-        : ui.nearestHouse >= 0
-          ? `E · Войти: ${houseName(worldState.villageIndex, worldState.houses[ui.nearestHouse].role)}`
+        : house
+          ? this.pendingEntrance?.house === house &&
+            this.pendingEntrance.revision === this.context.flow.revision
+            ? 'Подготовка интерьера…'
+            : `E · Войти: ${houseName(worldState.villageIndex, house.role)}`
           : ui.nearestProp >= 0
             ? 'E · Прочесть / забрать'
             : 'E · Открыть сундук';
+  }
+  private requestEntrance(house: House): void {
+    const { flow, visuals, worldState } = this.context;
+    if (this.context.textures.exists(INTERIOR_ATLAS_KEY)) {
+      this.enterHouse(house);
+      return;
+    }
+    if (this.pendingEntrance?.house === house && this.pendingEntrance.revision === flow.revision) {
+      return;
+    }
+    const request = { house, revision: flow.revision };
+    this.pendingEntrance = request;
+    const finish = () => {
+      if (this.pendingEntrance !== request) {
+        return false;
+      }
+      this.pendingEntrance = null;
+      return (
+        flow.revision === request.revision &&
+        worldState.villageIndex === house.village &&
+        Math.hypot(visuals.player.x - house.door.x, visuals.player.y - house.door.y) <
+          INTERACT_DISTANCE
+      );
+    };
+    void loadInteriorArtwork(this.context).then(
+      () => {
+        if (finish()) {
+          this.enterHouse(house);
+        }
+      },
+      () => {
+        if (finish()) {
+          this.context.menu.toast('Интерьер не загрузился. Нажми E для повторной попытки.');
+        }
+      },
+    );
   }
   enterHouse(h: House, preserve = false): void {
     const { worldState, journey, visuals } = this.context;
@@ -120,6 +170,7 @@ export class VillageSystem {
   }
   clearInterior(): void {
     const { worldState } = this.context;
+    this.pendingEntrance = null;
     worldState.interiorLayer?.destroy(true);
     worldState.interiorLayer = null;
     worldState.interiorShade?.destroy();
@@ -175,7 +226,7 @@ export class VillageSystem {
       return;
     }
     if (ui.nearestHouse >= 0) {
-      this.enterHouse(worldState.houses[ui.nearestHouse]);
+      this.requestEntrance(worldState.houses[ui.nearestHouse]);
       return;
     }
     if (ui.nearestChest >= 0) {

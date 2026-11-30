@@ -229,7 +229,7 @@ export const GAME_CONFIG = {
   initialFlasks: 2,
   firstWeatherDelay: 13,
   firstStrikeDelay: 2,
-  keys: 'W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,SHIFT,J,Q,V,E,P,ESC,ENTER,H,M,F,R,TAB,C,ONE,TWO,THREE',
+  keys: 'W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,SHIFT,J,Q,V,E,P,ESC,ENTER,M,F,R,TAB,C,ONE,TWO,THREE',
 } as const;
 
 export const SKILL_KEYS = ['ONE', 'TWO', 'THREE'] as const;

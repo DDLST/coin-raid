@@ -8,6 +8,7 @@ import {
 } from '../Constants';
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
+import { INTERIOR_ATLAS_KEY, loadInteriorArtwork } from '../rendering/ArtworkAssets';
 import { trainingEnemyParameters } from '../story/TrainingEnemyRules';
 import { clampPoint } from '../world/Navigation';
 import { villagePosition } from '../world/WorldLayout';
@@ -16,6 +17,8 @@ import { parseSave, type Snapshot } from './SaveSchema';
 
 /** Ручная запись, загрузка и отображение состояния сохранения. */
 export class SaveSystem {
+  private interiorLoadRevision: number | null = null;
+
   constructor(private readonly context: GameScene) {}
   initialize(): void {
     const { journey } = this.context;
@@ -29,16 +32,19 @@ export class SaveSystem {
     }
   }
   refreshSaveUI(): void {
-    const { journey } = this.context;
-    this.context.element<HTMLButtonElement>('load-button').disabled = !journey.saved;
+    const { journey, flow } = this.context;
+    const loading = this.interiorLoadRevision === flow.revision;
+    this.context.element<HTMLButtonElement>('load-button').disabled = loading || !journey.saved;
     const startButton = this.context.element<HTMLButtonElement>('load-start');
-    startButton.hidden = this.context.flow.state !== 'ready' || !journey.saved;
-    startButton.disabled = !journey.saved;
-    this.context.element('save-status').textContent = !journey.storageAvailable
-      ? 'Браузер запретил сохранение.'
-      : journey.saved
-        ? `Ручное сохранение: ${new Date(journey.saved.savedAt).toLocaleString('ru-RU')}. Автосохранения нет.`
-        : 'Автосохранения нет. Нажми «Сохранить прогресс», чтобы вернуться к этой попытке.';
+    startButton.hidden = flow.state !== 'ready' || !journey.saved;
+    startButton.disabled = loading || !journey.saved;
+    this.context.element('save-status').textContent = loading
+      ? 'Подготовка интерьера…'
+      : !journey.storageAvailable
+        ? 'Браузер запретил сохранение.'
+        : journey.saved
+          ? `Ручное сохранение: ${new Date(journey.saved.savedAt).toLocaleString('ru-RU')}. Автосохранения нет.`
+          : 'Автосохранения нет. Нажми «Сохранить прогресс», чтобы вернуться к этой попытке.';
   }
   snapshot(): Snapshot {
     const { hero, worldState, journey, visuals } = this.context;
@@ -133,7 +139,10 @@ export class SaveSystem {
     }
   }
   loadProgress(): void {
-    const { hero, worldState, journey, visuals } = this.context;
+    const { journey, flow, textures } = this.context;
+    if (this.interiorLoadRevision === flow.revision) {
+      return;
+    }
     let saved: Snapshot | null = null;
     try {
       saved = readManualSave();
@@ -155,6 +164,51 @@ export class SaveSystem {
       return;
     }
     this.context.audio.unlock();
+    if (saved.area === 'interior' && saved.interiorRole && !textures.exists(INTERIOR_ATLAS_KEY)) {
+      this.loadSavedInterior(saved);
+      return;
+    }
+    this.applyProgress(saved);
+  }
+
+  private loadSavedInterior(saved: Snapshot): void {
+    const { flow, journey } = this.context;
+    const revision = flow.revision;
+    const previousSave = journey.saved;
+    this.interiorLoadRevision = revision;
+    this.refreshSaveUI();
+    if (flow.state === 'ready') {
+      this.context.element('title-status').textContent = 'Подготовка интерьера…';
+    }
+    const finish = () => {
+      if (this.interiorLoadRevision !== revision) {
+        return false;
+      }
+      this.interiorLoadRevision = null;
+      if (flow.revision !== revision) {
+        return false;
+      }
+      this.refreshSaveUI();
+      return journey.saved === previousSave;
+    };
+    void loadInteriorArtwork(this.context).then(
+      () => {
+        if (finish()) {
+          this.applyProgress(saved);
+        }
+      },
+      () => {
+        if (finish()) {
+          this.context.element(
+            flow.state === 'ready' ? 'title-status' : 'save-status',
+          ).textContent = 'Интерьер не загрузился. Повтори загрузку сохранения.';
+        }
+      },
+    );
+  }
+
+  private applyProgress(saved: Snapshot): void {
+    const { hero, worldState, journey, visuals } = this.context;
     this.context.telemetry.finishJourney('loaded_save');
     this.context.session.reset();
     journey.saved = saved;

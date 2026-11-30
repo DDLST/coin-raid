@@ -33,9 +33,9 @@ export class InputController {
       if (this.context.flow.state === 'menu') {
         this.context.menu.toggleMenu();
       }
-      this.context.menu.toggleGuide();
+      this.context.menu.toggleGuide(true);
     });
-    click('guide-close', () => this.context.menu.toggleGuide(false));
+    click('guide-toggle', () => this.context.menu.toggleGuide());
     click('map-button', () => this.context.map.toggleMap());
     click('map-close', () => this.context.map.toggleMap());
     click('fullscreen-button', () => this.fullscreen());
@@ -49,6 +49,23 @@ export class InputController {
     };
     ui.keys.P.on('down', pause);
     this.disposers.push(() => ui.keys.P.off('down', pause));
+    window.addEventListener(
+      'keydown',
+      (event) => {
+        if (
+          event.code === 'KeyH' &&
+          !event.repeat &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.altKey &&
+          this.context.flow.playing
+        ) {
+          event.preventDefault();
+          this.context.menu.toggleGuide();
+        }
+      },
+      { signal },
+    );
     click('save-button', () => this.context.saves.saveProgress());
     click('modal-save', () => this.context.saves.saveProgress());
     click('load-button', () => this.context.saves.loadProgress());
@@ -467,9 +484,6 @@ export class InputController {
   updateGlobal(): boolean {
     const { flow, ui } = this.context;
     const pressed = (name: string) => Phaser.Input.Keyboard.JustDown(ui.keys[name]);
-    if (pressed('H')) {
-      this.context.menu.toggleGuide();
-    }
     if (pressed('M')) {
       this.context.map.toggleMap();
     }
