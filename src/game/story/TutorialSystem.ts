@@ -41,7 +41,6 @@ export class TutorialSystem {
     this.context.element('training-panel').hidden = false;
     this.prepareLesson();
     this.renderLesson();
-    this.context.world.reachCheckpoint('Учебный двор Бруна');
     this.context.menu.syncGuide();
     this.context.hud.updateHUD();
   }
@@ -167,7 +166,10 @@ export class TutorialSystem {
     journey.lessonProgress = 0;
     this.context.element('training-panel').hidden = true;
     worldState.interiorReturn = 'tutorial';
-    this.context.menu.toggleGuide(true);
+    ui.checkpointBannerLeft = 0;
+    this.context.element('checkpoint-banner').hidden = true;
+    this.context.world.configureCamera();
+    this.context.cameras.main.centerOn(visuals.player.x, visuals.player.y);
     this.context.element('briefing-overlay').hidden = true;
     this.startLessons();
     this.context.hud.updateHUD();
@@ -264,11 +266,12 @@ export class TutorialSystem {
     )
       .map((key) => `<kbd data-key="${key}">${key}</kbd>`)
       .join('');
-    this.context.element('lesson-target').textContent = cue.label;
+    this.context.element('lesson-target').textContent = journey.lessonIndex === 0 ? '' : cue.label;
     this.updateTeachingUI();
   }
-  finishTutorial(): void {
+  finishTutorial(skipped = false): void {
     const { worldState, journey } = this.context;
+    this.context.telemetry.record('tutorial_finished', { skipped });
     journey.tutorialFinished = true;
     journey.lessonIndex = LESSONS.length;
     this.context.achievements.syncAchievements();

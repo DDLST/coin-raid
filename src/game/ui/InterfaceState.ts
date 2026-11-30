@@ -21,7 +21,6 @@ export class InterfaceState {
   mapFocusRegion: number | null = null;
   mapFocusVillage: number | null = null;
   confirmReturn: GameState = 'playing';
-  confirmTarget: 'title' | 'new' = 'title';
   achievementQueue: AchievementId[] = [];
   achievementLeft = 0;
   achievementPage = 0;
@@ -40,7 +39,7 @@ export class InterfaceState {
   mapReturn: GameState = 'playing';
   equipmentTab: 'weapons' | 'armors' | 'skins' = 'weapons';
   equipmentPage = 0;
-  guideWanted = true;
+  guideWanted = false;
   briefingPage = 0;
   loot: Loot | null = null;
   lootLeft = 0;

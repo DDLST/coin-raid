@@ -253,6 +253,9 @@ export class PlayerController {
     this.context.hud.updateHUD();
     if (hero.hp <= 0) {
       journey.deaths++;
+      this.context.telemetry.record('player_died', {
+        cause: attacker?.kind ?? (magic ? 'magic' : 'physical'),
+      });
       this.context.flow.transitionTo('dying');
       hero.deathLeft = GAME_CONFIG.deathDuration;
       this.context.controls.resetInput();

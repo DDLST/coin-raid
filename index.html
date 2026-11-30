@@ -29,9 +29,7 @@
             >R · Абсолютное умение готово</span
           >
         </div>
-        <div class="tiny-status">
-          <span id="compact-souls">◈ 0 / 18</span><span id="boss-timer">Босс через 00:55</span>
-        </div>
+        <div class="tiny-status"><span id="compact-souls"></span><span id="boss-timer"></span></div>
         <button
           id="menu-button"
           class="menu-trigger"
@@ -88,9 +86,11 @@
           aria-modal="true"
           aria-labelledby="modal-title"
         >
-          <span id="modal-tag" class="eyebrow">ОСКОЛКИ ДУШИ · v10.1</span>
+          <span id="modal-tag" class="eyebrow">ОСКОЛКИ ДУШИ</span>
           <h1 id="modal-title">RAID COIN</h1>
-          <p id="modal-description">Восемь печатей. Одна клятва. Верни силу и спаси семью.</p>
+          <p id="modal-description">
+            Собери осколки, верни оружие и спаси семью за восемью печатями.
+          </p>
           <div id="start-rules" class="start-rules" hidden>
             <div>
               <span>◈</span><strong>Спаси семью</strong>
@@ -106,14 +106,16 @@
             </div>
           </div>
           <div id="modal-stats" class="modal-stats" hidden></div>
+          <p id="title-controls-note">Для игры нужны клавиатура и мышь.</p>
           <button id="primary-button" class="primary-button" disabled>Новая игра</button>
           <div id="title-options" class="title-options">
-            <label><input id="start-training" type="checkbox" checked /> Пройти обучение</label
-            ><button id="exit-button" class="secondary-button">Выйти</button>
+            <label><input id="start-training" type="checkbox" checked /> Пройти обучение</label>
+            <label><input id="start-story" type="checkbox" /> Посмотреть пролог</label>
+            <button id="load-start" class="secondary-button" hidden>Продолжить путешествие</button>
+            <button id="exit-button" class="secondary-button">Выйти</button>
             <p id="title-status" role="status"></p>
           </div>
-          <button id="load-start" class="secondary-button" hidden>Загрузить сохранение</button
-          ><button id="restart-button" class="secondary-button" hidden>Начать заново</button
+          <button id="restart-button" class="secondary-button" hidden>Начать заново</button
           ><button id="modal-save" class="secondary-button" hidden>Сохранить прогресс</button>
           <p class="control-hint" hidden>WASD · мышь + ЛКМ · Пробел · Q · R · Tab</p>
           <p id="start-save-note" class="save-note" hidden>
@@ -130,7 +132,7 @@
         >
           <div class="modal-heading">
             <div>
-              <span class="eyebrow">RAID COIN · v10.1</span>
+              <span id="menu-version" class="eyebrow">RAID COIN</span>
               <h2 id="menu-title">Путешествие</h2>
             </div>
             <strong id="menu-wallet">◈ 0</strong>
@@ -244,6 +246,17 @@
               ><button id="quit-button" class="secondary-button">Завершить игру</button>
             </div>
             <button id="delete-save" class="danger-button">Удалить ручное сохранение</button>
+            <details class="telemetry-settings">
+              <summary>Журнал событий</summary>
+              <label
+                ><input id="telemetry-enabled" type="checkbox" /> Записывать события локально</label
+              >
+              <button id="telemetry-export" class="secondary-button" disabled>Скачать JSON</button>
+              <button id="telemetry-clear" class="secondary-button" disabled>
+                Очистить журнал
+              </button>
+              <p id="telemetry-status" class="save-note" role="status"></p>
+            </details>
           </section>
           <div class="save-actions">
             <button id="save-button">Сохранить прогресс</button

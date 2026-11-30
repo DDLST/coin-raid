@@ -1,3 +1,4 @@
+import { version } from '../../package.json';
 import armedMotionAtlas from '../assets/armed-motion-atlas.webp?url';
 import biomeAtlas from '../assets/biome-atlas.webp?url';
 import combatAtlas from '../assets/combat-atlas.webp?url';
@@ -18,7 +19,6 @@ import track8 from '../assets/music/heavy-battle-1.mp3?url';
 import track9 from '../assets/music/heavy-battle-2.mp3?url';
 import residentAtlas from '../assets/resident-atlas.webp?url';
 import rollAtlas from '../assets/roll-atlas.webp?url';
-import storyAtlas from '../assets/story-atlas.webp?url';
 import strideAtlas from '../assets/stride-atlas.webp?url';
 import villageAtlas from '../assets/village-atlas.webp?url';
 import { type AudioSettings } from './audio/GameAudio';
@@ -31,6 +31,8 @@ import { type DeliveryId, type LineId, type Role } from './story/StoryProgress';
 import { type Terrain } from './world/Navigation';
 import { type WeatherKind } from './world/WeatherSystem';
 import { type EnemyAttack, type EnemyKind, type Region } from './world/WorldLayout';
+
+export const GAME_VERSION = version;
 
 // Допустимые переходы. Новое путешествие использует отдельный reset().
 export const GAME_TRANSITIONS: Record<GameState, readonly GameState[]> = {
@@ -1899,7 +1901,6 @@ export const AUDIO_MELODIES = [
 export const ATLAS_ASSETS = [
   { key: 'village-atlas', url: villageAtlas },
   { key: 'biome-atlas', url: biomeAtlas },
-  { key: 'story-atlas', url: storyAtlas },
   { key: 'creep-atlas', url: creepAtlas },
   { key: 'hero-atlas', url: heroAtlas },
   { key: 'interiors-atlas', url: interiorsAtlas },
@@ -2092,6 +2093,8 @@ export const SPAWN_CONFIG = {
   baseCap: 12,
   minimumInterval: 5,
   baseInterval: 9,
+  bossBaseCap: 8,
+  bossBaseInterval: 13,
   intervalRegionReduction: 0.45,
   firstWaveClock: 1.2,
   waveStun: 0.95,

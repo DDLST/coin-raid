@@ -1,6 +1,7 @@
 import {
   ARMORS,
   GAME_CONFIG,
+  GAME_VERSION,
   REGIONS,
   SESSION_OVERLAYS,
   SKILL_TREE,
@@ -89,7 +90,17 @@ export class MenuController {
     }
     if (ui.menuTab === 'settings') {
       this.renderAudio();
+      this.renderTelemetry();
     }
+  }
+
+  renderTelemetry(): void {
+    const { telemetry } = this.context;
+    this.context.element<HTMLInputElement>('telemetry-enabled').checked = telemetry.enabled;
+    this.context.element<HTMLButtonElement>('telemetry-export').disabled = telemetry.count === 0;
+    this.context.element<HTMLButtonElement>('telemetry-clear').disabled = telemetry.count === 0;
+    this.context.element('telemetry-status').textContent =
+      `Событий в этой вкладке: ${telemetry.count}. Журнал хранится в браузере.`;
   }
 
   renderSkills(): void {
@@ -198,7 +209,7 @@ export class MenuController {
 
   showPauseModal(): void {
     this.showModal(
-      'ПРИВАЛ',
+      'ПАУЗА',
       'Мир ждёт тебя.',
       'Время остановлено. Tab открывает вещи, задания и карту. Для следующего запуска сохрани прогресс вручную.',
       'Снять паузу ↗',
@@ -213,6 +224,7 @@ export class MenuController {
     if (this.context.flow.state === 'ready') {
       this.context.story.newJourney(
         this.context.element<HTMLInputElement>('start-training').checked,
+        this.context.element<HTMLInputElement>('start-story').checked,
       );
     } else if (this.context.flow.state === 'paused') {
       this.togglePause();
@@ -256,33 +268,12 @@ export class MenuController {
   }
 
   showTitle(): void {
-    const { journey } = this.context;
-    for (const id of [
-      'briefing-overlay',
-      'dialog-overlay',
-      'shop-overlay',
-      'map-overlay',
-      'loot-overlay',
-      'intro-overlay',
-      'story-overlay',
-      'training-overlay',
-      'confirm-overlay',
-      'travel-overlay',
-    ]) {
-      this.context.element(id).hidden = true;
-    }
-
-    this.context.controls.resetInput();
-    this.context.flow.transitionTo('ready');
-    journey.dirty = false;
-    this.context.bosses.resetBossCountdown();
-    this.context.element('guide').hidden = true;
-    this.context.element('training-panel').hidden = true;
-
+    this.context.telemetry.finishJourney('exit_to_title');
+    this.context.session.reset();
     this.showModal(
-      'ОСКОЛКИ ДУШИ · v10.1',
+      `ОСКОЛКИ ДУШИ · v${GAME_VERSION}`,
       'RAID COIN',
-      'Восемь печатей. Одна клятва. Верни силу и спаси семью.',
+      'Собери осколки, верни оружие и спаси семью за восемью печатями.',
       'Новая игра',
       false,
     );
@@ -291,12 +282,7 @@ export class MenuController {
     this.context.scene.setVisible(false);
     this.context.element('title-options').hidden = false;
     this.context.element('title-status').textContent = '';
-    this.context.element<HTMLButtonElement>('primary-button').disabled = false;
     this.context.saves.refreshSaveUI();
-  }
-
-  askTraining(): void {
-    this.showTitle();
   }
 
   requestNew(): void {
@@ -304,14 +290,13 @@ export class MenuController {
     if (journey.dirty) {
       this.confirmExit('new');
     } else {
-      this.askTraining();
+      this.showTitle();
     }
   }
 
   confirmExit(target: 'title' | 'new'): void {
     const { ui } = this.context;
     ui.confirmReturn = this.context.flow.state;
-    ui.confirmTarget = target;
     this.context.flow.transitionTo('confirm');
     this.context.controls.resetInput();
     this.context.element('confirm-overlay').hidden = false;
@@ -326,24 +311,7 @@ export class MenuController {
   }
 
   commitExit(): void {
-    const { journey, ui } = this.context;
-    this.context.element('confirm-overlay').hidden = true;
-    for (const id of [
-      'menu-overlay',
-      'shop-overlay',
-      'dialog-overlay',
-      'map-overlay',
-      'loot-overlay',
-    ]) {
-      this.context.element(id).hidden = true;
-    }
-    journey.dirty = false;
-    this.hideModal();
-    if (ui.confirmTarget === 'new') {
-      this.askTraining();
-    } else {
-      this.showTitle();
-    }
+    this.showTitle();
   }
 
   resetSession(): void {
@@ -352,7 +320,9 @@ export class MenuController {
       this.context.element(id).hidden = true;
     }
     this.context.element('guide').hidden = true;
-    this.context.element('toast').classList.remove('visible');
+    const toast = this.context.element('toast');
+    toast.classList.remove('visible');
+    toast.textContent = '';
     this.hideModal();
   }
   updateNotices(dt: number): void {

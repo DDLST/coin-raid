@@ -114,9 +114,9 @@ export class ForestAudio {
         this.nextNote = c.currentTime + 0.08;
         this.applySettings();
       }
-      void this.context.resume().catch(() => {
-        this.available = false;
-      });
+      if (this.context.state !== 'running') {
+        void this.context.resume().catch(() => {});
+      }
     } catch {
       this.available = false;
     }
@@ -477,7 +477,9 @@ export class ForestAudio {
   }
   destroy(): void {
     this.recorded?.destroy();
+    this.recorded = null;
     this.rainSource?.stop();
+    this.rainSource = null;
     void this.context?.close();
     this.context = null;
   }

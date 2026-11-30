@@ -10,10 +10,23 @@ export class EnemySpawnSystem {
 
   constructor(private readonly context: GameScene) {}
 
-  reset(): void {
-    this.waveClock = WAVE_FIRST;
+  reset(bossRegion?: number): void {
+    this.waveClock =
+      bossRegion === undefined ? WAVE_FIRST : this.waveRules(bossRegion, true).interval;
     this.waveNumber = 0;
     this.pruneLeft = SPAWN_CONFIG.pruneInterval;
+  }
+
+  waveRules(index: number, bossActive: boolean): { cap: number; interval: number } {
+    const baseCap = bossActive ? SPAWN_CONFIG.bossBaseCap : SPAWN_CONFIG.baseCap;
+    const baseInterval = bossActive ? SPAWN_CONFIG.bossBaseInterval : SPAWN_CONFIG.baseInterval;
+    return {
+      cap: Math.min(MAX_MINIONS, baseCap + index),
+      interval: Math.max(
+        SPAWN_CONFIG.minimumInterval,
+        baseInterval - index * SPAWN_CONFIG.intervalRegionReduction,
+      ),
+    };
   }
 
   updateWaves(dt: number): void {
@@ -30,21 +43,20 @@ export class EnemySpawnSystem {
         return false;
       });
     }
-    if (worldState.area !== 'biome' || journey.progress[worldState.regionIndex].bossDead) {
+    const index = worldState.regionIndex;
+    const progress = journey.progress[index];
+    if (worldState.area !== 'biome' || progress.bossDead) {
       return;
     }
     this.waveClock -= dt;
     const active = worldState.enemies.filter(
-      (enemy) => enemy.region === worldState.regionIndex && !enemy.dead && enemy.kind !== 'boss',
+      (enemy) => enemy.region === index && !enemy.dead && enemy.kind !== 'boss',
     ).length;
-    const cap = Math.min(MAX_MINIONS, SPAWN_CONFIG.baseCap + worldState.regionIndex);
-    if (this.waveClock > 0 && active > 0) {
+    const { cap, interval } = this.waveRules(index, progress.spawned);
+    if (this.waveClock > 0 && (progress.spawned || active > 0)) {
       return;
     }
-    this.waveClock = Math.max(
-      SPAWN_CONFIG.minimumInterval,
-      SPAWN_CONFIG.baseInterval - worldState.regionIndex * SPAWN_CONFIG.intervalRegionReduction,
-    );
+    this.waveClock = interval;
     this.waveNumber++;
     const roster = REGIONS[worldState.regionIndex].roster.flatMap((g) =>
       Array.from({ length: g.count }, () => g.kind),
@@ -80,6 +92,7 @@ export class EnemySpawnSystem {
 
   spawnBoss(): void {
     const { worldState } = this.context;
+    this.waveClock = this.waveRules(worldState.regionIndex, true).interval;
     const boss = this.context.enemies.spawnEnemy(
       'boss',
       worldState.regionIndex,

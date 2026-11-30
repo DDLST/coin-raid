@@ -28,6 +28,7 @@ export class HudController {
     const r = REGIONS[worldState.regionIndex];
     const p = journey.progress[worldState.regionIndex];
     const w = weaponFor(journey.profile);
+    const lastRegion = worldState.regionIndex === REGIONS.length - 1;
 
     this.context.element('hp-text').textContent = `${Math.ceil(hero.hp)} / ${s.maxHP}`;
     this.context.element('hp-fill').style.width = `${(Math.max(0, hero.hp) / s.maxHP) * 100}%`;
@@ -45,8 +46,8 @@ export class HudController {
       `Сила биома: ${Math.min(p.coins, r.coins)} / ${r.coins}`;
     this.context.element('region-lore').textContent = r.lore;
     this.context.element('compact-souls').textContent = !hero.armed
-      ? `◈ ${Math.min(p.coins, r.awaken)} / ${r.awaken} · оружие`
-      : `◈ ${Math.min(p.coins, r.coins)} / ${r.coins}`;
+      ? `Оружие ◈ ${Math.min(p.coins, r.awaken)}/${r.awaken}`
+      : `Сила биома ◈ ${Math.min(p.coins, r.coins)}/${r.coins}`;
 
     const coinsLeft = Math.max(0, r.coins - p.coins);
 
@@ -64,11 +65,17 @@ export class HudController {
       .element('boss-timer')
       .classList.toggle('timer-safe', worldState.area !== 'biome' || p.bossDead);
 
-    this.context.element('boss-timer').textContent = p.bossDead
-      ? 'Хозяин повержен'
-      : p.spawned
-        ? 'ФАЗА 2 · БОСС'
-        : `Фаза 2: ${Math.min(p.coins, r.coins)}/${r.coins} ◈`;
+    this.context.element('boss-timer').textContent = p.cleared
+      ? lastRegion
+        ? 'Печати разорваны'
+        : 'К деревне →'
+      : p.bossDead
+        ? 'Хозяин повержен'
+        : p.spawned
+          ? 'ФАЗА 2 · БОСС'
+          : hero.armed
+            ? 'Пробуди босса'
+            : 'Собери осколки';
 
     const objective =
       worldState.area === 'interior'
@@ -78,14 +85,16 @@ export class HudController {
           : worldState.area === 'tutorial'
             ? LESSONS[Math.min(journey.lessonIndex, LESSONS.length - 1)].hint
             : p.cleared
-              ? 'Туман рассеялся. Восточная стоянка открыта.'
+              ? lastRegion
+                ? 'Дракон повержен. Очищенные земли доступны для исследования.'
+                : 'Туман рассеялся. Восточная стоянка открыта.'
               : !hero.armed
-                ? `Верни ${r.awaken} осколков силы, чтобы восстановить ${w.name.toLowerCase()}. Фаза 2 начнётся после сбора ${r.coins} монет.`
+                ? `Собери ${r.awaken} осколков, чтобы восстановить ${w.name.toLowerCase()}.`
                 : p.bossDead
                   ? `Собери силу биома: ${p.coins} / ${r.coins}.`
                   : p.spawned
                     ? 'ФАЗА 2: победи хозяина биома.'
-                    : `Фаза 2 начнётся после сбора ${r.coins} монет. Собрано: ${Math.min(p.coins, r.coins)}/${r.coins}.`;
+                    : `Накопи ${r.coins} силы биома, чтобы пробудить босса. Собрано: ${Math.min(p.coins, r.coins)}/${r.coins}.`;
 
     this.context.element('quest-text').textContent = objective;
     const tracked =

@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { GAME_CONFIG } from './Constants';
+import { ATLAS_ASSETS, GAME_CONFIG } from './Constants';
 import { AudioDirector } from './audio/AudioDirector';
 import { ForestAudio } from './audio/GameAudio';
 import { CombatSystem } from './combat/CombatSystem';
@@ -10,6 +10,7 @@ import { BossAwakeningSystem } from './core/BossAwakeningSystem';
 import { GameSession } from './core/GameSession';
 import { GameStateSystem } from './core/GameStateSystem';
 import { JourneyState } from './core/JourneyState';
+import { Telemetry } from './core/Telemetry';
 import { EconomySystem } from './economy/EconomySystem';
 import { BossSystem } from './enemies/BossSystem';
 import { EnemyAttackSystem } from './enemies/EnemyAttackSystem';
@@ -39,6 +40,8 @@ import { WorldRenderer } from './world/WorldRenderer';
 import { WorldState } from './world/WorldState';
 import { WorldSystem } from './world/WorldSystem';
 
+export type StartAction = 'new' | 'continue';
+
 /** Связывает системы игры и задаёт порядок их обновления. */
 export class GameScene extends Phaser.Scene {
   readonly session = new GameSession(this);
@@ -49,6 +52,7 @@ export class GameScene extends Phaser.Scene {
   readonly hero = new PlayerState();
   readonly worldState = new WorldState();
   readonly journey = new JourneyState();
+  readonly telemetry = new Telemetry(this);
   readonly ui = new InterfaceState();
   readonly visuals = new RenderState();
   readonly player = new PlayerController(this);
@@ -77,8 +81,11 @@ export class GameScene extends Phaser.Scene {
   readonly tutorial = new TutorialSystem(this);
   readonly actors = new ActorRenderer(this);
   readonly weather = new WeatherSystem(this);
-  audio = new ForestAudio();
-  constructor(private initialTraining: boolean | null = null) {
+  constructor(
+    private startAction: StartAction | null = null,
+    readonly audio = new ForestAudio(),
+    private onLoadError?: () => void,
+  ) {
     super('GameScene');
   }
 
@@ -86,6 +93,16 @@ export class GameScene extends Phaser.Scene {
     preloadSceneArtwork(this);
   }
   create(): void {
+    const onLoadError = this.onLoadError;
+    this.onLoadError = undefined;
+    if (ATLAS_ASSETS.some(({ key }) => !this.textures.exists(key))) {
+      this.game.events.once(Phaser.Core.Events.DESTROY, () => {
+        this.audio.destroy();
+        onLoadError?.();
+      });
+      this.game.destroy(true);
+      return;
+    }
     this.worldState.resetScene();
     this.visuals.resetScene();
     createSceneArtwork(this);
@@ -99,12 +116,15 @@ export class GameScene extends Phaser.Scene {
     >;
     this.controls.bindControls();
     this.world.configureCamera();
-    if (this.initialTraining === null) {
-      this.story.resetJourney();
-      this.world.startVillage(-1, true);
-      this.menu.showTitle();
+    const action = this.startAction;
+    this.startAction = null;
+    if (action === 'new') {
+      this.menu.primaryAction();
     } else {
-      this.story.newJourney(this.initialTraining);
+      this.menu.showTitle();
+      if (action === 'continue') {
+        this.saves.loadProgress();
+      }
     }
     this.saves.refreshSaveUI();
     this.scale.on('resize', this.world.configureCamera, this.world);
@@ -130,6 +150,9 @@ export class GameScene extends Phaser.Scene {
   }
 
   update(_time: number, delta: number): void {
+    if (!this.ui.keys) {
+      return;
+    }
     const dt = Math.min(delta, GAME_CONFIG.maxFrameMs) / 1000;
     this.music.update(dt);
     this.menu.updateNotices(dt);

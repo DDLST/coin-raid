@@ -282,7 +282,9 @@ export class WorldSystem {
     this.startVillage(worldState.lastVillage, true);
     this.context.achievements.syncAchievements();
     this.context.menu.toast(
-      'Ты вернулся в последнюю посещённую деревню. Купи снаряжение или поговори с лекарем перед новой попыткой.',
+      done.cleared
+        ? 'Ты вернулся к костру. Очищенные земли доступны для исследования.'
+        : 'Ты у последнего костра. Сила биома сброшена. Вещи и кошелёк сохранены. Иди на восток, чтобы попробовать снова.',
     );
   }
   checkProgress(): void {
@@ -309,10 +311,12 @@ export class WorldSystem {
     const p = journey.progress[worldState.regionIndex];
     if (!p.cleared && p.coins >= REGIONS[worldState.regionIndex].coins && p.bossDead) {
       p.cleared = true;
+      this.context.telemetry.record('biome_cleared', {});
       this.context.scenery.ensureVillageArt(worldState.regionIndex);
       this.context.weather.resetWeather();
       this.context.actors.drawGates();
       if (worldState.regionIndex === REGIONS.length - 1) {
+        this.context.telemetry.finishJourney('victory');
         this.context.story.beginStory(true);
         return;
       }

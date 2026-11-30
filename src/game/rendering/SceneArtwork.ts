@@ -22,12 +22,11 @@ import { weaponTexture } from './WeaponAnimation';
 
 /** Загрузка рисунков и создание графических объектов одной сцены. */
 export function preloadSceneArtwork(scene: GameScene): void {
-  scene.load.on('progress', (value: number) => {
+  const showProgress = (value: number) => {
     scene.element('title-status').textContent = `Подготовка мира: ${Math.round(value * 100)}%`;
-  });
-  scene.load.on('loaderror', () => {
-    scene.element('title-status').textContent = 'Файл игры не загрузился. Обнови страницу.';
-  });
+  };
+  scene.load.on('progress', showProgress);
+  scene.load.once('complete', () => scene.load.off('progress', showProgress));
   for (const atlas of ATLAS_ASSETS) {
     if (!scene.textures.exists(atlas.key)) {
       scene.load.image(atlas.key, atlas.url);

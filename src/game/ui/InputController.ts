@@ -42,10 +42,37 @@ export class InputController {
     const fullscreen = () => this.fullscreen();
     ui.keys.F.on('down', fullscreen);
     this.disposers.push(() => ui.keys.F.off('down', fullscreen));
+    const pause = (_key: Phaser.Input.Keyboard.Key, event: KeyboardEvent) => {
+      if (!event.repeat) {
+        this.context.menu.togglePause();
+      }
+    };
+    ui.keys.P.on('down', pause);
+    this.disposers.push(() => ui.keys.P.off('down', pause));
     click('save-button', () => this.context.saves.saveProgress());
     click('modal-save', () => this.context.saves.saveProgress());
     click('load-button', () => this.context.saves.loadProgress());
     click('load-start', () => this.context.saves.loadProgress());
+    const recording = this.context.element<HTMLInputElement>('telemetry-enabled');
+    recording.addEventListener(
+      'change',
+      () => {
+        this.context.telemetry.setEnabled(recording.checked);
+        if (recording.checked) {
+          this.context.telemetry.startJourney(
+            'recording_enabled',
+            this.context.tutorial.trainingArea(),
+          );
+        }
+        this.context.menu.renderTelemetry();
+      },
+      { signal },
+    );
+    click('telemetry-export', () => this.context.telemetry.download());
+    click('telemetry-clear', () => {
+      this.context.telemetry.clear();
+      this.context.menu.renderTelemetry();
+    });
     click('delete-save', () => {
       try {
         localStorage.removeItem(PROFILE_KEY);
@@ -293,11 +320,18 @@ export class InputController {
           return;
         }
         if (b.dataset.skill) {
+          const sparks = journey.profile.skillPoints;
           this.context.element('skill-message').textContent = learnSkill(
             journey.profile,
             b.dataset.skill,
             this.context.seals(),
           );
+          if (journey.profile.skillPoints < sparks) {
+            this.context.telemetry.record('upgrade_selected', {
+              item_id: b.dataset.skill,
+              source: 'skill_tree',
+            });
+          }
           this.context.achievements.syncAchievements();
         } else if (b.dataset.skillToggle) {
           toggleSkill(journey.profile, b.dataset.skillToggle);
@@ -371,7 +405,7 @@ export class InputController {
     click('briefing-start', () => this.context.tutorial.startLessons());
     click('training-yes', () => this.context.story.newJourney(true));
     click('training-no', () => this.context.story.newJourney(false));
-    click('training-skip', () => this.context.tutorial.finishTutorial());
+    click('training-skip', () => this.context.tutorial.finishTutorial(true));
     click('story-next', () => this.context.story.advanceStory());
     click('story-skip', () => this.context.story.finishStory());
     click('quit-button', () => this.context.menu.confirmExit('title'));
@@ -482,9 +516,6 @@ export class InputController {
         this.context.menu.toggleMenu();
       }
       return true;
-    }
-    if (pressed('P')) {
-      this.context.menu.togglePause();
     }
     if (pressed('ENTER') && !flow.playing) {
       this.context.menu.primaryAction();

@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import storyAtlas from '../../assets/story-atlas.webp?url';
 import {
   ENDING,
   GAME_CONFIG,
@@ -12,20 +13,25 @@ import {
 import { type GameScene } from '../GameScene';
 import { weaponFor } from '../progression/PlayerProgression';
 import { weaponTexture } from '../rendering/WeaponAnimation';
-import { regionStart } from '../world/WorldLayout';
 
 /** Новое путешествие, сюжетные сцены и похищение оружия. */
 export class StorySystem {
+  private illustration: HTMLImageElement | null = null;
+
   constructor(private readonly context: GameScene) {}
-  newJourney(training = false): void {
-    const { journey, ui } = this.context;
+  newJourney(training = false, showOpening = false): void {
+    const { journey } = this.context;
     this.context.audio.unlock();
     this.resetJourney();
-    ui.guideWanted = true;
     journey.wantsTraining = training;
     journey.dirty = true;
     this.context.world.startVillage(-1, true);
-    this.beginStory(false);
+    this.context.telemetry.startJourney('new', training);
+    if (showOpening) {
+      this.beginStory(false);
+    } else {
+      this.enterJourney(false);
+    }
   }
   beginIntro(resume: boolean): void {
     const { hero, worldState, journey, ui, visuals } = this.context;
@@ -180,6 +186,11 @@ export class StorySystem {
     this.context.element('story-overlay').hidden = false;
     this.context.menu.syncGuide();
     this.context.element('training-overlay').hidden = true;
+    if (!this.illustration) {
+      const illustration = new Image();
+      illustration.src = storyAtlas;
+      this.illustration = illustration;
+    }
     this.renderStoryText();
     this.drawStory();
   }
@@ -213,7 +224,7 @@ export class StorySystem {
     }
   }
   finishStory(): void {
-    const { journey, visuals } = this.context;
+    const { journey } = this.context;
     this.context.element('story-overlay').hidden = true;
     if (journey.storyClosing) {
       this.context.flow.transitionTo('won');
@@ -229,11 +240,18 @@ export class StorySystem {
       this.context.element('restart-button').hidden = false;
       return;
     }
+    this.enterJourney(true);
+  }
+  private enterJourney(showIntro: boolean): void {
+    const { journey, ui } = this.context;
     if (journey.wantsTraining) {
       this.context.tutorial.beginTutorial();
-    } else {
-      visuals.player.setPosition(regionStart(0) + 100, GAME_CONFIG.firstRegionY);
-      this.context.world.startRegion(0, true);
+      return;
+    }
+    ui.checkpointBannerLeft = 0;
+    this.context.element('checkpoint-banner').hidden = true;
+    this.context.world.startRegion(0, true);
+    if (showIntro) {
       this.beginIntro(false);
     }
   }
@@ -251,7 +269,6 @@ export class StorySystem {
     const panel = journey.storyClosing ? 0 : journey.storyIndex;
     const raid = frame.scene === 'raid';
     const ghost = frame.scene === 'oath';
-    const atlas = this.context.textures.get('story-atlas').getSourceImage() as CanvasImageSource;
     const zoom = 1 + Math.min(0.065, t * 0.005);
     const cropW = 768 / zoom;
     const cropH = (cropW * height) / width;
@@ -260,7 +277,12 @@ export class StorySystem {
     c.clearRect(0, 0, width, height);
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = 'high';
-    c.drawImage(atlas, sx, sy, cropW, cropH, 0, 0, width, height);
+    if (this.illustration?.complete && this.illustration.naturalWidth > 0) {
+      c.drawImage(this.illustration, sx, sy, cropW, cropH, 0, 0, width, height);
+    } else {
+      c.fillStyle = '#182c2b';
+      c.fillRect(0, 0, width, height);
+    }
     // Небольшой параллакс, пепел и свечение дополняют рисунок, текст остаётся вне кадра.
     for (let i = 0; i < 28; i++) {
       const x = (i * 97 + t * (raid ? -15 : ghost ? 8 : 4)) % width;

@@ -183,6 +183,7 @@ export class BossSystem {
       boss.hp <= boss.maxHP * BOSS_CONFIG.rageHealthRatio
     ) {
       boss.phase2 = true;
+      this.context.telemetry.record('phase_changed', { stage: 'boss_enraged' });
       boss.voiceLeft = BOSS_CONFIG.rageVoiceDuration;
       this.context.audio.play('roar');
       boss.clock = Math.min(boss.clock, BOSS_CONFIG.rageClockLimit);

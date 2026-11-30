@@ -13,6 +13,10 @@ import { clampPoint } from '../world/Navigation';
 import { villagePosition } from '../world/WorldLayout';
 import { parseSave, type Snapshot } from './SaveSchema';
 
+export function readManualSave(): Snapshot | null {
+  return parseSave(localStorage.getItem(PROFILE_KEY));
+}
+
 /** Ручная запись, загрузка и отображение состояния сохранения. */
 export class SaveSystem {
   constructor(private readonly context: GameScene) {}
@@ -22,7 +26,7 @@ export class SaveSystem {
       for (const key of LEGACY_KEYS) {
         localStorage.removeItem(key);
       }
-      journey.saved = parseSave(localStorage.getItem(PROFILE_KEY));
+      journey.saved = readManualSave();
     } catch {
       journey.storageAvailable = false;
     }
@@ -30,7 +34,9 @@ export class SaveSystem {
   refreshSaveUI(): void {
     const { journey } = this.context;
     this.context.element<HTMLButtonElement>('load-button').disabled = !journey.saved;
-    this.context.element('load-start').hidden = true;
+    const startButton = this.context.element<HTMLButtonElement>('load-start');
+    startButton.hidden = this.context.flow.state !== 'ready' || !journey.saved;
+    startButton.disabled = !journey.saved;
     this.context.element('save-status').textContent = !journey.storageAvailable
       ? 'Браузер запретил сохранение.'
       : journey.saved
@@ -130,23 +136,29 @@ export class SaveSystem {
     }
   }
   loadProgress(): void {
-    const { hero, worldState, journey, ui, visuals } = this.context;
-    ui.achievementQueue = [];
-    ui.achievementLeft = 0;
-    this.context.element('achievement-banner').hidden = true;
+    const { hero, worldState, journey, visuals } = this.context;
     let saved: Snapshot | null = null;
     try {
-      saved = parseSave(localStorage.getItem(PROFILE_KEY));
+      saved = readManualSave();
+      journey.storageAvailable = true;
     } catch {
       journey.storageAvailable = false;
     }
     if (!saved) {
       journey.saved = null;
       this.refreshSaveUI();
-      this.context.menu.toast('Ручного сохранения нет или оно повреждено.');
+      const message = journey.storageAvailable
+        ? 'Ручного сохранения нет или оно повреждено.'
+        : 'Браузер не разрешает прочитать сохранение.';
+      if (this.context.flow.state === 'ready') {
+        this.context.element('title-status').textContent = message;
+      } else {
+        this.context.menu.toast(message);
+      }
       return;
     }
     this.context.audio.unlock();
+    this.context.telemetry.finishJourney('loaded_save');
     this.context.session.reset();
     journey.saved = saved;
     journey.profile = saved.profile;
@@ -234,6 +246,9 @@ export class SaveSystem {
     ) {
       p.spawned = false;
     }
+    if (worldState.area === 'biome' && p.spawned && !p.bossDead) {
+      this.context.enemySpawner.reset(worldState.regionIndex);
+    }
     hero.hurtLeft = GAME_CONFIG.loadProtection;
     this.context.audio.setSettings(saved.audio);
     this.context.audio.setRegion(worldState.regionIndex);
@@ -244,7 +259,6 @@ export class SaveSystem {
       this.context.tutorial.renderLesson();
     }
     this.context.quests.makeQuestProps(saved.wisp);
-    ui.guideWanted = true;
     this.context.menu.syncGuide();
     journey.dirty = false;
     this.context.actors.drawGates();
@@ -264,6 +278,7 @@ export class SaveSystem {
       this.context.element('modal-save').hidden = false;
     }
     journey.tutorialFinished = journey.lessonIndex >= LESSONS.length;
+    this.context.telemetry.startJourney('continue', this.context.tutorial.trainingArea());
     this.context.tutorial.updateTeachingUI();
     this.context.achievements.syncAchievements(false);
     this.context.menu.toast(

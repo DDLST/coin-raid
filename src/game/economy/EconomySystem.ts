@@ -91,6 +91,7 @@ export class EconomySystem {
     ) {
       hero.armed = true;
       journey.profile.blade = true;
+      this.context.telemetry.record('weapon_restored', { weapon_id: journey.profile.weapon });
       this.context.effects.particles(
         visuals.player.x,
         visuals.player.y,
@@ -319,7 +320,12 @@ export class EconomySystem {
       ) {
         return 'В этой деревне такое оружие не куют. Посмотри другие посещённые поселения на карте.';
       }
-      return purchase(journey.profile, id, this.context.seals());
+      const wallet = journey.profile.coins;
+      const result = purchase(journey.profile, id, this.context.seals());
+      if (journey.profile.coins < wallet) {
+        this.context.telemetry.record('upgrade_selected', { item_id: id, source: 'shop' });
+      }
+      return result;
     }
     if (id === 'field-potion' && journey.profile.potions >= SUPPLY_CONFIG.potionLimit) {
       return `В сумке уже ${SUPPLY_CONFIG.potionLimit} зелий.`;

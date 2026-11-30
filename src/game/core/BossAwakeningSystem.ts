@@ -35,5 +35,6 @@ export class BossAwakeningSystem {
     }
     progress.spawned = true;
     this.context.enemySpawner.spawnBoss();
+    this.context.telemetry.record('phase_changed', { stage: 'boss_awakened' });
   }
 }
