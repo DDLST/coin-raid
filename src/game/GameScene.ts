@@ -1,7 +1,7 @@
 import Phaser from 'phaser';
-import { ATLAS_ASSETS, GAME_CONFIG } from './Constants';
+import { GAME_CONFIG } from './Constants';
 import { AudioDirector } from './audio/AudioDirector';
-import { ForestAudio } from './audio/GameAudio';
+import { type ForestAudio } from './audio/GameAudio';
 import { CombatSystem } from './combat/CombatSystem';
 import { HazardSystem } from './combat/HazardSystem';
 import { ProjectileSystem } from './combat/ProjectileSystem';
@@ -24,9 +24,10 @@ import { AchievementSystem } from './quests/AchievementSystem';
 import { LootSystem } from './quests/LootSystem';
 import { QuestSystem } from './quests/QuestSystem';
 import { ActorRenderer } from './rendering/ActorRenderer';
+import { type LoadedArtwork } from './rendering/ArtworkAssets';
 import { CombatEffectRenderer } from './rendering/CombatEffectRenderer';
 import { RenderState } from './rendering/RenderState';
-import { createSceneArtwork, preloadSceneArtwork } from './rendering/SceneArtwork';
+import { createSceneArtwork } from './rendering/SceneArtwork';
 import { StorySystem } from './story/StorySystem';
 import { TutorialSystem } from './story/TutorialSystem';
 import { HudController } from './ui/HudController';
@@ -82,26 +83,18 @@ export class GameScene extends Phaser.Scene {
   readonly actors = new ActorRenderer(this);
   readonly weather = new WeatherSystem(this);
   constructor(
-    private startAction: StartAction | null = null,
-    readonly audio = new ForestAudio(),
-    private onLoadError?: () => void,
+    private startAction: StartAction | null,
+    private readonly artwork: LoadedArtwork[],
+    readonly audio: ForestAudio,
   ) {
     super('GameScene');
   }
 
-  preload(): void {
-    preloadSceneArtwork(this);
-  }
   create(): void {
-    const onLoadError = this.onLoadError;
-    this.onLoadError = undefined;
-    if (ATLAS_ASSETS.some(({ key }) => !this.textures.exists(key))) {
-      this.game.events.once(Phaser.Core.Events.DESTROY, () => {
-        this.audio.destroy();
-        onLoadError?.();
-      });
-      this.game.destroy(true);
-      return;
+    for (const { key, image } of this.artwork) {
+      if (!this.textures.exists(key)) {
+        this.textures.addImage(key, image);
+      }
     }
     this.worldState.resetScene();
     this.visuals.resetScene();

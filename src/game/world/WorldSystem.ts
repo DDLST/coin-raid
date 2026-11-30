@@ -12,7 +12,15 @@ import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { newQuests } from '../quests/TrialRules';
 import { housePoint, interiorBounds, interiorObstacles } from '../village/VillageLayout';
-import { type Bounds, clampPoint, freePoint, type Point, type Terrain } from './Navigation';
+import {
+  type Bounds,
+  clampPoint,
+  freePoint,
+  makeGrid,
+  type NavGrid,
+  type Point,
+  type Terrain,
+} from './Navigation';
 import { regionEnd, regionStart, villagePosition } from './WorldLayout';
 
 /** Границы, переходы между областями, камера, контрольные точки и возрождение. */
@@ -26,6 +34,16 @@ export class WorldSystem {
       top: 65,
       left: regionStart(index) + 35,
     };
+  }
+  navigationGrid(index: number, large = false): NavGrid {
+    const { worldState } = this.context;
+    const grids = large ? worldState.bossNav : worldState.nav;
+    return (grids[index] ??= makeGrid(
+      worldState.terrainByRegion[index],
+      this.regionBounds(index),
+      1,
+      large ? 35 : 20,
+    ));
   }
   playerBounds(): Bounds {
     const { worldState, journey } = this.context;
@@ -109,7 +127,7 @@ export class WorldSystem {
         return point;
       }
     }
-    const grid = radius > 25 ? worldState.bossNav[index] : worldState.nav[index];
+    const grid = this.navigationGrid(index, radius > 25);
     const id = grid.free.findIndex(Boolean);
     return {
       x: grid.originX + ((id % grid.cols) + 0.5) * grid.cell,
@@ -400,7 +418,7 @@ export class WorldSystem {
     if (freePoint(at, 25, terrain, bounds)) {
       return at;
     }
-    const grid = worldState.nav[worldState.regionIndex];
+    const grid = this.navigationGrid(worldState.regionIndex);
     let result = at;
     let distance = Infinity;
     grid.free.forEach((free, i) => {

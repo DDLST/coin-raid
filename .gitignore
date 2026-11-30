@@ -1,7 +1,12 @@
 node_modules/
 dist/
 .DS_Store
+Thumbs.db
 *.log
+.env
+.env.*
+!.env.example
+.idea/
 .vscode/*
 !.vscode/extensions.json
 
@@ -25,3 +30,4 @@ coverage/
 /private-checks/
 /coin-raid-private-checks/
 *.zip
+*.bundle

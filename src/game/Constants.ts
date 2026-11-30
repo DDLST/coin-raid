@@ -1,12 +1,4 @@
 import { version } from '../../package.json';
-import armedMotionAtlas from '../assets/armed-motion-atlas.webp?url';
-import biomeAtlas from '../assets/biome-atlas.webp?url';
-import combatAtlas from '../assets/combat-atlas.webp?url';
-import creepAtlas from '../assets/creep-atlas.webp?url';
-import detailsAtlas from '../assets/details-atlas.webp?url';
-import equipmentAtlas from '../assets/equipment-atlas.webp?url';
-import heroAtlas from '../assets/hero-atlas.webp?url';
-import interiorsAtlas from '../assets/interiors-atlas.webp?url';
 import track0 from '../assets/music/boss-battle-10-metal.mp3?url';
 import track1 from '../assets/music/boss-battle-2-symphonic-metal.mp3?url';
 import track2 from '../assets/music/boss-battle-9-metal.mp3?url';
@@ -17,10 +9,6 @@ import track6 from '../assets/music/fairy-adventure.mp3?url';
 import track7 from '../assets/music/fight-for-better-future-rockmetal.mp3?url';
 import track8 from '../assets/music/heavy-battle-1.mp3?url';
 import track9 from '../assets/music/heavy-battle-2.mp3?url';
-import residentAtlas from '../assets/resident-atlas.webp?url';
-import rollAtlas from '../assets/roll-atlas.webp?url';
-import strideAtlas from '../assets/stride-atlas.webp?url';
-import villageAtlas from '../assets/village-atlas.webp?url';
 import { type AudioSettings } from './audio/GameAudio';
 import { type TrackId } from './audio/Soundtrack';
 import { type GameState } from './core/GameStateSystem';
@@ -1895,22 +1883,6 @@ export const AUDIO_MELODIES = [
   [62, 65, 69, 72, 69, 65, 60, 64, 67, 70, 67, 64, 58, 62, 65, 69],
   [55, 58, 62, 65, 62, 58, 53, 57, 60, 63, 60, 57, 51, 55, 58, 62],
   [60, 63, 67, 70, 67, 63, 58, 62, 65, 68, 65, 62, 56, 60, 63, 67],
-];
-
-// Атласы для загрузки
-export const ATLAS_ASSETS = [
-  { key: 'village-atlas', url: villageAtlas },
-  { key: 'biome-atlas', url: biomeAtlas },
-  { key: 'creep-atlas', url: creepAtlas },
-  { key: 'hero-atlas', url: heroAtlas },
-  { key: 'interiors-atlas', url: interiorsAtlas },
-  { key: 'details-atlas', url: detailsAtlas },
-  { key: 'combat-atlas', url: combatAtlas },
-  { key: 'stride-atlas', url: strideAtlas },
-  { key: 'resident-atlas', url: residentAtlas },
-  { key: 'roll-atlas', url: rollAtlas },
-  { key: 'equipment-atlas', url: equipmentAtlas },
-  { key: 'armed-motion-atlas', url: armedMotionAtlas },
 ];
 
 // Вторые атаки и изучаемые приёмы

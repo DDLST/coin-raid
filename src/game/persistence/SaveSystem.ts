@@ -11,11 +11,8 @@ import { type GameScene } from '../GameScene';
 import { trainingEnemyParameters } from '../story/TrainingEnemyRules';
 import { clampPoint } from '../world/Navigation';
 import { villagePosition } from '../world/WorldLayout';
+import { readManualSave } from './ManualSave';
 import { parseSave, type Snapshot } from './SaveSchema';
-
-export function readManualSave(): Snapshot | null {
-  return parseSave(localStorage.getItem(PROFILE_KEY));
-}
 
 /** Ручная запись, загрузка и отображение состояния сохранения. */
 export class SaveSystem {

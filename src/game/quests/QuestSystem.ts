@@ -361,7 +361,8 @@ export class QuestSystem {
         y: 615,
       });
       if (worldState.wispPathLeft <= 0) {
-        worldState.wispPath = findPath(worldState.wisp, goal, worldState.nav[3]);
+        const grid = this.context.world.navigationGrid(3);
+        worldState.wispPath = findPath(worldState.wisp, goal, grid);
         worldState.wispPathLeft = 0.7;
       }
       while (

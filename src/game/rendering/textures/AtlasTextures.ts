@@ -10,7 +10,9 @@ import {
 import { ellipse, texture } from './TexturePrimitives';
 
 export function createAtlasArtwork(scene: Phaser.Scene): void {
-  const village = scene.textures.get('village-atlas').getSourceImage() as CanvasImageSource;
+  const village = scene.textures.get('village-atlas').getSourceImage() as HTMLImageElement;
+  const width = village.width / 4;
+  const roofHeight = (485 * village.height) / 1024;
   const keys = VILLAGER_TEXTURE_KEYS;
   for (let i = 0; i < 4; i++) {
     if (scene.textures.exists(keys[i])) {
@@ -20,33 +22,26 @@ export function createAtlasArtwork(scene: Phaser.Scene): void {
     if (!npc) {
       throw Error('NPC texture unavailable');
     }
-    npc.getContext().drawImage(village, i * 384, 485, 384, 539, 20, 1, 88, 125);
+    npc
+      .getContext()
+      .drawImage(
+        village,
+        i * width,
+        roofHeight,
+        width,
+        village.height - roofHeight,
+        20,
+        1,
+        88,
+        125,
+      );
     npc.refresh();
     const building = scene.textures.createCanvas(`building-${i}`, 384, 485);
     if (!building) {
       throw Error('Building texture unavailable');
     }
-    building.getContext().drawImage(village, i * 384, 0, 384, 485, 0, 0, 384, 485);
+    building.getContext().drawImage(village, i * width, 0, width, roofHeight, 0, 0, 384, 485);
     building.refresh();
-  }
-  const biomes = scene.textures.get('biome-atlas').getSourceImage() as CanvasImageSource;
-  for (let i = 0; i < 8; i++) {
-    const t = scene.textures.createCanvas(`landmark-${i}`, 384, 512);
-    if (!t) {
-      throw Error('Landmark texture unavailable');
-    }
-    t.getContext().drawImage(
-      biomes,
-      (i % 4) * 384,
-      Math.floor(i / 4) * 512,
-      384,
-      512,
-      0,
-      0,
-      384,
-      512,
-    );
-    t.refresh();
   }
   texture(scene, 'wraith', (c) => {
     const aura = c.createRadialGradient(32, 30, 2, 32, 30, 30);
@@ -123,7 +118,9 @@ export function createAtlasArtwork(scene: Phaser.Scene): void {
 }
 
 export function createCreepyArtwork(scene: Phaser.Scene): void {
-  const atlas = scene.textures.get('creep-atlas').getSourceImage() as CanvasImageSource;
+  const atlas = scene.textures.get('creep-atlas').getSourceImage() as HTMLImageElement;
+  const width = atlas.width / 4;
+  const height = atlas.height / 2;
   const keys = ENEMY_TEXTURE_KEYS;
   for (const [i, key] of keys.entries()) {
     if (scene.textures.exists(key)) {
@@ -136,13 +133,15 @@ export function createCreepyArtwork(scene: Phaser.Scene): void {
     const c = t.getContext();
     c.imageSmoothingEnabled = true;
     c.imageSmoothingQuality = 'high';
-    c.drawImage(atlas, (i % 4) * 384, Math.floor(i / 4) * 512, 384, 512, 16, 0, 96, 128);
+    c.drawImage(atlas, (i % 4) * width, Math.floor(i / 4) * height, width, height, 16, 0, 96, 128);
     t.refresh();
   }
 }
 
 export function createDetailArtwork(scene: Phaser.Scene): void {
-  const atlas = scene.textures.get('details-atlas').getSourceImage() as CanvasImageSource;
+  const atlas = scene.textures.get('details-atlas').getSourceImage() as HTMLImageElement;
+  const width = atlas.width / 4;
+  const height = atlas.height / 2;
   for (const [i, key] of [
     'archer',
     'alchemist',
@@ -159,34 +158,14 @@ export function createDetailArtwork(scene: Phaser.Scene): void {
     }
     t.getContext().drawImage(
       atlas,
-      (i % 4) * 384,
-      Math.floor(i / 4) * 512,
-      384,
-      512,
+      (i % 4) * width,
+      Math.floor(i / 4) * height,
+      width,
+      height,
       16,
       0,
       96,
       128,
-    );
-    t.refresh();
-  }
-  const interior = scene.textures.get('interiors-atlas').getSourceImage() as HTMLImageElement;
-  const cell = interior.width / 2;
-  for (const [i, role] of ['smith', 'armorer', 'healer', 'trader'].entries()) {
-    const t = scene.textures.createCanvas(`interior-${role}`, cell, cell);
-    if (!t) {
-      throw Error('Interior texture unavailable');
-    }
-    t.getContext().drawImage(
-      interior,
-      (i % 2) * cell,
-      Math.floor(i / 2) * cell,
-      cell,
-      cell,
-      0,
-      0,
-      cell,
-      cell,
     );
     t.refresh();
   }
@@ -225,6 +204,8 @@ export function createCombatArtwork(scene: Phaser.Scene): void {
 
 export function createEquipmentArtwork(scene: Phaser.Scene): void {
   const atlas = scene.textures.get('equipment-atlas').getSourceImage() as HTMLImageElement;
+  const scaleX = atlas.width / 1448;
+  const scaleY = atlas.height / 1086;
   const frames: [string, number, number, number, number][] = EQUIPMENT_ATLAS_FRAMES;
   for (const [key, x, y, width, height] of frames) {
     const equipment = !key.startsWith('arm-') && !key.startsWith('hand-');
@@ -238,9 +219,19 @@ export function createEquipmentArtwork(scene: Phaser.Scene): void {
     c.imageSmoothingQuality = 'high';
     if (equipment) {
       const scale = 240 / height;
-      c.drawImage(atlas, x, y, width, height, (256 - width * scale) / 2, 8, width * scale, 240);
+      c.drawImage(
+        atlas,
+        x * scaleX,
+        y * scaleY,
+        width * scaleX,
+        height * scaleY,
+        (256 - width * scale) / 2,
+        8,
+        width * scale,
+        240,
+      );
     } else {
-      c.drawImage(atlas, x, y, width, height, 0, 0, 128, 128);
+      c.drawImage(atlas, x * scaleX, y * scaleY, width * scaleX, height * scaleY, 0, 0, 128, 128);
     }
     t.refresh();
   }

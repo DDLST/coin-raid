@@ -47,7 +47,9 @@ export function createArmArtwork(scene: Phaser.Scene): void {
 }
 
 export function createHeroArtwork(scene: Phaser.Scene): void {
-  const atlas = scene.textures.get('hero-atlas').getSourceImage() as CanvasImageSource;
+  const atlas = scene.textures.get('hero-atlas').getSourceImage() as HTMLImageElement;
+  const width = atlas.width / 4;
+  const height = atlas.height / 2;
   const directions = HERO_DIRECTIONS;
   for (const skin of SKINS) {
     for (let pose = 0; pose < 2; pose++) {
@@ -68,7 +70,7 @@ export function createHeroArtwork(scene: Phaser.Scene): void {
         } else if (skin.id === 'fox-ember') {
           c.filter = 'saturate(1.5)';
         }
-        c.drawImage(atlas, dir * 384, pose * 512, 384, 512, 16, 0, 96, 128);
+        c.drawImage(atlas, dir * width, pose * height, width, height, 16, 0, 96, 128);
         c.filter = 'none';
         if (!['fox', 'fox-moon', 'fox-ash', 'fox-ember'].includes(skin.id)) {
           c.globalCompositeOperation = 'source-atop';
@@ -89,6 +91,8 @@ export function createArmedMotionArtwork(scene: Phaser.Scene, selected = 'fox'):
     return;
   }
   const atlas = scene.textures.get('armed-motion-atlas').getSourceImage() as HTMLImageElement;
+  const scaleX = atlas.width / 1402;
+  const scaleY = atlas.height / 1122;
   // x/y/width/height/spine-x, measured on the painted bodies. Tails cross grid guides.
   const frames = ARMED_MOTION_FRAMES;
   for (const skin of SKINS.filter((s) => s.id === selected)) {
@@ -111,7 +115,17 @@ export function createArmedMotionArtwork(scene: Phaser.Scene, selected = 'fox'):
         }
         const [x, y, width, height, spine] = frames[row][phase];
         const scale = 116 / height;
-        c.drawImage(atlas, x, y, width, height, 64 + (x - spine) * scale, 8, width * scale, 116);
+        c.drawImage(
+          atlas,
+          x * scaleX,
+          y * scaleY,
+          width * scaleX,
+          height * scaleY,
+          64 + (x - spine) * scale,
+          8,
+          width * scale,
+          116,
+        );
         c.filter = 'none';
         if (!['fox', 'fox-moon', 'fox-ash', 'fox-ember'].includes(skin.id)) {
           c.globalCompositeOperation = 'source-atop';

@@ -1,10 +1,12 @@
 import './style.css';
 import { GAME_VERSION } from './game/Constants';
 import { ForestAudio } from './game/audio/GameAudio';
-import { createGame, type StartAction } from './game/createGame';
-import { readManualSave } from './game/persistence/SaveSystem';
+import { type StartAction } from './game/createGame';
+import { readManualSave } from './game/persistence/ManualSave';
+import { loadStartupArtwork } from './game/rendering/ArtworkAssets';
 
 let started = false;
+let reloadNeeded = false;
 const newButton = document.getElementById('primary-button') as HTMLButtonElement;
 const loadButton = document.getElementById('load-start') as HTMLButtonElement;
 const titleStatus = document.getElementById('title-status')!;
@@ -19,40 +21,63 @@ function refreshStartButtons(): void {
   }
 }
 
-function showStartFailure(message: string): void {
+function showStartFailure(): void {
   started = false;
   refreshStartButtons();
-  titleStatus.textContent = message;
+  if (reloadNeeded) {
+    newButton.textContent = 'Обновить страницу';
+    loadButton.hidden = true;
+    titleStatus.textContent = 'Движок не загрузился. Обнови страницу.';
+  } else {
+    titleStatus.textContent = 'Загрузка прервалась. Попробуй ещё раз.';
+  }
 }
 
-function start(action: StartAction): void {
+async function start(action: StartAction): Promise<void> {
   if (started) {
+    return;
+  }
+  if (reloadNeeded) {
+    window.location.reload();
     return;
   }
   started = true;
   newButton.disabled = true;
   loadButton.disabled = true;
-  titleStatus.textContent = 'Подготовка мира…';
+  titleStatus.textContent = 'Загрузка игры…';
   const audio = new ForestAudio();
   audio.unlock();
-  requestAnimationFrame(() => {
-    try {
-      createGame('game', action, audio, () =>
-        showStartFailure('Часть ресурсов не загрузилась. Попробуй ещё раз.'),
-      );
-    } catch (error) {
-      audio.destroy();
-      showStartFailure('Запуск прервался. Попробуй ещё раз.');
-      console.error(error);
-    }
-  });
+  let loading = true;
+  try {
+    const [{ createGame }, artwork] = await Promise.all([
+      import('./game/createGame').catch((error: unknown) => {
+        reloadNeeded = true;
+        if (!loading) {
+          showStartFailure();
+        }
+        throw error;
+      }),
+      loadStartupArtwork((fraction) => {
+        if (loading) {
+          titleStatus.textContent =
+            fraction === 1 ? 'Запуск игры…' : `Загрузка игры ${Math.round(fraction * 100)}%`;
+        }
+      }),
+    ]);
+    createGame('game', action, artwork, audio);
+  } catch {
+    audio.destroy();
+    showStartFailure();
+  } finally {
+    loading = false;
+  }
 }
 
 document.getElementById('modal-tag')!.textContent = `ОСКОЛКИ ДУШИ · v${GAME_VERSION}`;
 document.getElementById('menu-version')!.textContent = `RAID COIN · v${GAME_VERSION}`;
 refreshStartButtons();
-newButton.addEventListener('click', () => start('new'));
-loadButton.addEventListener('click', () => start('continue'));
+newButton.addEventListener('click', () => void start('new'));
+loadButton.addEventListener('click', () => void start('continue'));
 document.getElementById('exit-button')!.addEventListener('click', () => {
   if (window.opener) {
     window.close();

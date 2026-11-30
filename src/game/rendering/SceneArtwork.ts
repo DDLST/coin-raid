@@ -1,4 +1,4 @@
-import { ARTWORK_READY_KEY, ATLAS_ASSETS, WEAPON_ART } from '../Constants';
+import { ARTWORK_READY_KEY, WEAPON_ART } from '../Constants';
 import { type GameScene } from '../GameScene';
 import {
   createAtlasArtwork,
@@ -20,20 +20,7 @@ import { createMysticArtwork } from './textures/EnemyTextures';
 import { createVillageArtwork } from './textures/VillageTextures';
 import { weaponTexture } from './WeaponAnimation';
 
-/** Загрузка рисунков и создание графических объектов одной сцены. */
-export function preloadSceneArtwork(scene: GameScene): void {
-  const showProgress = (value: number) => {
-    scene.element('title-status').textContent = `Подготовка мира: ${Math.round(value * 100)}%`;
-  };
-  scene.load.on('progress', showProgress);
-  scene.load.once('complete', () => scene.load.off('progress', showProgress));
-  for (const atlas of ATLAS_ASSETS) {
-    if (!scene.textures.exists(atlas.key)) {
-      scene.load.image(atlas.key, atlas.url);
-    }
-  }
-}
-
+/** Создание текстур и графических объектов сцены. */
 export function createSceneArtwork(scene: GameScene): void {
   if (!scene.textures.exists(ARTWORK_READY_KEY)) {
     createArtwork(scene);
@@ -55,6 +42,9 @@ export function createSceneArtwork(scene: GameScene): void {
   scene.scenery.drawWorld();
   scene.worldState.outdoorArt = [...scene.children.list] as typeof scene.worldState.outdoorArt;
   scene.visuals.gateInk = scene.add.graphics().setDepth(700);
+  scene.visuals.gates = Array.from({ length: 2 }, () =>
+    scene.add.image(0, 0, '__DEFAULT').setOrigin(0.5, 0).setDepth(701).setVisible(false),
+  );
   scene.visuals.weatherInk = scene.add.graphics().setDepth(6);
   scene.visuals.playerShadow = scene.add.ellipse(140, 550, 35, 14, 0x09291b, 0.34).setDepth(8);
   scene.visuals.player = scene.add

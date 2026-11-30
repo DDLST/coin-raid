@@ -16,6 +16,11 @@ import { lessonPoint } from './TutorialLayout';
 
 /** Вводные карточки, практические уроки и подсказки обучения. */
 export class TutorialSystem {
+  private cueIndex = -2;
+  private exitCue = false;
+  private highlighted: Element[] = [];
+  private lessonKeys: NodeListOf<HTMLElement> | null = null;
+
   constructor(private readonly context: GameScene) {}
   trainingArea(): boolean {
     const { worldState } = this.context;
@@ -102,40 +107,40 @@ export class TutorialSystem {
   updateTeachingUI(): void {
     const { worldState, journey, ui } = this.context;
     const training = this.trainingArea() && !journey.tutorialFinished;
-    const cue = LESSON_CUES[Math.min(journey.lessonIndex, LESSON_CUES.length - 1)];
-    const wanted = new Set<Element>();
-    if (training && cue.selector) {
-      for (const element of document.querySelectorAll(cue.selector)) {
-        wanted.add(element);
-      }
-    }
-    if (
+    const cueIndex = training ? Math.min(journey.lessonIndex, LESSON_CUES.length - 1) : -1;
+    const exitCue =
       training &&
       worldState.area === 'interior' &&
-      journey.lessonIndex === TUTORIAL_CONFIG.finalLesson
-    ) {
-      wanted.add(this.context.element('interact-button'));
-    }
-    for (const element of document.querySelectorAll('.teaching-highlight')) {
-      if (!wanted.has(element)) {
+      journey.lessonIndex === TUTORIAL_CONFIG.finalLesson;
+    if (this.cueIndex !== cueIndex || this.exitCue !== exitCue) {
+      for (const element of this.highlighted) {
         element.classList.remove('teaching-highlight');
       }
-    }
-    for (const element of wanted) {
-      element.classList.add('teaching-highlight');
+      const selector = LESSON_CUES[cueIndex]?.selector;
+      this.highlighted = selector ? Array.from(document.querySelectorAll(selector)) : [];
+      if (exitCue) {
+        this.highlighted.push(this.context.element('interact-button'));
+      }
+      for (const element of this.highlighted) {
+        element.classList.add('teaching-highlight');
+      }
+      this.cueIndex = cueIndex;
+      this.exitCue = exitCue;
     }
     const panel = this.context.element('training-panel');
-    panel.hidden = !training;
-    panel.classList.toggle('training-in-menu', this.context.flow.state !== 'playing');
-    for (const key of this.context
-      .element('lesson-keys')
-      .querySelectorAll<HTMLElement>('[data-key]')) {
-      const name = key.dataset.key!;
+    if (panel.hidden === training) {
+      panel.hidden = !training;
+    }
+    if (training && this.lessonKeys) {
+      panel.classList.toggle('training-in-menu', !this.context.flow.playing);
       const mapped: Record<string, string> = TUTORIAL_KEY_NAMES;
-      key.classList.toggle(
-        'pressed',
-        ui.keys?.[mapped[name] ?? name]?.isDown === true || (name === 'ЛКМ' && ui.mouseHeld),
-      );
+      for (const key of this.lessonKeys) {
+        const name = key.dataset.key!;
+        key.classList.toggle(
+          'pressed',
+          ui.keys?.[mapped[name] ?? name]?.isDown === true || (name === 'ЛКМ' && ui.mouseHeld),
+        );
+      }
     }
     const route = this.context.element('route-marker');
     const show =
@@ -143,7 +148,9 @@ export class TutorialSystem {
       worldState.area === 'village' &&
       worldState.villageIndex === -1 &&
       journey.progress[0].elapsed === 0;
-    route.hidden = !show;
+    if (route.hidden === show) {
+      route.hidden = !show;
+    }
     if (show) {
       const view = this.context.cameras.main.worldView;
       const x = (regionStart(0) + 55 - view.x) * this.context.cameras.main.zoom;
@@ -259,13 +266,15 @@ export class TutorialSystem {
     this.context.element('lesson-hint').textContent =
       `${worldState.area === 'interior' && journey.lessonIndex === TUTORIAL_CONFIG.finalLesson ? 'Сначала выйди через дверь внизу на E. ' : ''}${lesson.hint} ${lesson.target > 1 ? `(${journey.lessonProgress}/${lesson.target})` : ''}`;
     const cue = LESSON_CUES[Math.min(journey.lessonIndex, LESSON_CUES.length - 1)];
-    this.context.element('lesson-keys').innerHTML = (
+    const keys = this.context.element('lesson-keys');
+    keys.innerHTML = (
       worldState.area === 'interior' && journey.lessonIndex === TUTORIAL_CONFIG.finalLesson
         ? ['E']
         : cue.keys
     )
       .map((key) => `<kbd data-key="${key}">${key}</kbd>`)
       .join('');
+    this.lessonKeys = keys.querySelectorAll<HTMLElement>('[data-key]');
     this.context.element('lesson-target').textContent = journey.lessonIndex === 0 ? '' : cue.label;
     this.updateTeachingUI();
   }

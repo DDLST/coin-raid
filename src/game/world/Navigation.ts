@@ -48,9 +48,15 @@ export function freePoint(p: Point, radius: number, terrain: Terrain[], bounds: 
   ) {
     return false;
   }
-  return terrain.every(
-    (t) => t.kind === 'puddle' || Math.hypot(p.x - t.x, p.y - t.y) >= radius + t.radius + 1,
-  );
+  for (const obstacle of terrain) {
+    const x = p.x - obstacle.x;
+    const y = p.y - obstacle.y;
+    const minimum = radius + obstacle.radius + 1;
+    if (obstacle.kind !== 'puddle' && x * x + y * y < minimum * minimum) {
+      return false;
+    }
+  }
+  return true;
 }
 
 // Небольшие подшаги не позволяют рывку проскочить сквозь дерево.
@@ -67,19 +73,25 @@ export function moveCircle(
   for (let step = 0; step < steps; step++) {
     result = clampPoint({ x: result.x + dx / steps, y: result.y + dy / steps }, bounds);
     for (let pass = 0; pass < 3; pass++) {
+      let shifted = false;
       for (const t of terrain) {
         if (t.kind === 'puddle') {
           continue;
         }
         const x = result.x - t.x;
         const y = result.y - t.y;
-        const d = Math.hypot(x, y);
+        const distanceSquared = x * x + y * y;
         const min = radius + t.radius + 1;
-        if (d < min) {
+        if (distanceSquared < min * min) {
+          const d = Math.sqrt(distanceSquared);
           const nx = d > 0.001 ? x / d : 1;
           const ny = d > 0.001 ? y / d : 0;
           result = clampPoint({ x: t.x + nx * min, y: t.y + ny * min }, bounds);
+          shifted = true;
         }
+      }
+      if (!shifted) {
+        break;
       }
     }
   }

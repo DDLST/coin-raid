@@ -13,7 +13,7 @@ import { createBiomeMood } from '../rendering/Atmosphere';
 import { background, biomeGround, mergeScenery } from '../rendering/textures/SceneryTextures';
 import { houseName, resident } from '../village/Residents';
 import { housePoint } from '../village/VillageLayout';
-import { makeGrid, regionTerrain } from './Navigation';
+import { regionTerrain } from './Navigation';
 import { regionEnd, regionStart, villagePosition } from './WorldLayout';
 
 /** Создание декораций биомов и деревень с ленивой загрузкой. */
@@ -25,8 +25,6 @@ export class WorldRenderer {
       const terrain = regionTerrain(i, regionStart(i), REGION_WIDTH, WORLD_HEIGHT);
       worldState.terrainByRegion[i] = terrain;
       worldState.terrain.push(...terrain);
-      worldState.nav[i] = makeGrid(terrain, this.context.world.regionBounds(i), 1, 20);
-      worldState.bossNav[i] = makeGrid(terrain, this.context.world.regionBounds(i), 1, 35);
     }
     for (let i = -1; i < REGIONS.length - 1; i++) {
       for (const person of PEOPLE) {
@@ -44,11 +42,29 @@ export class WorldRenderer {
     }
     this.ensureVillageArt(-1);
   }
-  rememberScenery(before: Set<Phaser.GameObjects.GameObject>): void {
+  private rememberScenery(
+    before: Set<Phaser.GameObjects.GameObject>,
+    left: number,
+    width: number,
+  ): void {
     const { worldState } = this.context;
-    worldState.outdoorArt.push(
-      ...(this.context.children.list.filter((o) => !before.has(o)) as typeof worldState.outdoorArt),
-    );
+    const added = this.context.children.list.filter(
+      (object) => !before.has(object),
+    ) as typeof worldState.outdoorArt;
+    // Кроны, крыши и подписи могут выступать за край участка.
+    const margin = 170;
+    for (const object of added) {
+      const willRender = object.willRender;
+      object.willRender = function (camera) {
+        const view = camera.worldView;
+        return (
+          view.right >= left - margin &&
+          view.x <= left + width + margin &&
+          willRender.call(this, camera)
+        );
+      };
+    }
+    worldState.outdoorArt.push(...added);
   }
   ensureRegionArt(i: number): void {
     const { worldState } = this.context;
@@ -110,7 +126,7 @@ export class WorldRenderer {
         padding: { x: 12, y: 7 },
       })
       .setDepth(3);
-    this.rememberScenery(before);
+    this.rememberScenery(before, start, REGION_WIDTH);
   }
   ensureVillageArt(i: number): void {
     const { worldState } = this.context;
@@ -251,6 +267,6 @@ export class WorldRenderer {
     mergeScenery(road, floorKey, left, width, WORLD_HEIGHT);
     mergeScenery(garden, floorKey, left, width, WORLD_HEIGHT);
     mergeScenery(detail, floorKey, left, width, WORLD_HEIGHT);
-    this.rememberScenery(before);
+    this.rememberScenery(before, left, width);
   }
 }

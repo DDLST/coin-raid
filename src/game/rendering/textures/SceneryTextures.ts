@@ -1,4 +1,5 @@
 import Phaser from 'phaser';
+import { attachAtlasFrame, LANDMARKS } from '../ArtworkAssets';
 import { ellipse, type Palette } from './TexturePrimitives';
 
 export function localScenery(g: Phaser.GameObjects.Graphics, start: number): void {
@@ -377,10 +378,11 @@ export function biomeGround(
   }
   mergeScenery(g, floorKey, start, width, height);
   const landmark = scene.add
-    .image(start + width * 0.65, height * 0.25, `landmark-${index}`)
+    .image(start + width * 0.65, height * 0.25, 'ruin')
     .setOrigin(0.5, 0.85)
-    .setDisplaySize(250, 334)
+    .setDisplaySize(110, 110)
     .setDepth(7);
+  attachAtlasFrame(landmark, LANDMARKS, index, 250, 334);
   if (index === 0 || index === 2 || index === 7) {
     const lamp = scene.add
       .ellipse(

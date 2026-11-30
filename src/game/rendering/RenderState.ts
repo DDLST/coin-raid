@@ -10,6 +10,7 @@ export class RenderState {
   combatInk!: Phaser.GameObjects.Graphics;
   weatherInk!: Phaser.GameObjects.Graphics;
   gateInk!: Phaser.GameObjects.Graphics;
+  gates: Phaser.GameObjects.Image[] = [];
   reaper!: Phaser.GameObjects.Image;
   stolenWeapon!: Phaser.GameObjects.Image;
   reaperInk!: Phaser.GameObjects.Graphics;

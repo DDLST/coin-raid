@@ -133,6 +133,10 @@
       "description": "Схема ручного сохранения v7, проверка данных и перенос старых форматов v5/v6.",
       "group": "persistence"
     },
+    "src/game/persistence/ManualSave.ts": {
+      "description": "Чтение и проверка ручной записи для титула и игрового меню.",
+      "group": "persistence"
+    },
     "src/game/progression/Skills.ts": {
       "description": "12 оружейных навыков: цена, требуемые печати, изучение, отключение и возврат искр.",
       "group": "progression"
@@ -182,7 +186,7 @@
       "group": "enemies"
     },
     "src/main.ts": {
-      "description": "Запускает игру по кнопке начального экрана и обрабатывает выход.",
+      "description": "Титул, параллельная загрузка движка и атласов, повтор запуска и выход.",
       "group": "core"
     },
     "src/style.css": {
@@ -266,7 +270,11 @@
       "group": "audio"
     },
     "src/game/rendering/SceneArtwork.ts": {
-      "description": "Загрузка ресурсов и создание графических объектов сцены.",
+      "description": "Создание игровых текстур и графических объектов сцены.",
+      "group": "rendering"
+    },
+    "src/game/rendering/ArtworkAssets.ts": {
+      "description": "Декодирование обязательных атласов, общий кеш рисунков и подключение декораций по запросу.",
       "group": "rendering"
     },
     "src/game/rendering/textures/TexturePrimitives.ts": {
@@ -888,10 +896,10 @@
     },
     {
       "title": "Загрузка рисунков",
-      "file": "src/game/rendering/SceneArtwork.ts",
-      "symbol": "createSceneArtwork",
+      "file": "src/game/rendering/ArtworkAssets.ts",
+      "symbol": "loadStartupArtwork",
       "tags": "атлас спрайты текстуры графика",
-      "description": "Общие текстуры создаются один раз, объекты сцены восстанавливаются при запуске."
+      "description": "Модуль запуска загружает обязательные атласы параллельно. Декорации входят отдельными запросами."
     },
     {
       "title": "Снаряды",

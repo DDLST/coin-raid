@@ -9,50 +9,16 @@ const projectLicense = await readFile('LICENSE', 'utf8');
 const phaserLicense = await readFile('node_modules/phaser/LICENSE.md', 'utf8');
 const credits = `<!-- ${projectLicense}\nPhaser: ${phaserLicense} -->`;
 
-// Pages: small HTML, cached images, and music downloaded only when played.
-await rm(resolve('docs'), { recursive: true, force: true });
+// Pages uses the same small entry and deferred game module as the Vite build.
 await build({
-  configFile: false,
-  base: './',
-  experimental: {
-    renderBuiltUrl(filename, { hostType }) {
-      return hostType === 'js'
-        ? {
-            runtime: `new URL(${JSON.stringify(filename)}, document.baseURI).href`,
-          }
-        : { relative: true };
-    },
-  },
   build: {
     outDir: 'docs',
     emptyOutDir: true,
     assetsInlineLimit: 0,
-    cssCodeSplit: false,
-    rolldownOptions: {
-      input: resolve('src/main.ts'),
-      output: {
-        format: 'iife',
-        entryFileNames: 'assets/game-[hash].js',
-        assetFileNames: 'assets/[name]-[hash][extname]',
-        codeSplitting: false,
-      },
-    },
   },
 });
-const files = await readdir('docs/assets'),
-  styles = files.filter((f) => f.endsWith('.css')),
-  scripts = files.filter((f) => f.startsWith('game-') && f.endsWith('.js'));
-if (styles.length !== 1 || scripts.length !== 1)
-  throw Error('Expected exactly one Pages stylesheet and game script');
-const [cssFile] = styles,
-  [jsFile] = scripts;
-const pages = source
-  .replace('</head>', `<link rel="stylesheet" href="./assets/${cssFile}">\n${credits}\n</head>`)
-  .replace(
-    '<script type="module" src="/src/main.ts"></script>',
-    `<script defer src="./assets/${jsFile}"></script>`,
-  );
-await writeFile('docs/index.html', pages);
+const pages = await readFile('docs/index.html', 'utf8');
+await writeFile('docs/index.html', pages.replace('</head>', `${credits}\n</head>`));
 await writeFile('docs/.nojekyll', '');
 
 // Double-click/offline version: small launcher and ordered local resource scripts.
@@ -63,6 +29,7 @@ await build({
     outDir: output,
     emptyOutDir: true,
     cssCodeSplit: false,
+    rolldownOptions: { output: { codeSplitting: false } },
     lib: {
       entry: resolve('src/main.ts'),
       name: 'CoinRaid',

@@ -42,10 +42,9 @@ export class EnemySystem {
     let aim = target;
     const bounds = this.enemyBounds(enemy);
     const terrain = worldState.terrainByRegion[enemy.region];
-    const grid =
-      enemy.kind === 'boss' ? worldState.bossNav[enemy.region] : worldState.nav[enemy.region];
     if (!clearLine(enemy.sprite, target, enemy.radius, terrain, bounds)) {
       if (enemy.nextPath <= 0) {
+        const grid = this.context.world.navigationGrid(enemy.region, enemy.kind === 'boss');
         enemy.path = findPath(enemy.sprite, target, grid);
         enemy.nextPath = PATH_INTERVAL;
       }
