@@ -1,6 +1,7 @@
 import './style.css';
 import { GAME_VERSION } from './game/Constants';
 import { ForestAudio } from './game/audio/GameAudio';
+import { bindMetrikaSettings } from './game/core/Metrika';
 import { type StartAction } from './game/createGame';
 import { readManualSave } from './game/persistence/ManualSave';
 import { loadStartupArtwork } from './game/rendering/ArtworkAssets';
@@ -75,6 +76,7 @@ async function start(action: StartAction): Promise<void> {
 
 document.getElementById('modal-tag')!.textContent = `ОСКОЛКИ ДУШИ · v${GAME_VERSION}`;
 document.getElementById('menu-version')!.textContent = `RAID COIN · v${GAME_VERSION}`;
+bindMetrikaSettings();
 refreshStartButtons();
 newButton.addEventListener('click', () => void start('new'));
 loadButton.addEventListener('click', () => void start('continue'));

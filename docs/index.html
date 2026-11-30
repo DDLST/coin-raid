@@ -9,7 +9,26 @@
       content="RAID COIN: Осколки души. Лис, духовное оружие, туман, нежить и костры. Сюжетная браузерная игра для компьютера с клавиатурой и мышью."
     />
     <title>RAID COIN · Осколки души</title>
-    <script type="module" crossorigin src="./assets/index-BAunaDvI.js"></script>
+    <script>
+      window.loadRaidMetrikaTag = (counterId) =>
+        new Promise((resolve) => {
+          // Очередь вызовов из асинхронного кода Яндекс Метрики.
+          window.ym ||= function () {
+            (window.ym.a ||= []).push(arguments);
+          };
+          window.ym.l = Date.now();
+          const tag = document.createElement('script');
+          tag.async = true;
+          tag.src = `https://mc.yandex.ru/metrika/tag.js?id=${counterId}`;
+          tag.onload = () => resolve(true);
+          tag.onerror = () => {
+            tag.remove();
+            resolve(false);
+          };
+          document.head.append(tag);
+        });
+    </script>
+    <script type="module" crossorigin src="./assets/index-COkvxvyy.js"></script>
     <link rel="stylesheet" crossorigin href="./assets/index-DcgdoPRL.css">
   <!-- MIT License
 
@@ -169,6 +188,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           <div id="title-options" class="title-options">
             <label><input id="start-training" type="checkbox" checked /> Пройти обучение</label>
             <label><input id="start-story" type="checkbox" /> Посмотреть пролог</label>
+            <label hidden
+              ><input type="checkbox" data-metrika-opt-in /> Делиться игровой статистикой с Яндекс
+              Метрикой</label
+            >
             <button id="load-start" class="secondary-button" hidden>Продолжить путешествие</button>
             <button id="exit-button" class="secondary-button">Выйти</button>
             <p id="title-status" role="status"></p>
@@ -308,6 +331,10 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
               <summary>Журнал событий</summary>
               <label
                 ><input id="telemetry-enabled" type="checkbox" /> Записывать события локально</label
+              >
+              <label hidden
+                ><input type="checkbox" data-metrika-opt-in /> Делиться игровой статистикой с Яндекс
+                Метрикой</label
               >
               <button id="telemetry-export" class="secondary-button" disabled>Скачать JSON</button>
               <button id="telemetry-clear" class="secondary-button" disabled>

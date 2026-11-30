@@ -230,7 +230,11 @@
       "group": "core"
     },
     "src/game/core/Telemetry.ts": {
-      "description": "Журнал событий игры в текущей вкладке и выгрузка JSON.",
+      "description": "Игровые события, идентификатор попытки, выгрузка JSON и параметры целей.",
+      "group": "core"
+    },
+    "src/game/core/Metrika.ts": {
+      "description": "Настройка отправки статистики и единая функция достижения цели Метрики.",
       "group": "core"
     },
     "src/game/core/BossAwakeningSystem.ts": {

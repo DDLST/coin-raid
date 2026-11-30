@@ -1,5 +1,6 @@
 import { GAME_VERSION } from '../Constants';
 import { type GameScene } from '../GameScene';
+import { track, trackingActive } from './Metrika';
 
 const RECORDING_KEY = 'raid-coin-record-events';
 const PLAYER_KEY = 'raid-coin-event-player';
@@ -19,6 +20,18 @@ type EventData = {
   upgrade_selected: { item_id: string; source: 'shop' | 'skill_tree' };
   biome_cleared: Record<string, never>;
   game_over: { outcome: RunOutcome };
+};
+
+type EventArguments = {
+  [Name in keyof EventData]: [name: Name, data: EventData[Name]];
+}[keyof EventData];
+
+type Attempt = {
+  id: string;
+  startedAt: number;
+  trackedStart: boolean;
+  groveWeaponRestored: boolean;
+  groveBossAwakened: boolean;
 };
 
 type GameEvent = {
@@ -45,7 +58,7 @@ function id(): string {
   ).join('');
 }
 
-/** Локальный журнал в текущей вкладке. Включается в настройках игры. */
+/** Локальный журнал и отправка выбранных событий при согласии игрока. */
 export class Telemetry {
   private events: GameEvent[] = [];
   private sequence = 0;
@@ -55,6 +68,7 @@ export class Telemetry {
   private previousRunId: string | null = null;
   private startedAt = 0;
   private recording = false;
+  private attempt: Attempt | null = null;
 
   constructor(private readonly context: GameScene) {
     try {
@@ -95,32 +109,122 @@ export class Telemetry {
   }
 
   startJourney(source: StartSource, training: boolean): void {
-    if (!this.recording) {
-      return;
+    if (source !== 'recording_enabled') {
+      this.attempt = {
+        id: id(),
+        startedAt: this.context.journey.elapsed,
+        trackedStart: false,
+        groveWeaponRestored: false,
+        groveBossAwakened: false,
+      };
     }
-    if (!this.sessionId) {
-      this.playerId ??= this.readPlayerId();
-      this.sessionId = id();
-      this.sequence = 0;
-      this.append('session_start', {});
+    if (this.recording) {
+      if (!this.sessionId) {
+        this.playerId ??= this.readPlayerId();
+        this.sessionId = id();
+        this.sequence = 0;
+        this.append('session_start', {});
+      }
+      this.runId = this.attempt?.id ?? id();
+      this.startedAt = this.context.journey.elapsed;
+      if (source === 'new' && this.previousRunId) {
+        this.record('restart', { previous_run_id: this.previousRunId });
+      }
+      this.previousRunId = this.runId;
     }
-    this.runId = id();
-    this.startedAt = this.context.journey.elapsed;
-    if (source === 'new' && this.previousRunId) {
-      this.record('restart', { previous_run_id: this.previousRunId });
-    }
-    this.previousRunId = this.runId;
     this.record('game_start', { source, training });
   }
 
   finishJourney(outcome: RunOutcome): void {
     this.record('game_over', { outcome });
     this.runId = null;
+    this.attempt = null;
   }
 
-  record<Name extends keyof EventData>(name: Name, data: EventData[Name]): void {
+  record(...event: EventArguments): void {
+    const [name, data] = event;
     if (this.recording && this.runId) {
       this.append(name, data);
+    }
+    if (this.attempt && trackingActive()) {
+      this.trackEvent(this.attempt, event);
+    }
+  }
+
+  private trackEvent(attempt: Attempt, [name, data]: EventArguments): void {
+    const { worldState, journey } = this.context;
+    const inGrove = worldState.area === 'biome' && worldState.regionIndex === 0;
+    const common = { run_id: attempt.id };
+    switch (name) {
+      case 'game_start':
+        if (data.source === 'new') {
+          attempt.trackedStart = true;
+          track(name, { ...common, training: data.training ? 'yes' : 'no' });
+        }
+        break;
+      case 'tutorial_finished':
+        if (attempt.trackedStart && !data.skipped) {
+          track(name, common);
+        }
+        break;
+      case 'weapon_restored':
+        if (attempt.trackedStart && inGrove && !attempt.groveWeaponRestored) {
+          attempt.groveWeaponRestored = true;
+          track(name, {
+            ...common,
+            region_id: 1,
+            weapon_id: data.weapon_id,
+            biome_time_sec: Math.floor(journey.progress[0].elapsed),
+          });
+        }
+        break;
+      case 'phase_changed':
+        if (
+          attempt.trackedStart &&
+          inGrove &&
+          data.stage === 'boss_awakened' &&
+          !attempt.groveBossAwakened
+        ) {
+          attempt.groveBossAwakened = true;
+          track(name, {
+            ...common,
+            region_id: 1,
+            stage: data.stage,
+            score: journey.score,
+            elapsed_sec: Math.floor(journey.elapsed - attempt.startedAt),
+          });
+        }
+        break;
+      case 'player_died':
+        if (inGrove) {
+          track(name, {
+            ...common,
+            region_id: 1,
+            stage: this.currentStage() ?? 'gathering',
+            cause: data.cause,
+          });
+        }
+        break;
+      case 'upgrade_selected':
+        track(name, {
+          ...common,
+          region_id: worldState.regionIndex + 1,
+          stage: this.currentStage() ?? 'outside_biome',
+          item_id: data.item_id,
+          source: data.source,
+        });
+        break;
+      case 'game_over':
+        if (attempt.trackedStart) {
+          track(name, {
+            ...common,
+            score: journey.score,
+            stage: this.currentStage() ?? 'outside_biome',
+            duration_sec: Math.floor(journey.elapsed - attempt.startedAt),
+            outcome: data.outcome,
+          });
+        }
+        break;
     }
   }
 
@@ -155,7 +259,7 @@ export class Telemetry {
     return generated;
   }
 
-  private append(event: keyof EventData, data: GameEvent['data']): void {
+  private currentStage(): GameEvent['stage'] {
     const { journey, worldState } = this.context;
     const progress = worldState.area === 'biome' ? journey.progress[worldState.regionIndex] : null;
     const boss = progress?.spawned
@@ -164,7 +268,7 @@ export class Telemetry {
             enemy.region === worldState.regionIndex && enemy.kind === 'boss' && !enemy.dead,
         )
       : null;
-    const stage = progress
+    return progress
       ? progress.cleared
         ? 'cleared'
         : boss?.phase2
@@ -173,6 +277,11 @@ export class Telemetry {
             ? 'boss_awakened'
             : 'gathering'
       : null;
+  }
+
+  private append(event: keyof EventData, data: GameEvent['data']): void {
+    const { journey, worldState } = this.context;
+    const progress = worldState.area === 'biome' ? journey.progress[worldState.regionIndex] : null;
     this.events.push({
       event,
       sequence: ++this.sequence,
@@ -187,7 +296,7 @@ export class Telemetry {
       biome_time_sec: progress ? Math.floor(progress.elapsed) : null,
       score: journey.score,
       biome_souls: progress?.coins ?? null,
-      stage,
+      stage: this.currentStage(),
       data,
     });
     if (this.events.length > LOG_LIMIT) {

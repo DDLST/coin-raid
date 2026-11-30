@@ -225,59 +225,82 @@
 | `introResume` | [35](../src/game/core/JourneyState.ts#L35) | Вариант вступительной сцены при переходе к следующему биому. |
 | `reset` | [37](../src/game/core/JourneyState.ts#L37) | Сбрасывает данные или ресурсы, которыми владеет модуль. |
 
-### [src/game/core/Telemetry.ts](../src/game/core/Telemetry.ts)
+### [src/game/core/Metrika.ts](../src/game/core/Metrika.ts)
 
-Журнал событий игры в текущей вкладке и выгрузка JSON.
+Настройка отправки статистики и единая функция достижения цели Метрики.
 
-Строк: 206.
+Строк: 113.
 
 | Символ | Строка | Назначение |
 | --- | --- | --- |
-| `session_start` | [12](../src/game/core/Telemetry.ts#L12) | Поле состояния или ссылка на систему. |
-| `game_start` | [13](../src/game/core/Telemetry.ts#L13) | Поле состояния или ссылка на систему. |
-| `restart` | [14](../src/game/core/Telemetry.ts#L14) | Поле состояния или ссылка на систему. |
-| `tutorial_finished` | [15](../src/game/core/Telemetry.ts#L15) | Поле состояния или ссылка на систему. |
-| `weapon_restored` | [16](../src/game/core/Telemetry.ts#L16) | Поле состояния или ссылка на систему. |
-| `phase_changed` | [17](../src/game/core/Telemetry.ts#L17) | Поле состояния или ссылка на систему. |
-| `player_died` | [18](../src/game/core/Telemetry.ts#L18) | Поле состояния или ссылка на систему. |
-| `upgrade_selected` | [19](../src/game/core/Telemetry.ts#L19) | Поле состояния или ссылка на систему. |
-| `biome_cleared` | [20](../src/game/core/Telemetry.ts#L20) | Поле состояния или ссылка на систему. |
-| `game_over` | [21](../src/game/core/Telemetry.ts#L21) | Поле состояния или ссылка на систему. |
-| `event` | [25](../src/game/core/Telemetry.ts#L25) | Поле состояния или ссылка на систему. |
-| `sequence` | [26](../src/game/core/Telemetry.ts#L26) | Поле состояния или ссылка на систему. |
-| `timestamp` | [27](../src/game/core/Telemetry.ts#L27) | Поле состояния или ссылка на систему. |
-| `game_version` | [28](../src/game/core/Telemetry.ts#L28) | Поле состояния или ссылка на систему. |
-| `player_id` | [29](../src/game/core/Telemetry.ts#L29) | Поле состояния или ссылка на систему. |
-| `session_id` | [30](../src/game/core/Telemetry.ts#L30) | Поле состояния или ссылка на систему. |
-| `run_id` | [31](../src/game/core/Telemetry.ts#L31) | Поле состояния или ссылка на систему. |
-| `area` | [32](../src/game/core/Telemetry.ts#L32) | Тип области: village, biome, tutorial или interior. |
-| `region_id` | [33](../src/game/core/Telemetry.ts#L33) | Поле состояния или ссылка на систему. |
-| `run_time_sec` | [34](../src/game/core/Telemetry.ts#L34) | Поле состояния или ссылка на систему. |
-| `biome_time_sec` | [35](../src/game/core/Telemetry.ts#L35) | Поле состояния или ссылка на систему. |
-| `score` | [36](../src/game/core/Telemetry.ts#L36) | Набранные очки; отдельный показатель, не кошелёк. |
-| `biome_souls` | [37](../src/game/core/Telemetry.ts#L37) | Поле состояния или ссылка на систему. |
-| `stage` | [38](../src/game/core/Telemetry.ts#L38) | Поле состояния или ссылка на систему. |
-| `data` | [39](../src/game/core/Telemetry.ts#L39) | Поле состояния или ссылка на систему. |
-| `Telemetry` | [49](../src/game/core/Telemetry.ts#L49) | Объявление в этом модуле. |
-| `events` | [50](../src/game/core/Telemetry.ts#L50) | Поле состояния или ссылка на систему. |
-| `sequence` | [51](../src/game/core/Telemetry.ts#L51) | Поле состояния или ссылка на систему. |
-| `playerId` | [52](../src/game/core/Telemetry.ts#L52) | Поле состояния или ссылка на систему. |
-| `sessionId` | [53](../src/game/core/Telemetry.ts#L53) | Поле состояния или ссылка на систему. |
-| `runId` | [54](../src/game/core/Telemetry.ts#L54) | Поле состояния или ссылка на систему. |
-| `previousRunId` | [55](../src/game/core/Telemetry.ts#L55) | Поле состояния или ссылка на систему. |
-| `startedAt` | [56](../src/game/core/Telemetry.ts#L56) | Поле состояния или ссылка на систему. |
-| `recording` | [57](../src/game/core/Telemetry.ts#L57) | Поле состояния или ссылка на систему. |
-| `enabled` | [75](../src/game/core/Telemetry.ts#L75) | Объявление в этом модуле. |
-| `count` | [79](../src/game/core/Telemetry.ts#L79) | Объявление в этом модуле. |
-| `setEnabled` | [83](../src/game/core/Telemetry.ts#L83) | Объявление в этом модуле. |
-| `startJourney` | [97](../src/game/core/Telemetry.ts#L97) | Объявление в этом модуле. |
-| `finishJourney` | [116](../src/game/core/Telemetry.ts#L116) | Объявление в этом модуле. |
-| `record` | [121](../src/game/core/Telemetry.ts#L121) | Объявление в этом модуле. |
-| `download` | [127](../src/game/core/Telemetry.ts#L127) | Объявление в этом модуле. |
-| `clear` | [139](../src/game/core/Telemetry.ts#L139) | Объявление в этом модуле. |
-| `readPlayerId` | [144](../src/game/core/Telemetry.ts#L144) | Объявление в этом модуле. |
-| `append` | [158](../src/game/core/Telemetry.ts#L158) | Объявление в этом модуле. |
-| `saveLog` | [199](../src/game/core/Telemetry.ts#L199) | Объявление в этом модуле. |
+| `ym` | [23](../src/game/core/Metrika.ts#L23) | Поле состояния или ссылка на систему. |
+| `loadRaidMetrikaTag` | [24](../src/game/core/Metrika.ts#L24) | Поле состояния или ссылка на систему. |
+| `disableYaCounter114791806` | [25](../src/game/core/Metrika.ts#L25) | Поле состояния или ссылка на систему. |
+| `bindMetrikaSettings` | [33](../src/game/core/Metrika.ts#L33) | Объявление в этом модуле. |
+| `trackingActive` | [76](../src/game/core/Metrika.ts#L76) | Объявление в этом модуле. |
+| `track` | [80](../src/game/core/Metrika.ts#L80) | Объявление в этом модуле. |
+
+### [src/game/core/Telemetry.ts](../src/game/core/Telemetry.ts)
+
+Игровые события, идентификатор попытки, выгрузка JSON и параметры целей.
+
+Строк: 315.
+
+| Символ | Строка | Назначение |
+| --- | --- | --- |
+| `session_start` | [13](../src/game/core/Telemetry.ts#L13) | Поле состояния или ссылка на систему. |
+| `game_start` | [14](../src/game/core/Telemetry.ts#L14) | Поле состояния или ссылка на систему. |
+| `restart` | [15](../src/game/core/Telemetry.ts#L15) | Поле состояния или ссылка на систему. |
+| `tutorial_finished` | [16](../src/game/core/Telemetry.ts#L16) | Поле состояния или ссылка на систему. |
+| `weapon_restored` | [17](../src/game/core/Telemetry.ts#L17) | Поле состояния или ссылка на систему. |
+| `phase_changed` | [18](../src/game/core/Telemetry.ts#L18) | Поле состояния или ссылка на систему. |
+| `player_died` | [19](../src/game/core/Telemetry.ts#L19) | Поле состояния или ссылка на систему. |
+| `upgrade_selected` | [20](../src/game/core/Telemetry.ts#L20) | Поле состояния или ссылка на систему. |
+| `biome_cleared` | [21](../src/game/core/Telemetry.ts#L21) | Поле состояния или ссылка на систему. |
+| `game_over` | [22](../src/game/core/Telemetry.ts#L22) | Поле состояния или ссылка на систему. |
+| `id` | [30](../src/game/core/Telemetry.ts#L30) | Поле состояния или ссылка на систему. |
+| `startedAt` | [31](../src/game/core/Telemetry.ts#L31) | Поле состояния или ссылка на систему. |
+| `trackedStart` | [32](../src/game/core/Telemetry.ts#L32) | Поле состояния или ссылка на систему. |
+| `groveWeaponRestored` | [33](../src/game/core/Telemetry.ts#L33) | Поле состояния или ссылка на систему. |
+| `groveBossAwakened` | [34](../src/game/core/Telemetry.ts#L34) | Поле состояния или ссылка на систему. |
+| `event` | [38](../src/game/core/Telemetry.ts#L38) | Поле состояния или ссылка на систему. |
+| `sequence` | [39](../src/game/core/Telemetry.ts#L39) | Поле состояния или ссылка на систему. |
+| `timestamp` | [40](../src/game/core/Telemetry.ts#L40) | Поле состояния или ссылка на систему. |
+| `game_version` | [41](../src/game/core/Telemetry.ts#L41) | Поле состояния или ссылка на систему. |
+| `player_id` | [42](../src/game/core/Telemetry.ts#L42) | Поле состояния или ссылка на систему. |
+| `session_id` | [43](../src/game/core/Telemetry.ts#L43) | Поле состояния или ссылка на систему. |
+| `run_id` | [44](../src/game/core/Telemetry.ts#L44) | Поле состояния или ссылка на систему. |
+| `area` | [45](../src/game/core/Telemetry.ts#L45) | Тип области: village, biome, tutorial или interior. |
+| `region_id` | [46](../src/game/core/Telemetry.ts#L46) | Поле состояния или ссылка на систему. |
+| `run_time_sec` | [47](../src/game/core/Telemetry.ts#L47) | Поле состояния или ссылка на систему. |
+| `biome_time_sec` | [48](../src/game/core/Telemetry.ts#L48) | Поле состояния или ссылка на систему. |
+| `score` | [49](../src/game/core/Telemetry.ts#L49) | Набранные очки; отдельный показатель, не кошелёк. |
+| `biome_souls` | [50](../src/game/core/Telemetry.ts#L50) | Поле состояния или ссылка на систему. |
+| `stage` | [51](../src/game/core/Telemetry.ts#L51) | Поле состояния или ссылка на систему. |
+| `data` | [52](../src/game/core/Telemetry.ts#L52) | Поле состояния или ссылка на систему. |
+| `Telemetry` | [62](../src/game/core/Telemetry.ts#L62) | Объявление в этом модуле. |
+| `events` | [63](../src/game/core/Telemetry.ts#L63) | Поле состояния или ссылка на систему. |
+| `sequence` | [64](../src/game/core/Telemetry.ts#L64) | Поле состояния или ссылка на систему. |
+| `playerId` | [65](../src/game/core/Telemetry.ts#L65) | Поле состояния или ссылка на систему. |
+| `sessionId` | [66](../src/game/core/Telemetry.ts#L66) | Поле состояния или ссылка на систему. |
+| `runId` | [67](../src/game/core/Telemetry.ts#L67) | Поле состояния или ссылка на систему. |
+| `previousRunId` | [68](../src/game/core/Telemetry.ts#L68) | Поле состояния или ссылка на систему. |
+| `startedAt` | [69](../src/game/core/Telemetry.ts#L69) | Поле состояния или ссылка на систему. |
+| `recording` | [70](../src/game/core/Telemetry.ts#L70) | Поле состояния или ссылка на систему. |
+| `attempt` | [71](../src/game/core/Telemetry.ts#L71) | Поле состояния или ссылка на систему. |
+| `enabled` | [89](../src/game/core/Telemetry.ts#L89) | Объявление в этом модуле. |
+| `count` | [93](../src/game/core/Telemetry.ts#L93) | Объявление в этом модуле. |
+| `setEnabled` | [97](../src/game/core/Telemetry.ts#L97) | Объявление в этом модуле. |
+| `startJourney` | [111](../src/game/core/Telemetry.ts#L111) | Объявление в этом модуле. |
+| `finishJourney` | [138](../src/game/core/Telemetry.ts#L138) | Объявление в этом модуле. |
+| `record` | [144](../src/game/core/Telemetry.ts#L144) | Объявление в этом модуле. |
+| `trackEvent` | [154](../src/game/core/Telemetry.ts#L154) | Объявление в этом модуле. |
+| `download` | [231](../src/game/core/Telemetry.ts#L231) | Объявление в этом модуле. |
+| `clear` | [243](../src/game/core/Telemetry.ts#L243) | Объявление в этом модуле. |
+| `readPlayerId` | [248](../src/game/core/Telemetry.ts#L248) | Объявление в этом модуле. |
+| `currentStage` | [262](../src/game/core/Telemetry.ts#L262) | Объявление в этом модуле. |
+| `append` | [282](../src/game/core/Telemetry.ts#L282) | Объявление в этом модуле. |
+| `saveLog` | [308](../src/game/core/Telemetry.ts#L308) | Объявление в этом модуле. |
 
 ### [src/game/createGame.ts](../src/game/createGame.ts)
 
@@ -346,13 +369,13 @@
 
 Титул, параллельная загрузка движка и атласов, повтор запуска и выход.
 
-Строк: 87.
+Строк: 89.
 
 | Символ | Строка | Назначение |
 | --- | --- | --- |
-| `started` | [25](../src/main.ts#L25) | Поле состояния или ссылка на систему. |
-| `refreshStartButtons` | [26](../src/main.ts#L26) | Объявление в этом модуле. |
-| `started` | [44](../src/main.ts#L44) | Поле состояния или ссылка на систему. |
+| `started` | [26](../src/main.ts#L26) | Поле состояния или ссылка на систему. |
+| `refreshStartButtons` | [27](../src/main.ts#L27) | Объявление в этом модуле. |
+| `started` | [45](../src/main.ts#L45) | Поле состояния или ссылка на систему. |
 
 ## Герой
 
@@ -1741,7 +1764,7 @@
 
 DOM-разметка игровых окон и идентификаторы, к которым обращаются контроллеры.
 
-Строк: 483.
+Строк: 510.
 
 ### [src/game/ui/HudController.ts](../src/game/ui/HudController.ts)
 
