@@ -100,6 +100,7 @@ export class SaveSystem {
       lastVillage: worldState.lastVillage,
       lesson: journey.lessonIndex,
       lessonProgress: journey.lessonProgress,
+      tutorialCompleted: journey.tutorialCompleted,
       lines: journey.lines,
       wisp: worldState.wisp
         ? {
@@ -221,6 +222,8 @@ export class SaveSystem {
     worldState.lastVillage = saved.lastVillage;
     journey.lessonIndex = saved.lesson;
     journey.lessonProgress = saved.lessonProgress;
+    journey.tutorialCompleted = saved.tutorialCompleted;
+    journey.tutorialFinished = journey.lessonIndex >= LESSONS.length;
     journey.lines = saved.lines;
     journey.deliveries = saved.deliveries;
     worldState.interiorReturn = saved.interiorReturn;
@@ -307,6 +310,7 @@ export class SaveSystem {
     this.context.world.configureCamera();
     this.context.element('training-panel').hidden = !this.context.tutorial.trainingArea();
     if (this.context.tutorial.trainingArea()) {
+      this.context.tutorial.ensureTrainingTarget();
       this.context.tutorial.renderLesson();
     }
     this.context.quests.makeQuestProps(saved.wisp);

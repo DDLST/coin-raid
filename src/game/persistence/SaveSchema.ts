@@ -75,6 +75,7 @@ export type Snapshot = {
   lastVillage: number;
   lesson: number;
   lessonProgress: number;
+  tutorialCompleted: boolean;
   lines: QuestLine[];
   wisp: Point | null;
   villages: number[];
@@ -356,6 +357,7 @@ export function parseSave(raw: string | null): Snapshot | null {
       lastVillage,
       lesson: Math.floor(number(d.lesson, LESSONS.length)),
       lessonProgress: Math.floor(number(d.lessonProgress, 10)),
+      tutorialCompleted: d.tutorialCompleted === true,
       lines,
       wisp: d.wisp ? positioned(d.wisp, 3) : null,
       villages,

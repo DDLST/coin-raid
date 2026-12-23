@@ -17,7 +17,7 @@ export class AchievementSystem {
       promise: journey.lines.some((q) => q.claimed),
       kills: journey.kills,
       returned: journey.deaths > 0 && worldState.area === 'village',
-      trained: journey.tutorialFinished,
+      trained: journey.tutorialCompleted,
     });
     for (const id of eligible) {
       if (!journey.profile.achievements.includes(id)) {

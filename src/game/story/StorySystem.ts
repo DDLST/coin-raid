@@ -25,7 +25,7 @@ export class StorySystem {
     this.resetJourney();
     journey.wantsTraining = training;
     journey.dirty = true;
-    this.context.world.startVillage(-1, true);
+    this.context.world.startVillage(-1, true, false);
     this.context.telemetry.startJourney('new', training);
     if (showOpening) {
       this.beginStory(false);

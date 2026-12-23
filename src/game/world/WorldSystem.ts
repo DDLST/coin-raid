@@ -178,6 +178,8 @@ export class WorldSystem {
     const { hero, worldState, journey, ui, visuals } = this.context;
     this.context.village.clearInterior();
     this.context.scenery.ensureRegionArt(index);
+    this.context.scenery.ensureVillageArt(index);
+    if (index + 1 < REGIONS.length) this.context.scenery.ensureRegionArt(index + 1);
     this.context.bosses.resetBossCountdown();
     worldState.area = 'biome';
     worldState.regionIndex = index;
@@ -353,10 +355,11 @@ export class WorldSystem {
       this.startVillage(worldState.regionIndex - 1);
     }
   }
-  startVillage(index: number, revive = false): void {
+  startVillage(index: number, revive = false, announceRevival = true): void {
     const { hero, worldState, journey, visuals } = this.context;
     this.context.village.clearInterior();
     this.context.scenery.ensureVillageArt(index);
+    if (index + 1 < REGIONS.length) this.context.scenery.ensureRegionArt(index + 1);
     this.context.bosses.resetBossCountdown();
     worldState.area = 'village';
     worldState.villageIndex = index;
@@ -399,7 +402,7 @@ export class WorldSystem {
       hero.stamina = stats(journey.profile).maxStamina;
       hero.flasks = stats(journey.profile).flasks;
       this.reachCheckpoint(VILLAGE_NAMES[index + 1]);
-    } else if (revive) {
+    } else if (revive && announceRevival) {
       this.reachCheckpoint(`Возрождение · ${VILLAGE_NAMES[index + 1]}`);
     }
     this.context.audio.setRegion(worldState.regionIndex);

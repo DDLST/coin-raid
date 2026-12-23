@@ -209,28 +209,7 @@ export class TutorialSystem {
         this.context.economy.spawnCoin(0, false, point);
       }
     }
-    if (journey.lessonIndex === TUTORIAL_CONFIG.attackLesson) {
-      const e = this.context.enemies.spawnEnemy('skeleton', 0, 0, {
-        x: 640,
-        y: 550,
-      });
-      e.training = true;
-      Object.assign(e, trainingEnemyParameters(journey.lessonIndex));
-      e.hp = e.maxHP;
-    }
-    if (journey.lessonIndex === TUTORIAL_CONFIG.parryLesson) {
-      const e = worldState.enemies.find((e) => e.training && !e.dead);
-      if (e) {
-        Object.assign(e, trainingEnemyParameters(journey.lessonIndex));
-        e.mode = 'chase';
-      }
-    }
-    if (journey.lessonIndex === TUTORIAL_CONFIG.dodgeLesson) {
-      const e = worldState.enemies.find((e) => e.training && !e.dead);
-      if (e) {
-        Object.assign(e, trainingEnemyParameters(journey.lessonIndex));
-      }
-    }
+    this.ensureTrainingTarget();
     if (journey.lessonIndex === TUTORIAL_CONFIG.healLesson) {
       hero.hp = Math.max(1, hero.hp - TUTORIAL_CONFIG.trainingWound);
       this.context.menu.toast('Учебная рана. Используй Q, чтобы выпить флягу.');
@@ -258,6 +237,19 @@ export class TutorialSystem {
       }
     }
   }
+  ensureTrainingTarget(): void {
+    const { journey, worldState } = this.context;
+    if (!this.trainingArea() || journey.lessonIndex < TUTORIAL_CONFIG.attackLesson ||
+      journey.lessonIndex > TUTORIAL_CONFIG.dodgeLesson) return;
+    let enemy = worldState.enemies.find((e) => e.training && !e.dead);
+    if (!enemy) {
+      enemy = this.context.enemies.spawnEnemy('skeleton', 0, 0, { x: 640, y: 550 });
+      enemy.training = true;
+    }
+    Object.assign(enemy, trainingEnemyParameters(journey.lessonIndex));
+    enemy.hp = enemy.maxHP;
+    enemy.mode = 'chase';
+  }
   renderLesson(): void {
     const { worldState, journey } = this.context;
     const lesson = LESSONS[Math.min(journey.lessonIndex, LESSONS.length - 1)];
@@ -280,7 +272,9 @@ export class TutorialSystem {
   }
   finishTutorial(skipped = false): void {
     const { worldState, journey } = this.context;
+    if (!this.trainingArea()) return;
     this.context.telemetry.record('tutorial_finished', { skipped });
+    journey.tutorialCompleted = !skipped;
     journey.tutorialFinished = true;
     journey.lessonIndex = LESSONS.length;
     this.context.achievements.syncAchievements();
@@ -298,11 +292,11 @@ export class TutorialSystem {
     worldState.coins = [];
     journey.profile.coins = 0;
     journey.progress[0].coins = 0;
-    this.context.world.startVillage(-1, true);
+    this.context.world.startVillage(-1, true, false);
     worldState.interiorReturn = 'village';
     this.updateTeachingUI();
     this.context.menu.toast(
-      'Обучение завершено. Ты в безопасной деревне. Осмотрись, открой карту M и иди по указателю на восток к роще.',
+      skipped ? 'Обучение пропущено. Двигайся на восток к роще.' : 'Обучение завершено. Двигайся на восток к роще.',
     );
   }
   updateProgress(): boolean {
