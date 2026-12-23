@@ -46,7 +46,7 @@
 
 - Составлены [пять вопросов](ANALYTICS_PLAN.md#questions) и [карта семи целей](ANALYTICS_PLAN.md#goals). На GitHub Pages после согласия игрока [загрузчик](index.html) подключает Яндекс Метрику. [Функция track](src/game/core/Metrika.ts) передаёт версию игры и [идентификатор путешествия](src/game/core/Telemetry.ts).
 - Проверены порядок вызовов, повторный запуск и работа без счётчика. [Техническая проверка](ANALYTICS_PLAN.md#checks) · [Локальный журнал и JSON](guide/TELEMETRY.md)
-- Собраны данные свободного теста версии 10.3.3 за 13 декабря 2026 года. Восстановили клинок 9 из 11 начавших игру, босса пробудили 8 из 11 (72,73 %). [Воронка](ANALYTICS_PLAN.md#funnel) · [Три предварительных вывода](ANALYTICS_PLAN.md#findings) · [Снимки отчётов](ANALYTICS_PLAN.md#screenshots) · [Изменения](CHANGELOG.md#dz-5)
+- Собраны данные свободного теста версии 10.3.3 за 13 декабря 2026 года. Восстановили клинок 9 из 11 начавших игру, босса пробудили 8 из 11 (72,73 %). [Воронка](ANALYTICS_PLAN.md#funnel) · [Три предварительных вывода](ANALYTICS_PLAN.md#findings) · [Снимки отчётов](ANALYTICS_PLAN.md#screenshots) · [Дополнительная статистика за месяц](ANALYTICS_PLAN.md#monthly-report) · [Изменения](CHANGELOG.md#dz-5)
 
 ## Доработки после проверки преподавателя
 
