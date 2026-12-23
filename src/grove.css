@@ -1656,3 +1656,10 @@ body.touch-mode #mastery-count {
   );
   filter: drop-shadow(0 0 4px #ffbd54);
 }
+
+/* В широком HUD прижимаем группу кнопок к правому краю. */
+@media (orientation: landscape) and (min-width: 701px) {
+  body.touch-mode #trial-button {
+    margin-left: auto;
+  }
+}
