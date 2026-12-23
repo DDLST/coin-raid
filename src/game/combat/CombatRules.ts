@@ -21,21 +21,33 @@ export function stats(p: Profile) {
     maxHP:
       PLAYER_CONFIG.baseHP +
       u.vitality * PLAYER_CONFIG.resourceUpgradeGain +
-      p.healthLevel * ATTRIBUTE_GAIN,
+      p.healthLevel * ATTRIBUTE_GAIN +
+      p.challengeRanks.focus * 4,
     maxStamina:
       PLAYER_CONFIG.baseStamina +
       u.focus * PLAYER_CONFIG.resourceUpgradeGain +
       p.enduranceLevel * ATTRIBUTE_GAIN +
       a.stamina,
-    speed: PLAYER_CONFIG.speed * (1 + u.speed * PLAYER_CONFIG.speedUpgradeScale) * a.speed,
+    speed:
+      PLAYER_CONFIG.speed *
+      (1 +
+        u.speed * PLAYER_CONFIG.speedUpgradeScale +
+        p.mastery.speed * 0.03 +
+        p.challengeRanks.sprint * 0.02) *
+      a.speed,
     damage:
       PLAYER_CONFIG.damage *
       PLAYER_DAMAGE_SCALE *
-      (1 + u.power * PLAYER_CONFIG.damageUpgradeScale) *
+      (1 +
+        u.power * PLAYER_CONFIG.damageUpgradeScale +
+        p.mastery.power * 0.04 +
+        p.challengeRanks.triple * 0.03) *
       w.damage,
     armor: Math.max(
       PLAYER_CONFIG.minArmorScale,
-      (1 - a.reduction) * (1 - u.armor * PLAYER_CONFIG.armorUpgradeScale),
+      (1 - a.reduction) *
+        (1 - u.armor * PLAYER_CONFIG.armorUpgradeScale) *
+        (1 - p.mastery.defense * 0.04),
     ),
     ward: Math.max(
       PLAYER_CONFIG.minWardScale,
@@ -47,7 +59,8 @@ export function stats(p: Profile) {
       PLAYER_CONFIG.staminaRegen *
       (1 +
         u.focus * PLAYER_CONFIG.focusRegenScale +
-        p.enduranceLevel * PLAYER_CONFIG.enduranceRegenScale) *
+        p.enduranceLevel * PLAYER_CONFIG.enduranceRegenScale +
+        p.mastery.stamina * 0.06) *
       a.regen,
     dodgeCooldown: PLAYER_CONFIG.dodgeCooldown - u.dash * PLAYER_CONFIG.dodgeUpgradeReduction,
     flasks: GAME_CONFIG.initialFlasks + u.flask,

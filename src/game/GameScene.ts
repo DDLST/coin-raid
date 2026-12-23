@@ -1,4 +1,6 @@
 import Phaser from 'phaser';
+import { RouteGuide } from './world/RouteGuide';
+import { TouchController } from './ui/TouchController';
 import { GAME_CONFIG } from './Constants';
 import { AudioDirector } from './audio/AudioDirector';
 import { type ForestAudio } from './audio/GameAudio';
@@ -33,7 +35,6 @@ import { TutorialSystem } from './story/TutorialSystem';
 import { HudController } from './ui/HudController';
 import { InputController } from './ui/InputController';
 import { InterfaceState } from './ui/InterfaceState';
-import { MapController } from './ui/MapController';
 import { MenuController } from './ui/MenuController';
 import { VillageSystem } from './village/VillageSystem';
 import { WeatherSystem } from './world/WeatherSystem';
@@ -52,6 +53,10 @@ export class GameScene extends Phaser.Scene {
   readonly flow = new GameStateSystem(() => {
     this.syncWorldClock();
     this.menu.syncGuide();
+    if (this.flow.playing && !this.touch.enabled && this.game.canvas) {
+      this.game.canvas.tabIndex = -1;
+      this.game.canvas.focus({ preventScroll: true });
+    }
   });
   readonly hero = new PlayerState();
   readonly worldState = new WorldState();
@@ -71,6 +76,7 @@ export class GameScene extends Phaser.Scene {
   readonly enemies = new EnemySystem(this);
   readonly bosses = new BossSystem(this);
   readonly world = new WorldSystem(this);
+  readonly routeGuide = new RouteGuide(this);
   readonly scenery = new WorldRenderer(this);
   readonly village = new VillageSystem(this);
   readonly economy = new EconomySystem(this);
@@ -78,8 +84,8 @@ export class GameScene extends Phaser.Scene {
   readonly loot = new LootSystem(this);
   readonly quests = new QuestSystem(this);
   readonly menu = new MenuController(this);
-  readonly map = new MapController(this);
   readonly controls = new InputController(this);
+  readonly touch = new TouchController(this);
   readonly saves = new SaveSystem(this);
   readonly story = new StorySystem(this);
   readonly tutorial = new TutorialSystem(this);
@@ -152,6 +158,7 @@ export class GameScene extends Phaser.Scene {
     const dt = Math.min(delta, GAME_CONFIG.maxFrameMs) / 1000;
     this.music.update(dt);
     this.menu.updateNotices(dt);
+    this.quests.updateNotice(dt);
     this.tutorial.updateTeachingUI();
     this.bosses.updateBossCountdown(dt);
     if (this.controls.updateGlobal()) {
@@ -184,7 +191,6 @@ export class GameScene extends Phaser.Scene {
     this.combat.resolveAttack();
     this.ultimate.updateUltimate(dt);
     this.economy.collectCoins();
-    this.quests.updateWisp(dt);
     if (!this.flow.playing) {
       return;
     }

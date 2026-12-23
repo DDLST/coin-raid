@@ -13,8 +13,10 @@ export class AchievementSystem {
       bosses: journey.progress.map((p) => p.bossDead),
       counters: journey.profile.counterWins,
       skills: journey.profile.unlockedSkills.length,
-      deliveries: journey.deliveries.some((q) => q.claimed),
-      promise: journey.lines.some((q) => q.claimed),
+      challenges: journey.quests.flat().filter((q) => q.complete).length >= 3,
+      promise:
+        journey.profile.weapons.includes('dawnblade') ||
+        journey.profile.weapons.includes('runicstaff'),
       kills: journey.kills,
       returned: journey.deaths > 0 && worldState.area === 'village',
       trained: journey.tutorialCompleted,
@@ -33,7 +35,10 @@ export class AchievementSystem {
   updateAchievementNotice(dt: number): void {
     const { ui } = this.context;
     const notice = this.context.element('achievement-banner');
-    const visible = this.context.flow.state === 'playing' || this.context.flow.state === 'won';
+    const visible =
+      (this.context.flow.state === 'playing' || this.context.flow.state === 'won') &&
+      ui.checkpointBannerLeft <= 0 &&
+      this.context.element('challenge-notice').hidden;
     notice.hidden = !visible || ui.achievementLeft <= 0;
     if (!visible) {
       return;

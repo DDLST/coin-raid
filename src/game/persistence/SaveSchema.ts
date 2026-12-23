@@ -14,14 +14,7 @@ import { type AudioSettings } from '../audio/GameAudio';
 import { stats } from '../combat/CombatRules';
 import { parseProfile, type Profile } from '../progression/PlayerProgression';
 import { newQuests, type Quest } from '../quests/TrialRules';
-import {
-  type Area,
-  type Delivery,
-  newDeliveries,
-  newLines,
-  type QuestLine,
-  type Role,
-} from '../story/StoryProgress';
+import { type Area, type Role } from '../story/StoryProgress';
 import { type Point } from '../world/Navigation';
 import { type EnemyKind, villagePosition } from '../world/WorldLayout';
 
@@ -76,10 +69,7 @@ export type Snapshot = {
   lesson: number;
   lessonProgress: number;
   tutorialCompleted: boolean;
-  lines: QuestLine[];
-  wisp: Point | null;
   villages: number[];
-  deliveries: Delivery[];
   interiorRole: Role | null;
   interiorReturn: 'village' | 'tutorial';
   migrated: boolean;
@@ -264,27 +254,6 @@ export function parseSave(raw: string | null): Snapshot | null {
       effects: number(a.effects, 1, DEFAULT_AUDIO.effects),
       muted: a.muted === true,
     };
-    const lines = newLines();
-    if (Array.isArray(d.lines)) {
-      for (const q of lines) {
-        const a = obj(d.lines.find((v) => obj(v).id === q.id));
-        q.accepted = a.accepted === true;
-        q.kills = Math.floor(number(a.kills, 2));
-        q.artifact = a.artifact === true;
-        q.runes = Math.floor(number(a.runes, 3));
-        q.escorted = a.escorted === true;
-        q.claimed = q.accepted && a.claimed === true;
-      }
-    }
-    const deliveries = newDeliveries();
-    if (Array.isArray(d.deliveries)) {
-      for (const q of deliveries) {
-        const a = obj(d.deliveries.find((v) => obj(v).id === q.id));
-        q.accepted = a.accepted === true;
-        q.delivered = q.accepted && a.delivered === true;
-        q.claimed = q.delivered && a.claimed === true;
-      }
-    }
     const villages = Array.isArray(d.villages)
       ? ([
           ...new Set(
@@ -358,10 +327,7 @@ export function parseSave(raw: string | null): Snapshot | null {
       lesson: Math.floor(number(d.lesson, LESSONS.length)),
       lessonProgress: Math.floor(number(d.lessonProgress, 10)),
       tutorialCompleted: d.tutorialCompleted === true,
-      lines,
-      wisp: d.wisp ? positioned(d.wisp, 3) : null,
       villages,
-      deliveries,
       interiorRole: PEOPLE.some((p) => p.role === d.interiorRole) ? (d.interiorRole as Role) : null,
       interiorReturn: d.interiorReturn === 'tutorial' ? 'tutorial' : 'village',
       migrated: legacy,

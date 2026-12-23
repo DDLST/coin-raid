@@ -1,5 +1,6 @@
 import Phaser from 'phaser';
-import { TUTORIAL_CONFIG,
+import {
+  TUTORIAL_CONFIG,
   COMBAT_CONFIG,
   COUNTER_ATTACK,
   PARRY_DURATION,
@@ -141,7 +142,11 @@ export class CombatSystem {
     hero.stamina -= COMBAT_CONFIG.parryCost;
     hero.regenDelay = STAMINA_DELAY;
     ui.mouseHeld = false;
-    hero.guardLeft = PARRY_DURATION;
+    hero.guardLeft =
+      this.context.tutorial.trainingArea() &&
+      this.context.journey.lessonIndex === TUTORIAL_CONFIG.parryLesson
+        ? TUTORIAL_CONFIG.trainingParryWindow
+        : PARRY_DURATION;
     this.context.effects.addEffect('ring', visuals.player, 0xffe3a1, 45);
   }
   useSkill(key: number): void {
@@ -396,7 +401,10 @@ export class CombatSystem {
       !hero.counterStrike &&
       hero.activeSkill !== 'axe_cleave';
     const damage = Math.max(1, Math.round(amount * (shield ? 0.38 : 1)));
-    e.hp = Math.max(e.training && journey.lessonIndex !== TUTORIAL_CONFIG.finalLesson ? 1 : 0, e.hp - damage);
+    e.hp = Math.max(
+      e.training && journey.lessonIndex !== TUTORIAL_CONFIG.finalLesson ? 1 : 0,
+      e.hp - damage,
+    );
     e.flash = 0.15;
     e.stun = shield ? 0.03 : e.kind === 'boss' ? 0.035 : e.kind === 'dragon' ? 0.12 : 0.23;
     e.nextPath = 0;

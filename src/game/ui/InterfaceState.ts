@@ -14,12 +14,6 @@ export class InterfaceState {
   nearestNPC = -1;
   dialogRole: Role = 'smith';
   nearestHouse = -1;
-  nearestProp = -1;
-  questView: 'trials' | 'story' | 'delivery' = 'trials';
-  questPage = 0;
-  mapMode: 'local' | 'world' = 'local';
-  mapFocusRegion: number | null = null;
-  mapFocusVillage: number | null = null;
   confirmReturn: GameState = 'playing';
   achievementQueue: AchievementId[] = [];
   achievementLeft = 0;
@@ -36,10 +30,9 @@ export class InterfaceState {
   shopPage = 0;
   menuTab: MenuTab = 'overview';
   menuReturn: GameState = 'playing';
-  mapReturn: GameState = 'playing';
   equipmentTab: 'weapons' | 'armors' | 'skins' = 'weapons';
   equipmentPage = 0;
-  guideWanted = true;
+  guideWanted = false;
   briefingPage = 0;
   loot: Loot | null = null;
   lootLeft = 0;

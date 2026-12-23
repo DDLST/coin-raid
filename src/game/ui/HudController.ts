@@ -12,15 +12,14 @@ import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { weaponFor } from '../progression/PlayerProgression';
 import { houseName } from '../village/Residents';
-import { type Point } from '../world/Navigation';
-import { type EnemyAttack, regionStart, villagePosition } from '../world/WorldLayout';
+import { type EnemyAttack } from '../world/WorldLayout';
 
 /** Жизненные показатели, цель, сведения о боссе и направляющая стрелка. */
 export class HudController {
   constructor(private readonly context: GameScene) {}
 
   updateHUD(): void {
-    const { hero, worldState, journey, visuals } = this.context;
+    const { hero, worldState, journey } = this.context;
     if (!journey.progress.length) {
       return;
     }
@@ -81,7 +80,7 @@ export class HudController {
       worldState.area === 'interior'
         ? `Внутри: ${houseName(worldState.villageIndex, worldState.interiorRole ?? 'smith')}. E у жителя - разговор, E у двери - выйти.`
         : worldState.area === 'village'
-          ? 'Деревня безопасна. Войди в дверь дома на E. Tab - вещи, навыки, дорога и сохранение. Выход в следующий биом справа.'
+          ? 'Деревня безопасна. Войди в дверь дома на E. Tab - вещи, навыки, испытания и сохранение. Выход в следующий биом справа.'
           : worldState.area === 'tutorial'
             ? LESSONS[Math.min(journey.lessonIndex, LESSONS.length - 1)].hint
             : p.cleared
@@ -97,16 +96,7 @@ export class HudController {
                     : `Накопи ${r.coins} силы биома, чтобы пробудить босса. Собрано: ${Math.min(p.coins, r.coins)}/${r.coins}.`;
 
     this.context.element('quest-text').textContent = objective;
-    const tracked =
-      journey.profile.trackedQuest &&
-      this.context.quests
-        .journalEntries()
-        .find((q) => q.id === journey.profile.trackedQuest && !q.done);
-
-    this.context.element('guide-objective').textContent = tracked
-      ? `${objective} Поручение: ${tracked.next}`
-      : objective;
-
+    this.context.element('guide-objective').textContent = objective;
     this.context.element('guide-objective').hidden = this.context.tutorial.trainingArea();
 
     const boss = worldState.enemies.find(
@@ -170,6 +160,9 @@ export class HudController {
           : `${WEATHER_NAMES[worldState.weather]} · ${Math.ceil(worldState.weatherLeft)} с`;
 
     this.context.menu.syncGuide();
+    this.context.element('counter-ready').textContent = this.context.touch.enabled
+      ? 'Атака · Контрудар по золотой метке'
+      : 'ЛКМ · Контрудар по золотой метке';
     this.context.element('counter-ready').hidden =
       hero.counterLeft <= 0 || this.context.flow.state !== 'playing';
     this.context.element('guide-skills').textContent =
@@ -185,57 +178,5 @@ export class HudController {
         )
         .join(' · ') || 'Приёмы изучаются в Tab → Навыки после побед над боссами.';
     this.context.element('ultimate-ready').hidden = !hero.armed || hero.ultimate < ULTIMATE_MAX;
-
-    let target: Point | null = null;
-    let label = '';
-
-    if (p.cleared && worldState.regionIndex < REGIONS.length - 1) {
-      const m = villagePosition(worldState.regionIndex);
-      target =
-        visuals.player.x < m.x + 60
-          ? villagePosition(worldState.regionIndex)
-          : {
-              x: regionStart(worldState.regionIndex + 1) + 70,
-              y: 550,
-            };
-      label = visuals.player.x < m.x + 60 ? 'Костёр и деревня' : 'Следующий биом';
-    } else if (p.coins < r.coins) {
-      const c = worldState.coins
-        .filter((c) => c.region === worldState.regionIndex)
-        .sort(
-          (a, b) =>
-            Math.hypot(a.sprite.x - visuals.player.x, a.sprite.y - visuals.player.y) -
-            Math.hypot(b.sprite.x - visuals.player.x, b.sprite.y - visuals.player.y),
-        )[0];
-
-      if (c) {
-        target = c.sprite;
-      }
-      label = 'Ближайший осколок души';
-    } else if (boss) {
-      target = boss.sprite;
-      label = 'Победи хозяина биома';
-    } else {
-      label = p.bossDead ? 'Биом очищается' : 'ФАЗА 2 · хозяин пробуждается';
-    }
-
-    if (worldState.area !== 'biome') {
-      target = {
-        x: regionStart(worldState.villageIndex + 1) + 80,
-        y: 550,
-      };
-      label =
-        worldState.area === 'tutorial'
-          ? (LESSONS[journey.lessonIndex]?.title ?? 'В биом')
-          : 'Восток · следующий биом';
-    }
-
-    this.context.element('navigation-text').textContent = label;
-    this.context.element('direction-arrow').hidden = !target;
-
-    if (target) {
-      this.context.element('direction-arrow').style.transform =
-        `rotate(${(Math.atan2(target.y - visuals.player.y, target.x - visuals.player.x) * 180) / Math.PI}deg)`;
-    }
   }
 }

@@ -99,9 +99,7 @@ export class EconomySystem {
         weaponFor(journey.profile).color,
       );
       this.context.audio.play('checkpoint');
-      this.context.menu.toast(
-        `СИЛА ВОССТАНОВЛЕНА · ${weaponFor(journey.profile).name}. Наводи мышью и сражайся!`,
-      );
+      this.context.menu.toast(`СИЛА ВОССТАНОВЛЕНА · ${weaponFor(journey.profile).name}. Сражайся!`);
     }
     this.context.world.checkProgress();
     this.context.hud.updateHUD();
@@ -261,6 +259,21 @@ export class EconomySystem {
         const selected =
           (tab === 'skins' ? p.skin : tab === 'weapons' ? p.weapon : p.armor) === item.id;
         const info = 'description' in item ? item.description : 'Облик героя';
+        const itemStats =
+          'reach' in item
+            ? `<div class="item-stats"><span><b>${Math.round(stats({ ...p, weapon: item.id }).damage)}</b>Урон</span><span><b>${item.reach}</b>Дальность</span><span><b>${item.cost}</b>Расход</span></div>`
+            : 'reduction' in item
+              ? `<div class="item-stats"><span><b>${Math.round(item.reduction * 100)}%</b>Защита</span><span><b>${item.stamina}</b>Стамина</span></div>`
+              : '';
+        const status = selected
+          ? 'Надето'
+          : owned
+            ? 'В коллекции'
+            : locked
+              ? 'Закрыто печатью'
+              : 'quest' in item && item.quest
+                ? 'Испытание'
+                : 'В продаже';
         const picture =
           tab === 'skins'
             ? `<img src="${this.context.textures.getBase64(item.id)}" alt="">`
@@ -268,7 +281,7 @@ export class EconomySystem {
               ? `<img src="${this.context.textures.getBase64(`held-${item.id}`)}" alt="">`
               : `<span class="upgrade-icon">${'icon' in item ? item.icon : '◇'}</span>`;
         cards.push(
-          `<article class="shop-card">${picture}<h3>${item.name}</h3><p>${info}</p><button ${shop ? 'data-item' : 'data-equip'}="${item.id}" ${selected || (!shop && !owned) || locked || (shop && !owned && p.coins < item.price) ? 'disabled' : ''}>${selected ? 'Выбрано' : owned ? 'Надеть' : locked ? `${gate} печатей · ${item.price} ◈` : shop ? `${item.price} ◈` : 'quest' in item && item.quest ? 'За поручение' : 'В деревне'}</button></article>`,
+          `<article class="shop-card item-card ${selected ? 'equipped' : ''}"><div class="item-preview">${picture}<small>${status}</small></div><h3>${item.name}</h3><p>${info}</p>${itemStats}<button ${shop ? 'data-item' : 'data-equip'}="${item.id}" ${selected || (!shop && !owned) || locked || (shop && !owned && p.coins < item.price) ? 'disabled' : ''}>${selected ? 'Выбрано' : owned ? 'Надеть' : locked ? `${gate} печатей · ${item.price} ◈` : shop ? `${item.price} ◈` : 'quest' in item && item.quest ? 'За испытание' : 'В деревне'}</button></article>`,
         );
       }
     }
@@ -318,7 +331,7 @@ export class EconomySystem {
         !journey.profile.weapons.includes(weapon.id) &&
         !villageStock(worldState.villageIndex).includes(weapon.id)
       ) {
-        return 'В этой деревне такое оружие не куют. Посмотри другие посещённые поселения на карте.';
+        return 'В этой деревне такое оружие не куют. Оружие появится по мере продвижения.';
       }
       const wallet = journey.profile.coins;
       const result = purchase(journey.profile, id, this.context.seals());

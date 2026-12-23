@@ -119,21 +119,15 @@ export class WorldObjectRenderer {
       g.strokeCircle(c.sprite.x, c.sprite.y, 22 + Math.sin(t * 2 + c.phase) * 3);
     }
     for (const c of worldState.chests) {
-      c.sprite.setVisible(c.region === worldState.regionIndex && worldState.area === 'biome');
+      c.sprite.setVisible(
+        c.region === worldState.regionIndex &&
+          (c.quest === 'training' ? worldState.area === 'tutorial' : worldState.area === 'biome'),
+      );
       if (c.opened || !c.sprite.visible) {
         continue;
       }
       g.lineStyle(1, 0xd8c4f0, 0.5 + Math.sin(t * 4) * 0.2);
       g.strokeCircle(c.x, c.y, 35 + Math.sin(t * 2) * 2);
-    }
-    for (const q of worldState.questProps) {
-      q.sprite.setAngle(Math.sin(t * 2 + q.order) * 3);
-      g.lineStyle(2, 0xe6ca86, 0.55);
-      g.strokeCircle(q.point.x, q.point.y, 31 + Math.sin(t * 3) * 3);
-    }
-    if (worldState.wisp) {
-      g.lineStyle(1, 0xf9d491, 0.3);
-      g.strokeCircle(worldState.wisp.x, worldState.wisp.y, 155);
     }
     worldState.fires.forEach((f, i) => f.setAlpha(0.83 + Math.sin(t * 9 + i) * 0.14));
   }

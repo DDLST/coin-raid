@@ -20,11 +20,19 @@ export type ArmorId = (typeof ARMORS)[number]['id'];
 export type AttributeId = 'vitality' | 'focus';
 
 export type UpgradeId = (typeof UPGRADES)[number]['id'];
+export const MASTERY_BRANCHES = [
+  { id: 'power', title: 'Сила', icon: '⚔', description: '+4% урона за уровень' },
+  { id: 'speed', title: 'Скорость', icon: '➶', description: '+3% скорости за уровень' },
+  { id: 'defense', title: 'Защита', icon: '◈', description: '−4% физического урона за уровень' },
+  { id: 'stamina', title: 'Выносливость', icon: '✦', description: '+6% регенерации за уровень' },
+] as const;
+export type MasteryId = (typeof MASTERY_BRANCHES)[number]['id'];
 export type Profile = {
+  mastery: Record<MasteryId, number>;
+  challengeRanks: Record<'sprint' | 'triple' | 'focus', number>;
   healthLevel: number;
   enduranceLevel: number;
   potions: number;
-  trackedQuest: string;
   skills: SkillId[];
   unlockedSkills: SkillId[];
   disabledSkills: SkillId[];
@@ -43,10 +51,11 @@ export type Profile = {
   armor: ArmorId;
 };
 export const newProfile = (): Profile => ({
+  mastery: { power: 0, speed: 0, defense: 0, stamina: 0 },
+  challengeRanks: { sprint: 0, triple: 0, focus: 0 },
   healthLevel: 0,
   enduranceLevel: 0,
   potions: 0,
-  trackedQuest: '',
   skills: [],
   unlockedSkills: [],
   disabledSkills: [],
@@ -104,14 +113,6 @@ export function parseProfile(raw: string | null): Profile {
         );
       }
     }
-    if (
-      typeof data.trackedQuest === 'string' &&
-      /^(line:(bell|runes|wisp)|delivery:(medicine|blueprint)|trial:(sprint|triple|focus))$/.test(
-        data.trackedQuest,
-      )
-    ) {
-      p.trackedQuest = data.trackedQuest;
-    }
     if (Array.isArray(data.skills)) {
       p.skills = [...new Set(data.skills.filter((v) => SKILL_TREE.some((s) => s.id === v)))];
     }
@@ -135,7 +136,17 @@ export function parseProfile(raw: string | null): Profile {
       p.counterWins = Math.max(0, Math.min(1e7, Math.floor(data.counterWins)));
     }
     if (typeof data.skillPoints === 'number' && Number.isFinite(data.skillPoints)) {
-      p.skillPoints = Math.max(0, Math.min(20, Math.floor(data.skillPoints)));
+      p.skillPoints = Math.max(0, Math.min(40, Math.floor(data.skillPoints)));
+    }
+    for (const key of MASTERY_BRANCHES.map((b) => b.id)) {
+      const n = data.mastery?.[key];
+      if (typeof n === 'number' && Number.isFinite(n))
+        p.mastery[key] = Math.max(0, Math.min(3, Math.floor(n)));
+    }
+    for (const key of ['sprint', 'triple', 'focus'] as const) {
+      const n = data.challengeRanks?.[key];
+      if (typeof n === 'number' && Number.isFinite(n))
+        p.challengeRanks[key] = Math.max(0, Math.min(8, Math.floor(n)));
     }
     p.relics = Array.isArray(data.relics)
       ? data.relics.filter((v) => v === 'emberseal').slice(0, 1)

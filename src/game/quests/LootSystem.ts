@@ -20,15 +20,10 @@ export class LootSystem {
   constructor(private readonly context: GameScene) {}
 
   resetAttemptRewards(index: number): void {
-    const { worldState, journey } = this.context;
-    for (const chest of worldState.chests.filter((c) => c.region === index)) {
-      chest.sprite.destroy();
-    }
-    worldState.chests = worldState.chests.filter((c) => c.region !== index);
-    journey.quests[index] = newQuests(index);
-    if (journey.profile.trackedQuest.startsWith('trial:')) {
-      journey.profile.trackedQuest = '';
-    }
+    const { journey } = this.context;
+    journey.quests[index] = newQuests(index).map(
+      (q) => journey.quests[index].find((old) => old.id === q.id && old.complete) ?? q,
+    );
   }
 
   spawnChest(data: SavedChest): void {

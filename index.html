@@ -6,7 +6,7 @@
     <meta name="theme-color" content="#102722" />
     <meta
       name="description"
-      content="RAID COIN: Осколки души. Лис, духовное оружие, туман, нежить и костры. Сюжетная браузерная игра для компьютера с клавиатурой и мышью."
+      content="RAID COIN: Осколки души. Лис, духовное оружие, туман, нежить и костры. Сюжетная браузерная игра с клавиатурой, мышью и сенсорным управлением."
     />
     <title>RAID COIN · Осколки души</title>
     <script>
@@ -76,7 +76,7 @@
             <span><b>Пробел / Shift</b>Уклонение</span>
             <span><b>1 / 2 / 3 · R</b>Навыки и абсолютное умение</span>
             <span><b>Q · V</b>Фляга · зелье</span>
-            <span><b>E · M</b>Действие · карта</span>
+            <span><b>E</b>Действие</span>
             <span><b>Tab / Esc</b>Меню</span>
             <span><b>P · F</b>Пауза · полный экран</span>
           </div>
@@ -86,8 +86,23 @@
           </p>
         </aside>
       </div>
-      <div id="route-marker" class="route-marker" hidden>
-        <b>➜ К первой роще</b><small>Иди на восток · M - карта</small>
+      <div id="touch-controls" hidden role="group" aria-label="Сенсорное управление">
+        <div id="touch-stick" aria-label="Джойстик движения"><span id="touch-knob"></span></div>
+        <div class="touch-actions">
+          <div class="touch-skills">
+            <button data-touch-action="1">Приём 1</button
+            ><button data-touch-action="2">Приём 2</button
+            ><button data-touch-action="3">Приём 3</button>
+          </div>
+          <div class="touch-combat">
+            <button data-touch-action="heal">Фляга</button
+            ><button data-touch-action="potion">Зелье</button
+            ><button data-touch-action="ultimate">Ульта</button>
+            <button data-touch-action="parry">Парир.</button><button id="touch-attack">Атака</button
+            ><button data-touch-action="heavy">Особый</button>
+            <button data-touch-action="dodge" class="touch-dodge">Уклонение</button>
+          </div>
+        </div>
       </div>
       <div id="counter-ready" class="counter-ready" hidden>ЛКМ · Контрудар по золотой метке</div>
       <div id="boss-countdown" class="boss-countdown" aria-live="polite" hidden></div>
@@ -134,11 +149,14 @@
             </div>
             <div>
               <span>♜</span><strong>Подготовься в деревне</strong>
-              <p>Кузнец, броня, фляги и новые поручения.</p>
+              <p>Кузнец, броня, фляги и испытания.</p>
             </div>
           </div>
           <div id="modal-stats" class="modal-stats" hidden></div>
-          <p id="title-controls-note">Для игры нужны клавиатура и мышь.</p>
+          <p id="title-controls-note">
+            На телефоне: джойстик слева, кнопки действий справа. Горизонтальная ориентация даёт
+            больше обзора.
+          </p>
           <button id="primary-button" class="primary-button" disabled>Новая игра</button>
           <div id="title-options" class="title-options">
             <label><input id="start-training" type="checkbox" checked /> Пройти обучение</label>
@@ -174,10 +192,10 @@
             <strong id="menu-wallet">◈ 0</strong>
           </div>
           <nav class="menu-tabs" aria-label="Разделы меню">
-            <button data-menu-tab="overview" class="selected">Путь</button
+            <button data-menu-tab="overview" class="selected">Герой</button
             ><button data-menu-tab="equipment">Вещи</button
-            ><button data-menu-tab="skills">Навыки</button
-            ><button data-menu-tab="quests">Задания</button
+            ><button data-menu-tab="skills">✦ Навыки</button
+            ><button data-menu-tab="quests">Испытания</button
             ><button data-menu-tab="achievements">Достижения</button
             ><button data-menu-tab="settings">Настройки</button>
           </nav>
@@ -192,14 +210,6 @@
               ><span id="flask-count">Фляги: 2</span><span id="weather-label">Ясно</span>
             </div>
             <p id="region-lore" class="lore"></p>
-            <div class="navigation">
-              <span id="direction-arrow">➤</span><span id="navigation-text">Ближайший осколок</span>
-            </div>
-            <canvas id="minimap" width="600" height="100" aria-label="Краткая карта мира"></canvas>
-            <div class="route-actions">
-              <button id="map-button" class="secondary-button">Карта · M</button
-              ><button id="travel-open" class="secondary-button">Дорога между деревнями</button>
-            </div>
           </section>
           <section id="menu-equipment" class="menu-content" hidden>
             <nav class="equipment-tabs">
@@ -222,25 +232,19 @@
                 Вернуть искры ветки
               </button>
             </div>
+            <h3 class="section-heading">Мастерство героя</h3>
+            <div id="mastery-items" class="mastery-grid"></div>
+            <h3 class="section-heading">Оружейные приёмы</h3>
             <p id="skill-weapon" class="detail"></p>
             <div id="skill-items" class="skill-items"></div>
             <p id="skill-message" class="detail" role="status">
-              Боссы и доставки дают искры. Приёмы можно снять с панели или бесплатно вернуть
-              вложенные искры. Первая покупка оплачивается один раз.
+              Боссы и испытания дают искры. Каждый уровень мастерства требует 1, 2 или 3 искры.
+              Вложения в мастерство действуют до конца путешествия; оружейные приёмы можно
+              перераспределять.
             </p>
           </section>
           <section id="menu-quests" class="menu-content" hidden>
-            <nav class="equipment-tabs">
-              <button data-quest-view="trials" class="selected">Испытания</button
-              ><button data-quest-view="story">Дневник</button
-              ><button data-quest-view="delivery">Доставки</button>
-            </nav>
             <div id="quest-items" class="quest-items"></div>
-            <div class="quest-pager">
-              <button id="quest-prev" aria-label="Предыдущее задание">←</button
-              ><span id="quest-page">1 / 3</span
-              ><button id="quest-next" aria-label="Следующее задание">→</button>
-            </div>
             <button id="quest-retry" class="secondary-button" hidden>
               Повторить сбор на время
             </button>
@@ -324,8 +328,6 @@
               <button id="dialog-trade">Оружие и доспехи</button
               ><button id="dialog-road">О тумане</button
               ><button id="dialog-combat">О хозяине биома</button
-              ><button id="dialog-quest">Поручение</button
-              ><button id="dialog-delivery">Доставка</button
               ><button id="dialog-skip">Пропустить реплику</button
               ><button id="dialog-leave">Закончить разговор</button>
             </div>
@@ -364,53 +366,11 @@
           </p>
         </section>
       </div>
-      <div id="map-overlay" class="overlay" hidden>
-        <section
-          class="modal map-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="map-title"
-        >
-          <span class="eyebrow">ВОСЕМЬ ОБЛАСТЕЙ · ОДИН ПУТЬ</span>
-          <h2 id="map-title">Карта сумеречного леса</h2>
-          <nav class="equipment-tabs map-tabs">
-            <button data-map-mode="local" class="selected">Подробная карта</button
-            ><button data-map-mode="world">Весь путь</button>
-          </nav>
-          <canvas
-            id="world-map"
-            width="1100"
-            height="440"
-            aria-label="Карта биомов, осколков, сундуков и костров"
-          ></canvas>
-          <div id="map-regions" class="map-regions"></div>
-          <div class="map-legend">
-            <span>● Лис</span><span>◈ Сила</span><span>◆ Босс</span><span>▣ Сундук</span
-            ><span>♜ Костёр · 1–8 Цели дневника</span>
-          </div>
-          <p class="detail map-note">
-            Выбери область ниже. Туман закрывает возвращение в деревню до победы над хозяином.
-          </p>
-          <button id="map-close" class="primary-button">Закрыть карту ↗</button>
-        </section>
-      </div>
-      <div id="travel-overlay" class="overlay" hidden>
-        <section
-          class="modal travel-modal"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="travel-title"
-        >
-          <span class="eyebrow">ДОРОГИ МЕЖДУ КОСТРАМИ</span>
-          <h2 id="travel-title">Посещённые деревни</h2>
-          <p class="detail">
-            Можно переехать только из безопасной деревни. Переезд стоит осколки и не лечит. Этот
-            костёр станет точкой возвращения после смерти.
-          </p>
-          <div id="travel-items" class="travel-items"></div>
-          <button id="travel-close" class="primary-button">Назад в меню ↗</button>
-        </section>
-      </div>
+      <aside id="challenge-notice" class="challenge-notice" hidden role="status">
+        <span id="challenge-kicker">ИСПЫТАНИЯ</span>
+        <strong id="challenge-title"></strong>
+        <p id="challenge-description"></p>
+      </aside>
       <div id="loot-overlay" class="overlay" hidden>
         <section
           class="modal loot-modal"
@@ -436,7 +396,7 @@
           <h2>Пройти обучение?</h2>
           <p>
             В безопасном предбиоме Брун объяснит прицел, приёмы оружия, уклонение, фляги, умения,
-            инвентарь, карту и деревни.
+            инвентарь и деревни.
           </p>
           <div class="choice-actions">
             <button id="training-yes" class="primary-button">Да, научиться</button

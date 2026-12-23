@@ -14,11 +14,13 @@ import {
   REGIONS,
   STAMINA_DELAY,
   ULTIMATE_MAX,
+  TUTORIAL_CONFIG,
 } from '../Constants';
 import { stats } from '../combat/CombatRules';
+import { weaponFor } from '../progression/PlayerProgression';
 import { type Enemy } from '../enemies/EnemyTypes';
 import { type GameScene } from '../GameScene';
-import { moveCircle, type Point } from '../world/Navigation';
+import { clearLine, moveCircle, type Point } from '../world/Navigation';
 
 /** Движение, здоровье, лечение и уклонение героя. */
 export class PlayerController {
@@ -26,6 +28,43 @@ export class PlayerController {
   updateAim(): void {
     const { hero, ui, visuals } = this.context;
     if (hero.attackTime >= 0 || hero.dodgeLeft > 0) {
+      return;
+    }
+    if (this.context.touch.enabled && !ui.mouse) {
+      const { worldState, journey } = this.context;
+      if (worldState.area === 'biome' || worldState.area === 'tutorial') {
+        const range = weaponFor(journey.profile).reach + 130;
+        const enemies = worldState.enemies.filter(
+          (e) =>
+            !e.dead &&
+            e.region === worldState.regionIndex &&
+            e.training === this.context.tutorial.trainingArea() &&
+            Math.hypot(e.sprite.x - visuals.player.x, e.sprite.y - visuals.player.y) <= range &&
+            clearLine(
+              visuals.player,
+              e.sprite,
+              3,
+              this.context.world.activeTerrain(),
+              this.context.world.playerBounds(),
+            ),
+        );
+        const target =
+          enemies.find((e) => e.id === hero.counterTarget && hero.counterLeft > 0) ??
+          enemies.sort(
+            (a, b) =>
+              Math.hypot(a.sprite.x - visuals.player.x, a.sprite.y - visuals.player.y) -
+              Math.hypot(b.sprite.x - visuals.player.x, b.sprite.y - visuals.player.y),
+          )[0];
+        if (target) {
+          hero.face = Math.atan2(
+            target.sprite.y - visuals.player.y,
+            target.sprite.x - visuals.player.x,
+          );
+          return;
+        }
+      }
+      const { x, y } = this.context.touch.vector;
+      if (Math.hypot(x, y) > 0.1) hero.face = Math.atan2(y, x);
       return;
     }
     if (ui.mouse) {
@@ -37,8 +76,8 @@ export class PlayerController {
   }
   movePlayer(dt: number): void {
     const { hero, worldState, journey, ui, visuals } = this.context;
-    let x = 0;
-    let y = 0;
+    let x = this.context.touch.vector.x;
+    let y = this.context.touch.vector.y;
     if (ui.keys.LEFT.isDown || ui.keys.A.isDown) {
       x--;
     }
@@ -59,7 +98,7 @@ export class PlayerController {
         x: x / (Math.hypot(x, y) || 1),
         y: y / (Math.hypot(x, y) || 1),
       };
-      if (hero.attackTime < 0 && !ui.mouse) {
+      if (hero.attackTime < 0 && !ui.mouse && !this.context.touch.enabled) {
         hero.face = Math.atan2(y, x);
       }
     }
@@ -190,13 +229,16 @@ export class PlayerController {
         ),
       ) < PLAYER_CONFIG.parryFrontArc;
     if (hero.guardLeft > 0 && !magic && front) {
-      const perfect = hero.guardLeft >= PARRY_DURATION - PERFECT_PARRY;
+      const trainingParry =
+        this.context.tutorial.trainingArea() && journey.lessonIndex === TUTORIAL_CONFIG.parryLesson;
+      const perfect = trainingParry || hero.guardLeft >= PARRY_DURATION - PERFECT_PARRY;
       hero.guardLeft = 0;
       if (perfect && attacker && !attacker.dead) {
         hero.counterTarget = attacker.id;
-        hero.counterLeft = COUNTER_WINDOW;
-        attacker.stun =
-          attacker.kind === 'boss'
+        hero.counterLeft = trainingParry ? TUTORIAL_CONFIG.trainingCounterWindow : COUNTER_WINDOW;
+        attacker.stun = trainingParry
+          ? TUTORIAL_CONFIG.trainingCounterWindow
+          : attacker.kind === 'boss'
             ? PLAYER_CONFIG.counterBossStun
             : PLAYER_CONFIG.counterMinionStun;
         attacker.mode = 'recover';
@@ -209,7 +251,11 @@ export class PlayerController {
         hero.ultimate = Math.min(ULTIMATE_MAX, hero.ultimate + PLAYER_CONFIG.parryUltimateGain);
         this.context.audio.play('parry');
         this.context.effects.addEffect('ring', visuals.player, 0xffedab, 70);
-        this.context.menu.toast('Точное парирование! ЛКМ - контрудар по отмеченному врагу.');
+        this.context.menu.toast(
+          this.context.touch.enabled
+            ? 'Точное парирование! Нажми «Атака» по золотой метке.'
+            : 'Точное парирование! ЛКМ - контрудар по отмеченному врагу.',
+        );
         return;
       }
       amount *= PLAYER_CONFIG.blockDamageScale;
@@ -233,7 +279,6 @@ export class PlayerController {
     hero.counterLeft = 0;
     hero.counterTarget = -1;
     this.context.quests.onQuestEvent('hurt');
-    worldState.wispFear = PLAYER_CONFIG.wispFearDuration;
     this.context.audio.play('hurt');
     const dx = visuals.player.x - source.x;
     const dy = visuals.player.y - source.y;

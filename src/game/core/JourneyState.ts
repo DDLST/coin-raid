@@ -2,7 +2,6 @@ import { REGIONS } from '../Constants';
 import { type RegionProgress, type Snapshot } from '../persistence/SaveSchema';
 import { newProfile, type Profile } from '../progression/PlayerProgression';
 import { newQuests, type Quest } from '../quests/TrialRules';
-import { type Delivery, newDeliveries, newLines, type QuestLine } from '../story/StoryProgress';
 import { type Point } from '../world/Navigation';
 import { villagePosition } from '../world/WorldLayout';
 
@@ -11,8 +10,6 @@ export class JourneyState {
   progress: RegionProgress[] = [];
   quests: Quest[][] = [];
   campVisits = new Set<number>();
-  deliveries: Delivery[] = newDeliveries();
-  lines: QuestLine[] = newLines();
   lessonIndex = 0;
   lessonProgress = 0;
   tutorialFinished = false;

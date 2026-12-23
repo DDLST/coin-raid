@@ -94,13 +94,19 @@ export class WorldSystem {
     const { worldState, visuals } = this.context;
     const cam = this.context.cameras.main;
     cam.setBounds(0, 0, WORLD_WIDTH, WORLD_HEIGHT);
+    const { width, height } = this.context.scale;
+    const touch = this.context.touch.enabled;
     cam.setZoom(
-      worldState.area === 'interior'
-        ? Math.min(1.7, this.context.scale.height / 430)
-        : Math.max(
-            this.context.scale.width < 700 ? 0.82 : 1,
-            this.context.scale.height / WORLD_HEIGHT,
-          ),
+      touch
+        ? worldState.area === 'interior'
+          ? Math.min(1.4, width / 500, height / 425)
+          : Math.max(height / WORLD_HEIGHT, width > height ? 0.64 : 0.72)
+        : worldState.area === 'interior'
+          ? Math.min(1.7, this.context.scale.height / 430)
+          : Math.max(
+              this.context.scale.width < 700 ? 0.82 : 1,
+              this.context.scale.height / WORLD_HEIGHT,
+            ),
     );
     if (worldState.area === 'interior') {
       const at = housePoint(worldState.villageIndex, worldState.interiorRole ?? 'smith');
@@ -151,12 +157,6 @@ export class WorldSystem {
     hero.activeSkill = null;
     hero.skillCooldowns = {};
     hero.shieldLeft = 0;
-    for (const q of worldState.questProps) {
-      q.sprite.destroy();
-    }
-    worldState.questProps = [];
-    worldState.wisp?.destroy();
-    worldState.wisp = null;
     visuals.effects = [];
     for (const e of worldState.enemies) {
       this.context.tweens.killTweensOf(e.sprite);
@@ -179,7 +179,6 @@ export class WorldSystem {
     this.context.village.clearInterior();
     this.context.scenery.ensureRegionArt(index);
     this.context.scenery.ensureVillageArt(index);
-    if (index + 1 < REGIONS.length) this.context.scenery.ensureRegionArt(index + 1);
     this.context.bosses.resetBossCountdown();
     worldState.area = 'biome';
     worldState.regionIndex = index;
@@ -235,7 +234,7 @@ export class WorldSystem {
     hero.healWait = 0;
     hero.regenDelay = 0;
     this.context.weather.resetWeather();
-    this.context.controls.resetInput();
+    this.context.controls.resetInput(!respawn && this.context.flow.playing);
     ui.mouse = null;
     hero.attackTime = -1;
     hero.ultimateLeft = 0;
@@ -263,7 +262,7 @@ export class WorldSystem {
     this.context.cameras.main.centerOn(at.x, at.y);
     this.context.flow.transitionTo('playing');
     this.context.audio.setRegion(index);
-    this.context.quests.makeQuestProps();
+    this.context.quests.announceRegion();
     this.context.actors.drawGates();
     this.context.actors.drawActors();
     this.context.hud.updateHUD();
@@ -357,6 +356,7 @@ export class WorldSystem {
   }
   startVillage(index: number, revive = false, announceRevival = true): void {
     const { hero, worldState, journey, visuals } = this.context;
+    this.context.quests.clearNotice();
     this.context.village.clearInterior();
     this.context.scenery.ensureVillageArt(index);
     if (index + 1 < REGIONS.length) this.context.scenery.ensureRegionArt(index + 1);
@@ -379,10 +379,9 @@ export class WorldSystem {
     hero.activeSkill = null;
     hero.shieldLeft = 0;
     this.context.weather.resetWeather();
-    this.context.controls.resetInput();
+    this.context.controls.resetInput(!revive && this.context.flow.playing);
     visuals.sword.setVisible(true);
     this.context.element('training-panel').hidden = true;
-    worldState.wisp?.setVisible(false);
     const center = villagePosition(index);
     journey.checkpoint = { x: center.x + 15, y: center.y + 95 };
     if (revive) {

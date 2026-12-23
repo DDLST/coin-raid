@@ -101,15 +101,7 @@ export class SaveSystem {
       lesson: journey.lessonIndex,
       lessonProgress: journey.lessonProgress,
       tutorialCompleted: journey.tutorialCompleted,
-      lines: journey.lines,
-      wisp: worldState.wisp
-        ? {
-            x: worldState.wisp.x,
-            y: worldState.wisp.y,
-          }
-        : null,
       villages: [...journey.campVisits],
-      deliveries: journey.deliveries,
       interiorRole: worldState.interiorRole,
       interiorReturn: worldState.interiorReturn,
       migrated: false,
@@ -224,8 +216,6 @@ export class SaveSystem {
     journey.lessonProgress = saved.lessonProgress;
     journey.tutorialCompleted = saved.tutorialCompleted;
     journey.tutorialFinished = journey.lessonIndex >= LESSONS.length;
-    journey.lines = saved.lines;
-    journey.deliveries = saved.deliveries;
     worldState.interiorReturn = saved.interiorReturn;
     journey.dirty = false;
     hero.hp = Math.max(1, Math.min(stats(journey.profile).maxHP, saved.hp));
@@ -311,9 +301,11 @@ export class SaveSystem {
     this.context.element('training-panel').hidden = !this.context.tutorial.trainingArea();
     if (this.context.tutorial.trainingArea()) {
       this.context.tutorial.ensureTrainingTarget();
+      this.context.tutorial.ensureTrainingChest();
       this.context.tutorial.renderLesson();
     }
-    this.context.quests.makeQuestProps(saved.wisp);
+    this.context.quests.clearNotice();
+    this.context.quests.restoreLegacyWeapons();
     this.context.menu.syncGuide();
     journey.dirty = false;
     this.context.actors.drawGates();

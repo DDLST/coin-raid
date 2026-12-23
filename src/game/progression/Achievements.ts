@@ -7,7 +7,7 @@ export type AchievementFacts = {
   bosses: boolean[];
   counters: number;
   skills: number;
-  deliveries: boolean;
+  challenges: boolean;
   promise: boolean;
   kills: number;
   returned: boolean;
@@ -22,7 +22,7 @@ export function earnedAchievements(f: AchievementFacts): AchievementId[] {
         : a.id === 'skill'
           ? f.skills > 0
           : a.id === 'delivery'
-            ? f.deliveries
+            ? f.challenges
             : a.id === 'promise'
               ? f.promise
               : a.id === 'kills'

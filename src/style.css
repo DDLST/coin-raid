@@ -698,37 +698,6 @@ button:disabled {
   color: #d8e7cd;
   font-size: 11px;
 }
-.map-modal {
-  width: min(1000px, 100%);
-}
-.map-modal canvas {
-  display: block;
-  width: 100%;
-  border-radius: 12px;
-  background: #102923;
-  margin: 18px 0 10px;
-}
-.map-legend {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-  justify-content: center;
-  font-size: 10px;
-  color: #b8d0bf;
-  margin: 14px 0;
-}
-.map-regions {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  text-align: left;
-  gap: 6px;
-  font-size: 9px;
-  color: #8fafa1;
-  margin: 12px 0;
-}
-.map-regions .current {
-  color: #cfe6cf;
-}
 .intro-overlay {
   position: fixed;
   inset: 0;
@@ -1014,14 +983,6 @@ button:disabled {
   .dialog-options button {
     font-size: 10px;
     padding: 9px 5px;
-  }
-  .map-legend {
-    font-size: 8px;
-    gap: 9px;
-  }
-  .map-regions {
-    grid-template-columns: 1fr 1fr;
-    font-size: 8px;
   }
   .intro-caption {
     left: 8%;
@@ -1321,14 +1282,6 @@ button:disabled {
     font-size: 9px;
     margin: 7px 0;
   }
-  .menu-content > #map-button {
-    position: absolute;
-    bottom: 0;
-    right: 0;
-    width: 48%;
-    margin: 0;
-    padding: 5px;
-  }
   .save-actions {
     margin-top: 8px;
   }
@@ -1474,20 +1427,6 @@ button:disabled {
   .dialog-options button {
     padding: 7px;
     font-size: 9px;
-  }
-  .map-modal canvas {
-    max-height: 110px;
-    margin: 9px 0;
-  }
-  .map-legend {
-    margin: 8px 0;
-    font-size: 8px;
-  }
-  .map-regions {
-    grid-template-columns: repeat(3, 1fr);
-    font-size: 8px;
-    margin: 7px 0;
-    gap: 4px;
   }
   .intro-caption {
     bottom: 14%;
@@ -1919,7 +1858,7 @@ button:disabled {
 .toast {
   bottom: 126px;
 }
-/* v7: readable desktop controls and room, skill and travel menus. */
+/* v7: readable desktop controls and room and skill menus. */
 .guide {
   left: 18px;
   right: auto;
@@ -1976,16 +1915,6 @@ button:disabled {
   bottom: 18px;
   width: min(410px, 38vw);
 }
-.route-actions {
-  display: flex;
-  gap: 9px;
-  margin-top: 8px;
-}
-.route-actions button {
-  flex: 1;
-  font-size: 12px;
-  padding: 9px;
-}
 .skill-items {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
@@ -2027,8 +1956,7 @@ button:disabled {
   color: #d3bc92;
   line-height: 1.5;
 }
-.skill-card button,
-.travel-card button {
+.skill-card button {
   padding: 9px;
   border-radius: 7px;
   font-size: 12px;
@@ -2037,8 +1965,7 @@ button:disabled {
   color: #153127;
   margin-top: auto;
 }
-.skill-card button:disabled,
-.travel-card button:disabled {
+.skill-card button:disabled {
   background: #92b09c1c;
   color: #b7cbb2;
 }
@@ -2047,44 +1974,6 @@ button:disabled {
 }
 .skill-card.complete b {
   color: #a8d8b9;
-}
-.travel-modal {
-  width: min(840px, 100%);
-}
-.travel-items {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 9px;
-  margin: 17px 0;
-}
-.travel-card {
-  padding: 13px;
-  border: 1px solid #a5c1ad3b;
-  border-radius: 10px;
-  background: #a1bfaf08;
-  display: grid;
-  grid-template-columns: 1fr auto;
-  text-align: left;
-  gap: 8px;
-}
-.travel-card strong {
-  font-size: 13px;
-  line-height: 1.4;
-}
-.travel-card small {
-  font-size: 11px;
-  color: #c4b994;
-  grid-column: 1;
-  grid-row: 2;
-}
-.travel-card button {
-  grid-row: 1/3;
-  grid-column: 2;
-  font-size: 11px;
-}
-.map-regions {
-  grid-template-columns: repeat(4, 1fr);
-  font-size: 11px;
 }
 .dialog-options {
   grid-template-columns: repeat(3, 1fr);
@@ -2140,19 +2029,6 @@ button:disabled {
   .menu-content {
     min-height: 290px;
   }
-  .travel-card {
-    padding: 10px;
-  }
-  .travel-items {
-    margin: 10px 0;
-    gap: 6px;
-  }
-  .travel-card strong {
-    font-size: 11px;
-  }
-  .travel-card button {
-    padding: 7px;
-  }
   .dialog-copy > p {
     font-size: 12px;
     min-height: 55px;
@@ -2205,44 +2081,8 @@ button:disabled {
   .skill-card strong {
     font-size: 11px;
   }
-  .route-actions {
-    position: absolute;
-    right: 0;
-    bottom: 0;
-    width: 48%;
-    margin: 0;
-  }
-  .route-actions button {
-    font-size: 9px;
-    padding: 6px;
-  }
-  .travel-modal {
-    padding: 10px 18px;
-  }
-  .travel-items {
-    gap: 5px;
-    margin: 6px 0;
-  }
-  .travel-card {
-    padding: 6px 9px;
-    gap: 4px;
-  }
-  .travel-card strong {
-    font-size: 10px;
-  }
-  .travel-card small {
-    font-size: 9px;
-  }
-  .travel-card button {
-    font-size: 9px;
-    padding: 6px;
-  }
   .dialog-options button {
     font-size: 10px;
-  }
-  .map-regions {
-    grid-template-columns: repeat(4, 1fr);
-    font-size: 9px;
   }
   .counter-ready {
     top: 68px;
@@ -2478,52 +2318,6 @@ button:disabled {
 .quest-items {
   display: block;
 }
-.journal-card {
-  padding: 16px;
-  text-align: left;
-}
-.journal-card > div {
-  font-size: 15px;
-}
-.journal-card p {
-  font-size: 13px;
-  line-height: 1.5;
-  margin: 10px 0;
-}
-.journal-next {
-  background: #b1d3ba12;
-  border-left: 3px solid #c8ae70;
-  padding: 8px 11px;
-  color: #ecdfb3 !important;
-}
-.journal-steps {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 6px 16px;
-  margin: 10px 0;
-  color: #a7cdb6;
-  font-size: 12px;
-}
-.journal-card footer {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 15px;
-}
-.journal-card footer small {
-  font-size: 11px;
-  color: #c7d2bd;
-  max-width: 65%;
-}
-.journal-card footer button {
-  flex-shrink: 0;
-  border: 1px solid #c5b57866;
-  background: #bda86619;
-  border-radius: 7px;
-  color: #e9ddb6;
-  font-size: 12px;
-  padding: 8px 12px;
-}
 .quest-pager {
   display: flex;
   justify-content: center;
@@ -2541,143 +2335,17 @@ button:disabled {
   border: 1px solid #97bbaa33;
   border-radius: 6px;
 }
-.map-modal {
-  width: min(1050px, 100%);
-  padding: 20px;
-}
-.map-modal h2 {
-  font-size: 25px;
-  margin: 8px 0 12px;
-}
-.map-tabs {
-  margin: 0;
-}
-.map-modal canvas {
-  margin: 10px 0;
-  max-height: none;
-  aspect-ratio: 2.5/1;
-  height: auto;
-}
-.map-regions {
-  grid-template-columns: repeat(4, 1fr);
-  margin: 5px 0;
-  gap: 5px;
-}
-.map-regions button {
-  padding: 6px 3px;
-  border: 1px solid #799f8838;
-  background: #91b6950d;
-  color: #b9cabb;
-  font-size: 10px;
-  border-radius: 5px;
-}
-.map-regions button.current {
-  color: #f3dfad;
-  border-color: #d7c48688;
-}
-.map-legend {
-  margin: 8px 0;
-  font-size: 11px;
-}
-.map-note {
-  font-size: 11px !important;
-  margin: 7px 0 !important;
-}
-.map-modal > .primary-button {
-  margin-top: 5px;
-}
 @media (max-height: 680px) {
-  .journal-card {
-    padding: 10px 12px;
-  }
-  .journal-card > div {
-    font-size: 13px;
-  }
-  .journal-card p {
-    font-size: 11px;
-    line-height: 1.4;
-    margin: 7px 0;
-  }
-  .journal-steps {
-    font-size: 10px;
-    margin: 7px 0;
-    gap: 4px 10px;
-  }
-  .journal-card footer small {
-    font-size: 10px;
-  }
-  .journal-card footer button {
-    font-size: 11px;
-    padding: 6px 8px;
-  }
   .quest-pager {
     margin-top: 6px;
   }
-  .map-modal {
-    padding: 13px 18px;
-  }
-  .map-modal h2 {
-    font-size: 20px;
-    margin: 4px 0 7px;
-  }
-  .map-modal .eyebrow {
-    font-size: 7px;
-  }
-  .map-modal canvas {
-    margin: 6px 0;
-    max-height: 31vh;
-    object-fit: contain;
-  }
-  .map-tabs button {
-    padding: 5px;
-    font-size: 11px;
-  }
-  .map-legend {
-    margin: 4px 0;
-    font-size: 9px;
-  }
-  .map-regions button {
-    padding: 3px;
-    font-size: 9px;
-  }
-  .map-note {
-    font-size: 9px !important;
-    margin: 5px 0 !important;
-  }
 }
 @media (max-height: 500px) {
-  .journal-card p {
-    font-size: 10px;
-    margin: 5px 0;
-  }
-  .journal-card > div {
-    flex-direction: row;
-    font-size: 12px;
-  }
-  .journal-next {
-    padding: 5px 8px;
-  }
-  .journal-card footer small {
-    font-size: 9px;
-  }
-  .journal-card footer button {
-    font-size: 10px;
-  }
-  .journal-steps {
-    margin: 5px 0;
-  }
   .quest-pager {
     margin-top: 4px;
   }
   .quest-pager button {
     height: 21px;
-  }
-  .map-modal canvas {
-    max-height: 32vh;
-  }
-  .map-modal > .primary-button {
-    padding: 7px 12px;
-    font-size: 11px;
   }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -2789,28 +2457,6 @@ button:disabled {
   padding: 3px 9px;
   font-size: 10px;
 }
-.route-marker {
-  position: fixed;
-  z-index: 15;
-  transform: translate(-50%, -50%);
-  background: #161c23dc;
-  border: 1px solid #d9bc76;
-  border-radius: 9px;
-  padding: 8px 12px;
-  pointer-events: none;
-  color: #ecd49b;
-  box-shadow: 0 5px 20px #0005;
-  animation: routePulse 1.8s ease-in-out infinite;
-}
-.route-marker b {
-  font-size: 13px;
-}
-.route-marker small {
-  display: block;
-  font-size: 10px;
-  margin-top: 4px;
-  color: #bbc9bc;
-}
 @keyframes routePulse {
   50% {
     border-color: #fff1b4;
@@ -2891,9 +2537,6 @@ button:disabled {
   .training-panel .lesson-keys kbd {
     font-size: 11px;
     padding: 5px 8px;
-  }
-  .route-marker b {
-    font-size: 11px;
   }
 }
 @media (max-height: 500px) {
@@ -2985,7 +2628,6 @@ body.at-title #achievement-banner,
 body.at-title #boss-countdown,
 body.at-title #checkpoint-banner,
 body.at-title #guide-dock,
-body.at-title #route-marker,
 body.at-title #interaction,
 body.at-title #training-panel,
 body.at-title #toast {
@@ -3236,5 +2878,514 @@ body.at-title #toast {
   .title-options label {
     margin: 8px 0;
     font-size: 14px;
+  }
+}
+
+/* 10.4 — challenges, mastery and touch controls. */
+.challenge-notice {
+  position: fixed;
+  z-index: 19;
+  top: max(92px, calc(env(safe-area-inset-top) + 76px));
+  right: max(15px, env(safe-area-inset-right));
+  width: min(310px, calc(100vw - 30px));
+  padding: 13px 16px;
+  border: 1px solid #a58054;
+  border-left: 4px solid #cdb078;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #243a30f5, #152823f5);
+  box-shadow: 0 6px 25px #06161166;
+  pointer-events: none;
+  animation: challenge-in 0.22s ease-out;
+}
+.challenge-notice.reward {
+  border-color: #8ccfb1;
+}
+.challenge-notice span {
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: #d7b97b;
+}
+.challenge-notice strong {
+  display: block;
+  color: #f2e0bd;
+  font-size: 17px;
+  margin: 4px 0;
+}
+.challenge-notice p {
+  font-size: 12px;
+  line-height: 1.35;
+  margin: 0;
+  color: #d4e1d6;
+}
+@keyframes challenge-in {
+  from {
+    opacity: 0;
+    transform: translateY(-8px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.challenge-grid,
+.mastery-grid {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 10px;
+}
+.mastery-grid {
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  margin: 6px 0 17px;
+}
+.challenge-card,
+.mastery-branch {
+  text-align: left;
+  padding: 14px;
+  border: 1px solid #738f774a;
+  border-radius: 13px;
+  background: linear-gradient(145deg, #263f35, #142c29);
+  color: #dce8d5;
+}
+.challenge-card.complete {
+  border-color: #a6cb9f;
+}
+.challenge-card header,
+.mastery-branch header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
+.challenge-card header b,
+.mastery-branch header span {
+  color: #e5c98c;
+  font-size: 24px;
+}
+.challenge-card header span,
+.challenge-card small,
+.mastery-branch small {
+  color: #a8c9be;
+  font-size: 11px;
+}
+.challenge-card h3,
+.mastery-branch h3 {
+  font-size: 15px;
+  margin: 6px 0;
+}
+.challenge-card p,
+.mastery-branch p {
+  font-size: 12px;
+  line-height: 1.35;
+  margin: 6px 0;
+}
+.challenge-card progress {
+  width: 100%;
+  height: 8px;
+  accent-color: #a8cb9c;
+}
+.challenge-card footer {
+  padding-top: 8px;
+  border-top: 1px solid #a2be9b30;
+  margin-top: 9px;
+}
+.challenge-card footer strong {
+  font-size: 11px;
+  color: #e5c98c;
+}
+.section-heading {
+  margin: 9px 0 4px;
+  text-align: left;
+  font-size: 15px;
+  color: #e4ca90;
+}
+.mastery-nodes {
+  display: flex;
+  flex-direction: column;
+  gap: 11px;
+  position: relative;
+  margin: 8px 0;
+}
+.mastery-nodes::before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 4px;
+  bottom: 4px;
+  width: 2px;
+  background: #bb9e6570;
+}
+.mastery-nodes button {
+  position: relative;
+  min-height: 35px;
+  border: 1px solid #a2bc9766;
+  border-radius: 8px;
+  background: #18322e;
+  color: #e5d0a0;
+  font-weight: 700;
+}
+.mastery-nodes button.learned {
+  opacity: 1;
+  background: #466d53;
+  border-color: #b1d49d;
+  color: white;
+}
+.mastery-branch header {
+  justify-content: flex-start;
+}
+.shop-modal {
+  background: linear-gradient(150deg, #2c4135, #152b28 48%, #102320);
+}
+#shop-wallet {
+  padding: 9px 14px;
+  background: #172a25;
+  border: 1px solid #b7985c7d;
+  border-radius: 10px;
+  color: #edd19a;
+  white-space: nowrap;
+}
+.shop-card.item-card {
+  height: auto;
+  border: 1px solid #a4bfa24a;
+  background: linear-gradient(165deg, #29463b, #152b28);
+  padding: 10px;
+  gap: 5px;
+}
+.shop-card.item-card.equipped {
+  border-color: #a7d29b;
+}
+.item-preview {
+  position: relative;
+  width: 100%;
+  min-height: 85px;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse, #b9ae6935, transparent 72%);
+}
+.item-preview img {
+  object-fit: contain;
+}
+.item-preview small {
+  position: absolute;
+  top: 0;
+  right: 0;
+  color: #e6d7aa;
+  background: #122e268f;
+  padding: 3px 6px;
+  border-radius: 5px;
+  font-size: 10px;
+}
+.item-stats {
+  display: flex;
+  gap: 4px;
+  width: 100%;
+  margin: 2px 0;
+}
+.item-stats span {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px 1px;
+  background: #122721;
+  border-radius: 6px;
+  color: #9fbdad;
+  font-size: 9px;
+}
+.item-stats b {
+  font-size: 15px;
+  color: #e6d6b1;
+}
+.checkpoint-banner {
+  top: max(65px, calc(env(safe-area-inset-top) + 56px));
+}
+#touch-controls {
+  display: none;
+}
+body.touch-mode #touch-controls {
+  position: fixed;
+  inset: 0;
+  z-index: 20;
+  display: block;
+  pointer-events: none;
+  user-select: none;
+  -webkit-user-select: none;
+}
+body.touch-mode #game canvas {
+  touch-action: none;
+  cursor: default;
+}
+body.touch-mode #guide-dock {
+  display: none !important;
+}
+body.touch-mode #touch-stick {
+  position: absolute;
+  left: max(12px, env(safe-area-inset-left));
+  bottom: max(20px, calc(env(safe-area-inset-bottom) + 12px));
+  width: clamp(108px, 22vw, 146px);
+  aspect-ratio: 1;
+  border: 2px solid #d1e1af7a;
+  border-radius: 50%;
+  background: #102e29a6;
+  box-shadow:
+    inset 0 0 18px #081c1d8c,
+    0 3px 8px #04181466;
+  display: grid;
+  place-items: center;
+  pointer-events: auto;
+  touch-action: none;
+}
+#touch-stick::before {
+  content: '';
+  position: absolute;
+  inset: 25%;
+  border: 1px dashed #c8d7aa77;
+  border-radius: 50%;
+}
+#touch-knob {
+  width: 42%;
+  aspect-ratio: 1;
+  border-radius: 50%;
+  background: radial-gradient(circle at 35% 28%, #b6d7ad, #527c69);
+  border: 2px solid #d5e4b8;
+  box-shadow: 0 3px 9px #0a1d1b77;
+  pointer-events: none;
+}
+.touch-actions {
+  position: absolute;
+  right: max(10px, env(safe-area-inset-right));
+  bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px));
+  width: clamp(175px, 45vw, 238px);
+  display: grid;
+  gap: 5px;
+  pointer-events: none;
+}
+.touch-skills,
+.touch-combat {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+}
+.touch-actions button {
+  pointer-events: auto;
+  touch-action: none;
+  min-height: 44px;
+  min-width: 44px;
+  padding: 3px 2px;
+  background: #173b32e8;
+  color: #e8e6cc;
+  border: 1px solid #b5c5a56e;
+  border-radius: 10px;
+  font-size: clamp(10px, 2.5vw, 12px);
+  font-weight: 700;
+  line-height: 1.05;
+  box-shadow: 0 2px 4px #08201aa0;
+}
+.touch-actions button:disabled {
+  opacity: 0.58;
+  pointer-events: none;
+}
+.touch-actions button:active,
+.touch-actions button.held {
+  background: #739b70;
+  color: #14281e;
+}
+#touch-attack {
+  background: linear-gradient(145deg, #a96143, #73382f);
+  border-color: #e3b58d;
+  font-size: 15px;
+  min-height: 50px;
+}
+.touch-dodge {
+  grid-column: 1/-1;
+}
+body.touch-mode .interaction {
+  z-index: 21;
+  bottom: max(214px, calc(env(safe-area-inset-bottom) + 205px));
+  max-width: 94vw;
+}
+body.touch-mode .interaction button {
+  min-height: 44px;
+  font-size: 13px;
+  white-space: normal;
+}
+body.touch-mode .menu-trigger {
+  min-width: 44px;
+  min-height: 44px;
+}
+body.touch-mode .training-panel:not(.training-in-menu) {
+  top: max(65px, calc(env(safe-area-inset-top) + 59px));
+  left: 8px;
+  right: 8px;
+  bottom: auto;
+  width: auto;
+  max-width: 420px;
+  margin: auto;
+  padding: 7px 10px;
+  text-align: left;
+}
+body.touch-mode .training-panel p {
+  font-size: 11px;
+  line-height: 1.3;
+  margin: 3px 0;
+}
+body.touch-mode .training-panel #lesson-target,
+body.touch-mode .training-panel .lesson-keys {
+  display: none;
+}
+body.touch-mode #training-skip {
+  min-height: 32px;
+  padding: 5px 10px;
+}
+body.touch-mode .training-panel.training-in-menu {
+  display: none;
+}
+body.touch-mode .challenge-notice {
+  top: max(61px, calc(env(safe-area-inset-top) + 52px));
+  width: min(250px, 65vw);
+  padding: 8px 10px;
+}
+body.touch-mode .challenge-notice strong {
+  font-size: 14px;
+}
+body.touch-mode .challenge-notice p {
+  font-size: 11px;
+}
+body.touch-mode #counter-ready {
+  top: auto;
+  bottom: 218px;
+  font-size: 12px;
+}
+body.touch-mode #achievement-banner {
+  top: auto;
+  bottom: 216px;
+  max-width: 90vw;
+}
+body.touch-mode .overlay,
+body.touch-mode .dialog-overlay {
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+body.touch-mode .modal,
+body.touch-mode .dialog-card {
+  max-height: calc(100dvh - 20px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+body.touch-mode .menu-tabs button,
+body.touch-mode .shop-tabs button,
+body.touch-mode .equipment-tabs button,
+body.touch-mode .dialog-options button,
+body.touch-mode .modal .primary-button,
+body.touch-mode .modal .secondary-button,
+body.touch-mode .shop-card button,
+body.touch-mode .skill-card button,
+body.touch-mode .mastery-nodes button {
+  min-height: 44px;
+}
+body.touch-mode .menu-content {
+  overflow: visible;
+  max-height: none;
+}
+body.touch-mode .shop-items {
+  overflow: visible;
+  max-height: none;
+}
+@media (max-width: 700px) {
+  .mastery-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .challenge-grid {
+    grid-template-columns: 1fr;
+  }
+  .challenge-card,
+  .mastery-branch {
+    padding: 10px;
+  }
+  body.touch-mode .hero-hud {
+    width: min(155px, 42vw);
+  }
+  body.touch-mode .game-hud {
+    left: 8px;
+    right: 8px;
+    gap: 5px;
+    top: max(5px, env(safe-area-inset-top));
+  }
+  body.touch-mode .tiny-status {
+    font-size: 10px;
+    max-width: 117px;
+  }
+  body.touch-mode .skill-items {
+    grid-template-columns: 1fr;
+  }
+  body.touch-mode .shop-items,
+  body.touch-mode .equipment-items {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 8px;
+  }
+  body.touch-mode .menu-modal,
+  body.touch-mode .shop-modal {
+    width: 100%;
+    padding: 12px;
+  }
+  body.touch-mode .menu-tabs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+  body.touch-mode .dialog-card {
+    max-width: 96vw;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  body.touch-mode #touch-stick {
+    width: 112px;
+  }
+  body.touch-mode .touch-actions {
+    width: 188px;
+    gap: 4px;
+  }
+  body.touch-mode .touch-actions button {
+    min-height: 44px;
+    font-size: 11px;
+  }
+  body.touch-mode .training-panel:not(.training-in-menu) {
+    max-width: 380px;
+    top: 47px;
+    left: 50%;
+    transform: translateX(-50%);
+    right: auto;
+    width: 46vw;
+  }
+  body.touch-mode .interaction {
+    bottom: 18px;
+    max-width: 40vw;
+  }
+  body.touch-mode #counter-ready,
+  body.touch-mode #achievement-banner {
+    bottom: 75px;
+    max-width: 40vw;
+  }
+  body.touch-mode .challenge-notice {
+    width: 230px;
+    top: 49px;
+  }
+  body.touch-mode .modal,
+  body.touch-mode .dialog-card {
+    max-height: calc(100dvh - 12px);
+  }
+}
+body.touch-mode #menu-close,
+body.touch-mode #shop-close {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  box-shadow: 0 -5px 14px #102724b0;
+}
+body.touch-mode .toast {
+  bottom: max(232px, calc(env(safe-area-inset-bottom) + 224px));
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  body.touch-mode .toast {
+    bottom: 69px;
+    max-width: 45vw;
   }
 }

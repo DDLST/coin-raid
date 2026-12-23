@@ -15,7 +15,7 @@ import { type GameState } from './core/GameStateSystem';
 import { type BossAttack } from './enemies/BossPatterns';
 import { type WeaponId } from './progression/PlayerProgression';
 import { type SkillId } from './progression/Skills';
-import { type DeliveryId, type LineId, type Role } from './story/StoryProgress';
+import { type Role } from './story/StoryProgress';
 import { type Terrain } from './world/Navigation';
 import { type WeatherKind } from './world/WeatherSystem';
 import { type EnemyAttack, type EnemyKind, type Region } from './world/WorldLayout';
@@ -32,24 +32,21 @@ export const GAME_TRANSITIONS: Record<GameState, readonly GameState[]> = {
     'story',
     'dialog',
     'menu',
-    'map',
     'loot',
     'dying',
     'won',
     'confirm',
   ],
-  paused: ['playing', 'menu', 'map', 'confirm', 'ready'],
+  paused: ['playing', 'menu', 'confirm', 'ready'],
   intro: ['playing', 'ready'],
   story: ['playing', 'won', 'ready'],
   dialog: ['playing', 'shop', 'ready'],
   shop: ['dialog', 'ready'],
-  menu: ['playing', 'paused', 'map', 'travel', 'confirm', 'ready'],
-  map: ['playing', 'paused', 'menu', 'ready'],
+  menu: ['playing', 'paused', 'confirm', 'ready'],
   loot: ['playing', 'ready'],
   dying: ['playing', 'ready'],
   won: ['playing', 'confirm', 'ready'],
   confirm: ['playing', 'paused', 'menu', 'won', 'ready'],
-  travel: ['menu', 'playing', 'ready'],
 };
 
 // Время задаётся в секундах; значения с суффиксом Ms — в миллисекундах.
@@ -110,7 +107,6 @@ export const PLAYER_CONFIG = {
   counterMinionStun: 1.15,
   parryUltimateGain: 18,
   damageKnockback: 25,
-  wispFearDuration: 1.4,
   magnetUpgradeRadius: 20,
 } as const;
 
@@ -125,6 +121,8 @@ export const TUTORIAL_CONFIG = {
   restoredEnemyClock: 0.8,
   finalLesson: 10,
   parryLesson: 3,
+  trainingParryWindow: 0.55,
+  trainingCounterWindow: 2.4,
   coinLesson: 1,
   attackLesson: 2,
   dodgeLesson: 4,
@@ -229,7 +227,7 @@ export const GAME_CONFIG = {
   initialFlasks: 2,
   firstWeatherDelay: 13,
   firstStrikeDelay: 2,
-  keys: 'W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,SHIFT,J,Q,V,E,P,ESC,ENTER,M,F,R,TAB,C,ONE,TWO,THREE',
+  keys: 'W,A,S,D,UP,DOWN,LEFT,RIGHT,SPACE,SHIFT,J,Q,V,E,P,ESC,ENTER,F,R,TAB,C,ONE,TWO,THREE',
 } as const;
 
 export const SKILL_KEYS = ['ONE', 'TWO', 'THREE'] as const;
@@ -237,14 +235,12 @@ export const SESSION_OVERLAYS = [
   'briefing-overlay',
   'dialog-overlay',
   'shop-overlay',
-  'map-overlay',
   'menu-overlay',
   'loot-overlay',
   'intro-overlay',
   'story-overlay',
   'training-overlay',
   'confirm-overlay',
-  'travel-overlay',
   'training-panel',
   'achievement-banner',
   'checkpoint-banner',
@@ -748,7 +744,7 @@ export const WEAPONS = [
     activeEnd: 0.24,
     duration: 0.46,
     color: 0xffe3a1,
-    description: 'Награда «Голос забытых». Попадания возвращают 2 HP.',
+    description: 'Награда за чистую серию в первом биоме. Попадания возвращают 2 HP.',
     ultimate: 'Рассвет',
     ultimateHint: `${ULTIMATE_CONFIG.swordPulses} волны и исцеление на ${ULTIMATE_CONFIG.dawnbladeHeal} HP`,
   },
@@ -768,7 +764,8 @@ export const WEAPONS = [
     activeEnd: 0.35,
     duration: 0.73,
     color: 0x95f1cc,
-    description: 'Награда «Письма хранителя». Тройной магический веер.',
+    description:
+      'Награда за быструю победу над тремя врагами в третьем биоме. Тройной магический веер.',
     ultimate: 'Три печати',
     ultimateHint: `${ULTIMATE_CONFIG.runicStaffShots} магических лучей`,
   },
@@ -1147,15 +1144,15 @@ export const ACHIEVEMENTS = [
   {
     id: 'delivery',
     name: 'Вестник надежды',
-    icon: '✉',
-    description: 'Доставь посылку и вернись за наградой. Твоя помощь изменила жизнь деревни.',
+    icon: '◆',
+    description: 'Выполни три испытания.',
     boss: -1,
   },
   {
     id: 'promise',
-    name: 'Сдержанное обещание',
+    name: 'Уникальная находка',
     icon: '♧',
-    description: 'Заверши сюжетное поручение. Уникальная награда заслужена твоими действиями.',
+    description: 'Получи уникальное оружие за испытание.',
     boss: -1,
   },
   {
@@ -1272,7 +1269,7 @@ export const OPENING = [
   },
   {
     title: 'Ты идёшь за ними.',
-    text: 'Кузнец приготовит оружие, бронница укрепит плащ, лекарь пополнит флягу. Помогай людям: их истории и поручения открывают особые награды. Костры вернут тебя после поражения. Пройди восемь земель, сразись с драконом и верни семью домой. Клятва начинается с первого шага.',
+    text: 'Кузнец приготовит оружие, бронница укрепит плащ, лекарь пополнит флягу. Испытания открывают особые награды. Костры вернут тебя после поражения. Пройди восемь земель, сразись с драконом и верни семью домой. Клятва начинается с первого шага.',
     scene: 'road',
   },
 ] as const;
@@ -1312,7 +1309,7 @@ export const LESSONS = [
   {
     event: 'counter',
     title: 'Парирование и контрудар',
-    hint: 'Наведи мышь на стража. Отбей его замах на ПКМ / C, затем нажми ЛКМ в золотом окне для контрудара.',
+    hint: 'Наведи мышь на стража. Отбей его замах на ПКМ / C, затем нажми ЛКМ по золотой метке. Учебное окно шире боевого.',
     target: 1,
   },
   {
@@ -1340,9 +1337,9 @@ export const LESSONS = [
     target: 1,
   },
   {
-    event: 'map',
-    title: 'Карта и задания',
-    hint: 'M открывает карту. В меню есть испытания, сундуки и сюжетные поручения.',
+    event: 'chest',
+    title: 'Сундуки и добыча',
+    hint: 'Подойди к учебному сундуку и нажми E. Открой его: случайная награда — осколки, лечение, предмет или пустой сундук.',
     target: 1,
   },
   {
@@ -1356,73 +1353,6 @@ export const LESSONS = [
     title: 'Проверка на нежити',
     hint: 'Победи 2 учебных скелетов. Красная метка - предупреждение. После атаки у врага есть окно для твоего удара.',
     target: 2,
-  },
-] as const;
-
-export const LINES = [
-  {
-    id: 'bell' as LineId,
-    name: 'Голос забытых',
-    giver: 'smith' as Role,
-    offered: 0,
-    region: 2,
-    reward: 'dawnblade',
-    rewardName: 'Клинок Рассвета',
-    description:
-      'Победи 2 некромантов после принятия поручения, забери язык колокола у лунного алтаря в третьем биоме и победи Госпожу тумана.',
-  },
-  {
-    id: 'runes' as LineId,
-    name: 'Письма хранителя',
-    giver: 'trader' as Role,
-    offered: 1,
-    region: 3,
-    reward: 'runicstaff',
-    rewardName: 'Посох трёх печатей',
-    description:
-      'В четвёртом биоме прочти и активируй печати в порядке Луна → Искра → Корень. Неверная печать сбрасывает последовательность. Победи Архонта.',
-  },
-  {
-    id: 'wisp' as LineId,
-    name: 'Последний огонёк',
-    giver: 'healer' as Role,
-    offered: 2,
-    region: 3,
-    reward: 'emberseal',
-    rewardName: 'Пепельная печать: -18% магического урона',
-    description:
-      'Найди заблудившийся огонёк в четвёртом биоме и проведи к восточному костру. Он движется, пока ты рядом, и замирает, когда ты получаешь урон. Победи Архонта.',
-  },
-] as const;
-
-export const DELIVERIES = [
-  {
-    id: 'medicine' as DeliveryId,
-    name: 'Свет для больных',
-    giver: 'healer' as Role,
-    from: 1,
-    to: 0,
-    receiver: 'armorer' as Role,
-    seals: 2,
-    parcel: 'Сумка лечебных настоек',
-    reward: 35,
-    description:
-      'Ива приготовила настойки для раненых Серебряного дыма. Доставь сумку Маре в деревню после первого биома; вернись к Иве за наградой.',
-    response: 'Спасибо. Эти настойки помогут моим людям пережить ночь.',
-  },
-  {
-    id: 'blueprint' as DeliveryId,
-    name: 'Мост над тишиной',
-    giver: 'smith' as Role,
-    from: 4,
-    to: 2,
-    receiver: 'trader' as Role,
-    seals: 5,
-    parcel: 'Чертёж мостовых скоб',
-    reward: 65,
-    description:
-      'Брун нашёл способ восстановить старый мост. Передай чертёж Лисандру на Лунной переправе, затем вернись к Бруну в Посёлок забытых имён.',
-    response: 'Теперь караван сможет пройти. Верну мастеру его искру надежды.',
   },
 ] as const;
 
@@ -1457,7 +1387,7 @@ export const BRIEFING_CARDS = [
   {
     icon: '▣',
     title: 'Испытания и награды',
-    text: 'Выполняй задания, чтобы появился сундук. M покажет его место, E откроет. После смерти испытания непройденного биома начинаются снова, с новыми сундуками.',
+    text: 'Выполни испытание, чтобы получить бонус и сундук. Красный пунктир покажет направление, E откроет сундук. Награды каждого испытания выдаются один раз за путешествие.',
   },
   {
     icon: '♜',
@@ -1508,9 +1438,9 @@ export const LESSON_CUES = [
     label: 'Открой меню, затем подсвеченную вкладку «Вещи»',
   },
   {
-    keys: ['M'],
-    selector: '#map-button,#map-close',
-    label: 'Открой карту, найди себя и закрой карту',
+    keys: ['E'],
+    selector: '#interact-button,#loot-close',
+    label: 'Открой сундук и забери результат',
   },
   {
     keys: ['E'],
@@ -1556,29 +1486,6 @@ export const TRIAL_CONFIG = {
 } as const;
 
 // Тексты дневника
-export const QUEST_NOTES: Record<LineId, { why: string; offer: string; thanks: string }> = {
-  bell: {
-    why: 'Колокол возвращал людям имена. Некроманты заглушили его, и Брун хочет вернуть память погибших стражей.',
-    offer:
-      'Я помню имена тех, кто охранял эту дорогу. Некроманты украли голос нашего колокола. Разбей двух заклинателей и забери его язык у лунного алтаря. Когда падёт Госпожа тумана, колокол снова зазвучит. Я выкую тебе клинок, который лечит раны светом памяти.',
-    thanks:
-      'Слышишь? Колокол снова зовёт стражей по именам. Теперь их память защищает тебя. Клинок Рассвета возвращает 2 HP при попадании. Спасибо, что не прошёл мимо нашей беды.',
-  },
-  runes: {
-    why: 'Хранитель оставил письма дочери в трёх печатях. Лисандр ищет их, чтобы история семьи не исчезла в огне.',
-    offer:
-      'Караванщик спрятал письма своей дочери в трёх печатях Пепельного святилища. Читай их в порядке Луна, Искра, Корень: память, надежда, дом. Архонт не даст вынести письмо, пока жив. Верни его после победы - и я отдам посох хранителя, а не продам последнюю память о нём.',
-    thanks:
-      'В письме всего три слова: «Я вернусь домой». Для тебя они тоже важны. Посох трёх печатей выпускает три сгустка за один удар. Пусть эта чужая надежда поможет вернуть твою семью.',
-  },
-  wisp: {
-    why: 'Огонёк хранит голос пропавшего ученика Ивы. Его нужно вывести из пепла к восточному огню.',
-    offer:
-      'Мой ученик ушёл искать пленников и не вернулся. В святилище остался его огонёк. Найди его на западной тропе и держись рядом до восточного костра. Он пугается боли и замирает, если тебя ранят. Победи Архонта, чтобы огонь не погас. Я сохраню его голос в защитной печати для тебя.',
-    thanks:
-      'Он добрался до огня. Теперь я знаю, что его память не досталась дракону. Пепельная печать ослабляет магию на 18% и действует сразу. Ты вернул мне надежду - пусть она бережёт тебя.',
-  },
-};
 
 // Жители и ассортимент деревень
 export const SPECIES = [

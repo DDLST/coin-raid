@@ -11,7 +11,7 @@ import {
 } from '../Constants';
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
-import { armorFor, weaponFor } from '../progression/PlayerProgression';
+import { armorFor, MASTERY_BRANCHES, weaponFor } from '../progression/PlayerProgression';
 import { pageCount } from './Pagination';
 
 /** Меню, пауза, справка, начальный экран и подтверждение выхода. */
@@ -56,12 +56,9 @@ export class MenuController {
   }
 
   renderMenu(): void {
-    const { worldState, journey, ui } = this.context;
+    const { journey, ui } = this.context;
     this.context.hud.updateHUD();
-    this.context.map.drawMaps();
     this.context.saves.refreshSaveUI();
-    this.context.element<HTMLButtonElement>('travel-open').disabled =
-      worldState.area !== 'village' && worldState.area !== 'interior';
     this.context.element('menu-wallet').textContent = `◈ ${journey.profile.coins}`;
     for (const tab of [
       'overview',
@@ -114,17 +111,21 @@ export class MenuController {
     );
     this.context.element('skill-weapon').textContent =
       `Ветка: ${weaponFor(journey.profile).name}. Верни искры, чтобы сменить сборку; другая ветка выбирается во «Вещах».`;
+    this.context.element('mastery-items').innerHTML = MASTERY_BRANCHES.map((branch) => {
+      const rank = journey.profile.mastery[branch.id];
+      return `<article class="mastery-branch"><header><span>${branch.icon}</span><h3>${branch.title}</h3></header><p>${branch.description}</p><div class="mastery-nodes">${[1, 2, 3].map((level) => `<button data-mastery="${branch.id}" ${level !== rank + 1 || journey.profile.skillPoints < level ? 'disabled' : ''} class="${level <= rank ? 'learned' : ''}" aria-label="${branch.title}, уровень ${level}, ${level} искр">${level <= rank ? '✓' : level + ' ✦'}</button>`).join('')}</div><small>Уровень ${rank}/3</small></article>`;
+    }).join('');
     this.context.element('skill-items').innerHTML = SKILL_TREE.filter((s) => s.style === style)
       .map((s) => {
         const known = journey.profile.skills.includes(s.id);
         const purchased = journey.profile.unlockedSkills.includes(s.id);
         const disabled = journey.profile.disabledSkills.includes(s.id);
-        const price = purchased ? 0 : s.price;
+        const price = 0;
         const previous = SKILL_TREE.find((p) => p.style === style && p.tier === s.tier - 1);
         const locked =
           seals < s.seals || (!!previous && !journey.profile.skills.includes(previous.id));
         const afford = journey.profile.coins >= price && journey.profile.skillPoints >= s.points;
-        return `<article class="skill-card ${known ? 'complete' : ''}"><div><b>${s.key}</b><strong>${s.name}</strong></div><p>${s.description}</p><small>${known ? `${s.points} искр вложено · ${disabled ? 'снят с панели' : 'клавиша ' + s.key}` : `${s.seals} печатей · ${s.points} искр · ${price} ◈`}</small><button ${known ? 'data-skill-toggle' : 'data-skill'}="${s.id}" ${!known && (locked || !afford) ? 'disabled' : ''}>${known ? (disabled ? 'Вставить в панель' : 'Убрать из панели') : locked ? 'Ветка пока закрыта' : purchased ? 'Вложить искры' : 'Изучить'}</button></article>`;
+        return `<article class="skill-card ${known ? 'complete' : ''}"><div><b>${s.key}</b><strong>${s.name}</strong></div><p>${s.description}</p><small>${known ? `${s.points} искр вложено · ${disabled ? 'снят с панели' : 'клавиша ' + s.key}` : `${s.seals} печатей · ${s.points} искр`}</small><button ${known ? 'data-skill-toggle' : 'data-skill'}="${s.id}" ${!known && (locked || !afford) ? 'disabled' : ''}>${known ? (disabled ? 'Вставить в панель' : 'Убрать из панели') : locked ? 'Ветка пока закрыта' : purchased ? 'Вложить искры' : 'Изучить'}</button></article>`;
       })
       .join('');
   }
@@ -171,7 +172,8 @@ export class MenuController {
     const dock = this.context.element('guide-dock');
     const guide = this.context.element('guide');
     const toggle = this.context.element('guide-toggle');
-    const expanded = flow.playing && ui.guideWanted;
+    this.context.touch.sync();
+    const expanded = flow.playing && ui.guideWanted && !this.context.touch.enabled;
     if (dock.hidden === flow.playing) {
       dock.hidden = !flow.playing;
     }
@@ -211,7 +213,7 @@ export class MenuController {
     this.showModal(
       'ПАУЗА',
       'Мир ждёт тебя.',
-      'Время остановлено. Tab открывает вещи, задания и карту. Для следующего запуска сохрани прогресс вручную.',
+      'Время остановлено. Tab открывает вещи, навыки и испытания. Для следующего запуска сохрани прогресс вручную.',
       'Снять паузу ↗',
       false,
     );

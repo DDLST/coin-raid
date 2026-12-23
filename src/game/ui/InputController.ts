@@ -2,7 +2,7 @@ import Phaser from 'phaser';
 import { BRIEFING_CARDS, GAME_CONFIG, PROFILE_KEY, REGIONS, SKILL_KEYS } from '../Constants';
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
-import { weaponFor } from '../progression/PlayerProgression';
+import { MASTERY_BRANCHES, weaponFor } from '../progression/PlayerProgression';
 import { learnSkill, refundBranch, toggleSkill } from '../progression/Skills';
 import { resident } from '../village/Residents';
 import { type MenuTab } from './InterfaceState';
@@ -16,6 +16,7 @@ export class InputController {
     const { hero, worldState, journey, ui } = this.context;
     ui.listeners = new AbortController();
     const signal = ui.listeners.signal;
+    this.context.touch.bind(signal);
     const click = (id: string, fn: () => void) =>
       this.context.element(id).addEventListener('click', fn, { signal });
     click('primary-button', () => this.context.menu.primaryAction());
@@ -36,8 +37,6 @@ export class InputController {
       this.context.menu.toggleGuide(true);
     });
     click('guide-toggle', () => this.context.menu.toggleGuide());
-    click('map-button', () => this.context.map.toggleMap());
-    click('map-close', () => this.context.map.toggleMap());
     click('fullscreen-button', () => this.fullscreen());
     const fullscreen = () => this.fullscreen();
     ui.keys.F.on('down', fullscreen);
@@ -143,69 +142,6 @@ export class InputController {
       },
       { signal },
     );
-    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-quest-view]')) {
-      b.addEventListener(
-        'click',
-        () => {
-          ui.questView = b.dataset.questView as typeof ui.questView;
-          ui.questPage = 0;
-          this.context.quests.renderQuests();
-        },
-        { signal },
-      );
-    }
-    click('quest-prev', () => {
-      ui.questPage = Math.max(0, ui.questPage - 1);
-      this.context.quests.renderQuests();
-    });
-    click('quest-next', () => {
-      ui.questPage++;
-      this.context.quests.renderQuests();
-    });
-    this.context.element('quest-items').addEventListener(
-      'click',
-      (e) => {
-        const b =
-          e.target instanceof Element
-            ? e.target.closest<HTMLButtonElement>('[data-track-quest]')
-            : null;
-        if (b?.dataset.trackQuest) {
-          this.context.quests.trackQuest(b.dataset.trackQuest);
-        }
-      },
-      { signal },
-    );
-    for (const b of document.querySelectorAll<HTMLButtonElement>('[data-map-mode]')) {
-      b.addEventListener(
-        'click',
-        () => {
-          ui.mapMode = b.dataset.mapMode as typeof ui.mapMode;
-          if (ui.mapMode === 'local') {
-            ui.mapFocusRegion = null;
-            ui.mapFocusVillage = null;
-          }
-          this.context.map.drawMaps();
-        },
-        { signal },
-      );
-    }
-    this.context.element('map-regions').addEventListener(
-      'click',
-      (e) => {
-        const b =
-          e.target instanceof Element
-            ? e.target.closest<HTMLButtonElement>('[data-map-region]')
-            : null;
-        if (!b || b.disabled) {
-          return;
-        }
-        ui.mapFocusRegion = Number(b.dataset.mapRegion);
-        ui.mapFocusVillage = null;
-        ui.mapMode = 'local';
-        this.context.map.drawMaps();
-      },
-      { signal },
-    );
     click('quest-retry', () => {
       const q = journey.quests[worldState.regionIndex].find((q) => q.id === 'sprint');
       if (q && !q.complete) {
@@ -246,6 +182,7 @@ export class InputController {
       }
       this.context.element('loot-overlay').hidden = true;
       this.context.flow.transitionTo('playing');
+      this.context.tutorial.lessonEvent('chest');
       this.resetInput();
     });
     this.bindPointer('pointermove', (p: Phaser.Input.Pointer) => {
@@ -312,17 +249,29 @@ export class InputController {
         `Впереди ${REGIONS[Math.min(REGIONS.length - 1, worldState.villageIndex + 1)].bossName}. Красная метка предупреждает об атаке. C парирует, а точное парирование открывает ЛКМ-контрудар. Меч также парирует на ПКМ; копьё делает тяжёлый выпад; секира бьёт вокруг; посох оставляет печать. Смерть вернёт тебя в последнюю посещённую деревню.`,
       ),
     );
-    click('dialog-delivery', () => this.context.village.talkDelivery());
-    click('travel-open', () => this.context.village.openTravel());
-    click('travel-close', () => this.context.village.closeTravel());
-    this.context.element('travel-items').addEventListener(
+    this.context.element('mastery-items').addEventListener(
       'click',
-      (e) => {
-        const b =
-          e.target instanceof Element ? e.target.closest<HTMLButtonElement>('[data-travel]') : null;
-        if (b && !b.disabled) {
-          this.context.village.travelTo(Number(b.dataset.travel));
-        }
+      (event) => {
+        const button =
+          event.target instanceof Element
+            ? event.target.closest<HTMLButtonElement>('[data-mastery]')
+            : null;
+        const branch = MASTERY_BRANCHES.find((b) => b.id === button?.dataset.mastery);
+        if (!branch || button?.disabled) return;
+        const profile = journey.profile;
+        const rank = profile.mastery[branch.id];
+        if (rank >= 3 || profile.skillPoints < rank + 1) return;
+        const before = stats(profile);
+        profile.skillPoints -= rank + 1;
+        profile.mastery[branch.id]++;
+        this.context.economy.applyEquipment(before);
+        this.context.telemetry.record('upgrade_selected', {
+          item_id: 'mastery_' + branch.id,
+          source: 'skill_tree',
+        });
+        journey.dirty = true;
+        this.context.menu.renderSkills();
+        this.context.hud.updateHUD();
       },
       { signal },
     );
@@ -369,7 +318,7 @@ export class InputController {
       hero.activeSkill = null;
       hero.attackTime = -1;
       this.context.element('skill-message').textContent =
-        `Возвращено ${points} искр. Купленные приёмы сохранены; повторная оплата не нужна.`;
+        `Возвращено ${points} искр. Изученные приёмы сохранены.`;
       journey.dirty = true;
       this.context.menu.renderSkills();
       this.context.hud.updateHUD();
@@ -386,7 +335,6 @@ export class InputController {
       ui.dialogTime = ui.dialogTarget.length / GAME_CONFIG.dialogCharactersPerSecond + 1;
       this.context.element('dialog-text').textContent = ui.dialogTarget;
     });
-    click('dialog-quest', () => this.context.quests.talkQuest());
     click('dialog-leave', () => this.context.village.leaveDialog());
     click('shop-close', () => {
       this.context.element('shop-overlay').hidden = true;
@@ -474,37 +422,30 @@ export class InputController {
       ),
     );
   }
-  resetInput(): void {
+  resetInput(preserveMovement = false): void {
     const { hero, ui } = this.context;
     hero.velocity = { x: 0, y: 0 };
     ui.mouseHeld = false;
-    this.context.input.keyboard?.resetKeys();
+    this.context.touch.reset(preserveMovement);
+    if (!preserveMovement) this.context.input.keyboard?.resetKeys();
+    else {
+      for (const [name, key] of Object.entries(ui.keys ?? {})) {
+        if (!['W', 'A', 'S', 'D', 'UP', 'DOWN', 'LEFT', 'RIGHT'].includes(name)) key.reset();
+      }
+    }
   }
 
   updateGlobal(): boolean {
     const { flow, ui } = this.context;
     const pressed = (name: string) => Phaser.Input.Keyboard.JustDown(ui.keys[name]);
-    if (pressed('M')) {
-      this.context.map.toggleMap();
-    }
     if (pressed('TAB')) {
       this.context.menu.toggleMenu();
       return true;
     }
     switch (flow.state) {
-      case 'travel':
-        if (pressed('ESC')) {
-          this.context.village.closeTravel();
-        }
-        return false;
       case 'menu':
         if (pressed('ESC')) {
           this.context.menu.toggleMenu();
-        }
-        return false;
-      case 'map':
-        if (pressed('ESC')) {
-          this.context.map.toggleMap();
         }
         return false;
       case 'dialog':
@@ -540,7 +481,7 @@ export class InputController {
   updatePlaying(): void {
     const { ui } = this.context;
     const pressed = (name: string) => Phaser.Input.Keyboard.JustDown(ui.keys[name]);
-    if (ui.keys.J.isDown || ui.mouseHeld) {
+    if (ui.keys.J.isDown || ui.mouseHeld || this.context.touch.attacking) {
       this.context.combat.attack();
     }
     if (pressed('SPACE') || pressed('SHIFT')) {

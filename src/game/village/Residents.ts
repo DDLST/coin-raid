@@ -2,8 +2,9 @@ import { PEOPLE, RESIDENT_NAMES, SPECIES, VILLAGE_STOCK, VILLAGE_TRADITIONS } fr
 import { type WeaponId } from '../progression/PlayerProgression';
 import { type Role } from '../story/StoryProgress';
 
-export const villageStock = (village: number): WeaponId[] =>
-  VILLAGE_STOCK[Math.max(0, Math.min(7, village + 1))];
+export const villageStock = (village: number): WeaponId[] => [
+  ...new Set(VILLAGE_STOCK.slice(0, Math.max(1, Math.min(8, village + 2))).flat()),
+];
 export function resident(village: number, role: Role) {
   const row = Math.max(0, Math.min(7, village + 1));
   const index = PEOPLE.findIndex((p) => p.role === role);

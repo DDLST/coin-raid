@@ -20,19 +20,14 @@ export function learnSkill(p: Profile, id: string, seals: number): string {
     return `Нужно разорвать ${skill.seals} печатей.`;
   }
   if (p.skillPoints < skill.points) {
-    return 'Не хватает искр мастерства. Их дают боссы и поручения.';
-  }
-  const price = p.unlockedSkills.includes(skill.id) ? 0 : skill.price;
-  if (p.coins < price) {
-    return 'Не хватает осколков души.';
+    return 'Не хватает искр мастерства. Их дают боссы и испытания.';
   }
   p.skillPoints -= skill.points;
-  p.coins -= price;
   p.skills.push(skill.id);
   if (!p.unlockedSkills.includes(skill.id)) {
     p.unlockedSkills.push(skill.id);
   }
-  return `Готово: ${skill.name}. Клавиша ${skill.key}. Купленный приём останется доступен после возврата искр.`;
+  return `Готово: ${skill.name}. Клавиша ${skill.key}. Изученный приём останется доступен после возврата искр.`;
 }
 export function refundBranch(p: Profile, style: WeaponStyle): number {
   const branch = SKILL_TREE.filter((s) => s.style === style && p.skills.includes(s.id));

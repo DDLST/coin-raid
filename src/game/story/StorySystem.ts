@@ -23,6 +23,7 @@ export class StorySystem {
     const { journey } = this.context;
     this.context.audio.unlock();
     this.resetJourney();
+    this.context.quests.restoreLegacyWeapons();
     journey.wantsTraining = training;
     journey.dirty = true;
     this.context.world.startVillage(-1, true, false);

@@ -14,12 +14,6 @@ export class EnemyDefeatSystem {
     }
     enemy.dead = true;
     journey.kills++;
-    if (!enemy.training && enemy.kind === 'necromancer') {
-      const q = journey.lines.find((q) => q.id === 'bell')!;
-      if (q.accepted && !q.claimed) {
-        q.kills = Math.min(2, q.kills + 1);
-      }
-    }
     journey.score += enemy.reward * COMBAT_CONFIG.killScoreMultiplier;
     let paid = 0;
     if (!enemy.training) {

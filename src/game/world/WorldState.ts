@@ -5,7 +5,7 @@ import { type Projectile } from '../combat/ProjectileSystem';
 import { type Enemy } from '../enemies/EnemyTypes';
 import { type SavedChest } from '../persistence/SaveSchema';
 import { type BiomeMood } from '../rendering/Atmosphere';
-import { type Area, type LineId, type Role } from '../story/StoryProgress';
+import { type Area, type Role } from '../story/StoryProgress';
 import { type House } from '../village/VillageLayout';
 import { type NavGrid, type Point, type Terrain } from './Navigation';
 import { type Strike, type WeatherKind } from './WeatherSystem';
@@ -50,16 +50,6 @@ export class WorldState {
   interiorLayer: Phaser.GameObjects.Container | null = null;
   interiorShade: Phaser.GameObjects.Rectangle | null = null;
   outdoorArt: (Phaser.GameObjects.GameObject & Phaser.GameObjects.Components.Visible)[] = [];
-  questProps: {
-    id: LineId;
-    order: number;
-    point: Point;
-    sprite: Phaser.GameObjects.Image;
-  }[] = [];
-  wisp: Phaser.GameObjects.Image | null = null;
-  wispFear = 0;
-  wispPath: Point[] = [];
-  wispPathLeft = 0;
   weather: WeatherKind = 'clear';
   weatherLeft = 0;
   weatherNext: number = GAME_CONFIG.firstWeatherDelay;
@@ -83,9 +73,6 @@ export class WorldState {
     this.villageIndex = -1;
     this.lastVillage = -1;
     this.area = 'village';
-    this.wispFear = 0;
-    this.wispPath = [];
-    this.wispPathLeft = 0;
     for (const villager of this.villagers) {
       villager.near = false;
       villager.greetUntil = 0;

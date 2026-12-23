@@ -1,18 +1,10 @@
-import {
-  DELIVERIES,
-  GAME_CONFIG,
-  INTERACT_DISTANCE,
-  VILLAGE_NAMES,
-  WORLD_HEIGHT,
-  WORLD_WIDTH,
-} from '../Constants';
+import { GAME_CONFIG, INTERACT_DISTANCE, WORLD_HEIGHT, WORLD_WIDTH } from '../Constants';
 import { type GameScene } from '../GameScene';
-import { deliveryJournal } from '../quests/Journal';
 import { INTERIOR_ATLAS_KEY, loadInteriorArtwork } from '../rendering/ArtworkAssets';
 import { houseName, resident } from './Residents';
 import { type House, housePoint, interiorArt } from './VillageLayout';
 
-/** Дома, собеседники, взаимодействия, доставки и быстрое путешествие. */
+/** Дома, собеседники и взаимодействия. */
 export class VillageSystem {
   private interiorPrefetchStarted = false;
   private pendingEntrance: { house: House; revision: number } | null = null;
@@ -22,7 +14,6 @@ export class VillageSystem {
     const { worldState, ui, visuals } = this.context;
     ui.nearestNPC = -1;
     ui.nearestChest = -1;
-    ui.nearestProp = -1;
     ui.nearestHouse = -1;
     let nearest = INTERACT_DISTANCE;
     if (worldState.area === 'interior') {
@@ -50,24 +41,17 @@ export class VillageSystem {
       });
     }
     worldState.chests.forEach((c, i) => {
-      if (c.opened || c.region !== worldState.regionIndex || worldState.area !== 'biome') {
+      if (
+        c.opened ||
+        c.region !== worldState.regionIndex ||
+        (c.quest === 'training' ? worldState.area !== 'tutorial' : worldState.area !== 'biome')
+      ) {
         return;
       }
       const d = Math.hypot(c.x - visuals.player.x, c.y - visuals.player.y);
       if (d < nearest) {
         nearest = d;
         ui.nearestChest = i;
-      }
-    });
-    worldState.questProps.forEach((q, i) => {
-      if (worldState.area !== 'biome') {
-        return;
-      }
-      const d = Math.hypot(q.point.x - visuals.player.x, q.point.y - visuals.player.y);
-      if (d < nearest) {
-        nearest = d;
-        ui.nearestProp = i;
-        ui.nearestChest = -1;
       }
     });
     const leaving =
@@ -82,11 +66,7 @@ export class VillageSystem {
       });
     }
     this.context.element('interaction').hidden =
-      ui.nearestNPC < 0 &&
-      ui.nearestChest < 0 &&
-      ui.nearestProp < 0 &&
-      ui.nearestHouse < 0 &&
-      !leaving;
+      ui.nearestNPC < 0 && ui.nearestChest < 0 && ui.nearestHouse < 0 && !leaving;
     this.context.element('interact-button').textContent = leaving
       ? 'E · Выйти на улицу'
       : ui.nearestNPC >= 0
@@ -96,9 +76,11 @@ export class VillageSystem {
             this.pendingEntrance.revision === this.context.flow.revision
             ? 'Подготовка интерьера…'
             : `E · Войти: ${houseName(worldState.villageIndex, house.role)}`
-          : ui.nearestProp >= 0
-            ? 'E · Прочесть / забрать'
-            : 'E · Открыть сундук';
+          : 'E · Открыть сундук';
+    if (this.context.touch.enabled) {
+      const b = this.context.element('interact-button');
+      b.textContent = b.textContent?.replace(/^E · /, '') ?? '';
+    }
   }
   private requestEntrance(house: House): void {
     const { flow, visuals, worldState } = this.context;
@@ -233,10 +215,6 @@ export class VillageSystem {
       this.context.loot.openChest(worldState.chests[ui.nearestChest]);
       return;
     }
-    if (ui.nearestProp >= 0) {
-      this.context.quests.touchQuestProp(worldState.questProps[ui.nearestProp]);
-      return;
-    }
     if (ui.nearestNPC < 0) {
       return;
     }
@@ -262,8 +240,6 @@ export class VillageSystem {
     this.context.element('dialog-overlay').hidden = false;
     this.context.menu.syncGuide();
     this.say(person.lore);
-    this.context.quests.renderQuestTalk();
-    this.renderDeliveryTalk();
     this.context.tutorial.lessonEvent('talk');
   }
   say(text: string): void {
@@ -278,128 +254,6 @@ export class VillageSystem {
     this.context.controls.resetInput();
     this.context.menu.syncGuide();
   }
-  openTravel(): void {
-    const { worldState, journey } = this.context;
-    if (
-      this.context.flow.state !== 'menu' ||
-      (worldState.area !== 'village' && worldState.area !== 'interior')
-    ) {
-      this.context.menu.toast('Переход доступен только из безопасной деревни.');
-      return;
-    }
-    this.context.flow.transitionTo('travel');
-    this.context.element('menu-overlay').hidden = true;
-    this.context.element('travel-overlay').hidden = false;
-    this.context.element('travel-items').innerHTML = [...journey.campVisits]
-      .sort((a, b) => a - b)
-      .map((i) => {
-        const fare = 3 + Math.abs(i - worldState.villageIndex) * 2;
-        const here = i === worldState.villageIndex;
-        return `<article class="travel-card"><strong>${VILLAGE_NAMES[i + 1]}</strong><small>${here ? 'Ты здесь' : `Дорога: ${fare} ◈`}</small><button data-travel="${i}" ${here || journey.profile.coins < fare ? 'disabled' : ''}>${here ? 'Текущая деревня' : 'Отправиться'}</button></article>`;
-      })
-      .join('');
-  }
-  closeTravel(): void {
-    this.context.flow.transitionTo('menu');
-    this.context.element('travel-overlay').hidden = true;
-    this.context.element('menu-overlay').hidden = false;
-    this.context.menu.renderMenu();
-  }
-  travelTo(index: number): void {
-    const { worldState, journey, visuals } = this.context;
-    if (
-      this.context.flow.state !== 'travel' ||
-      !journey.campVisits.has(index) ||
-      index === worldState.villageIndex
-    ) {
-      return;
-    }
-    const fare = 3 + Math.abs(index - worldState.villageIndex) * 2;
-    if (journey.profile.coins < fare) {
-      return;
-    }
-    journey.profile.coins -= fare;
-    this.context.element('travel-overlay').hidden = true;
-    this.context.world.startVillage(index);
-    visuals.player.setPosition(journey.checkpoint.x, journey.checkpoint.y);
-    this.context.cameras.main.centerOn(visuals.player.x, visuals.player.y);
-    journey.dirty = true;
-    this.context.world.reachCheckpoint(VILLAGE_NAMES[index + 1]);
-    this.context.menu.toast(
-      `Дорога пройдена. ${resident(index, 'healer').name} поможет с лечением; смерть вернёт к этому костру.`,
-    );
-    this.context.hud.updateHUD();
-  }
-  renderDeliveryTalk(): void {
-    const { worldState, journey, ui } = this.context;
-    const def = DELIVERIES.find((d) => {
-      const q = journey.deliveries.find((q) => q.id === d.id)!;
-      return (
-        !q.claimed &&
-        this.context.seals() >= d.seals &&
-        ((d.giver === ui.dialogRole && d.from === worldState.villageIndex) ||
-          (q.accepted &&
-            !q.delivered &&
-            d.receiver === ui.dialogRole &&
-            d.to === worldState.villageIndex))
-      );
-    });
-    const b = this.context.element<HTMLButtonElement>('dialog-delivery');
-    b.disabled = !def;
-    const q = def && journey.deliveries.find((q) => q.id === def.id)!;
-    b.textContent = !def
-      ? 'Доставок пока нет'
-      : q?.delivered
-        ? 'Награда за доставку'
-        : q?.accepted && def.receiver === ui.dialogRole
-          ? 'Передать посылку'
-          : q?.accepted
-            ? 'О доставке'
-            : 'Взять доставку';
-  }
-  talkDelivery(): void {
-    const { worldState, journey, ui } = this.context;
-    const def = DELIVERIES.find((d) => {
-      const q = journey.deliveries.find((q) => q.id === d.id)!;
-      return (
-        !q.claimed &&
-        this.context.seals() >= d.seals &&
-        ((d.giver === ui.dialogRole && d.from === worldState.villageIndex) ||
-          (q.accepted &&
-            !q.delivered &&
-            d.receiver === ui.dialogRole &&
-            d.to === worldState.villageIndex))
-      );
-    });
-    if (!def) {
-      return;
-    }
-    const q = journey.deliveries.find((q) => q.id === def.id)!;
-    if (q.delivered && def.giver === ui.dialogRole) {
-      q.claimed = true;
-      journey.profile.coins += def.reward;
-      journey.profile.skillPoints++;
-      this.context.audio.play('loot');
-      this.say(
-        `${def.response} Награда: ${def.reward} осколков и искра мастерства. Спасибо, что вернулся.`,
-      );
-    } else if (q.accepted && def.receiver === ui.dialogRole && def.to === worldState.villageIndex) {
-      q.delivered = true;
-      this.say(
-        `${def.response} Теперь вернись в ${VILLAGE_NAMES[def.from + 1]}: ${resident(def.from, def.giver).name} выдаст награду.`,
-      );
-    } else {
-      q.accepted = true;
-      journey.profile.trackedQuest = `delivery:${q.id}`;
-      this.say(
-        `${def.name}. ${deliveryJournal(q).why} Посылка «${def.parcel}» в твоей сумке. Из деревни открой Tab → Путь → Дорога между деревнями. Запись и метка получателя: Задания → Доставки.`,
-      );
-    }
-    this.context.achievements.syncAchievements();
-    journey.dirty = true;
-    this.renderDeliveryTalk();
-  }
-
   updateDialog(dt: number): void {
     const { ui } = this.context;
     ui.dialogTime += dt;

@@ -9,12 +9,10 @@ export type GameState =
   | 'dialog'
   | 'shop'
   | 'menu'
-  | 'map'
   | 'loot'
   | 'dying'
   | 'won'
-  | 'confirm'
-  | 'travel';
+  | 'confirm';
 
 /** Единственный владелец режима игры. Окна интерфейса не хранят его копию. */
 export class GameStateSystem {
