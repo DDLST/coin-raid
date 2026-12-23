@@ -5,7 +5,6 @@ import {
   REGION_WIDTH,
   REGIONS,
   ROAD_WIDTH,
-  VILLAGE_NAMES,
   WORLD_HEIGHT,
 } from '../Constants';
 import { type GameScene } from '../GameScene';
@@ -37,7 +36,7 @@ export class WorldRenderer {
       const center = villagePosition(i);
       worldState.terrain.push(
         { kind: 'ruin', x: center.x - 85, y: 458, radius: 28 },
-        { kind: 'ruin', x: center.x - 300, y: 611, radius: 40 },
+        { kind: 'ruin', x: center.x - 300, y: 655, radius: 40 },
       );
     }
     this.ensureVillageArt(-1);
@@ -117,15 +116,6 @@ export class WorldRenderer {
       WORLD_HEIGHT,
       i,
     );
-    this.context.add
-      .text(start + 106, 435, `${i + 1} · ${region.name}`, {
-        fontFamily: 'system-ui',
-        fontSize: '15px',
-        color: '#e8d299',
-        backgroundColor: '#1e3f31',
-        padding: { x: 12, y: 7 },
-      })
-      .setDepth(3);
     this.rememberScenery(before, start, REGION_WIDTH);
   }
   ensureVillageArt(i: number): void {
@@ -147,16 +137,6 @@ export class WorldRenderer {
     road.lineStyle(42, 0xcbb691, 0.3);
     road.lineBetween(center.x - 205, 415, center.x - 205, 950);
     road.lineBetween(center.x + 205, 415, center.x + 205, 950);
-    this.context.add
-      .text(center.x, 480, VILLAGE_NAMES[i + 1], {
-        fontFamily: 'system-ui',
-        fontSize: '21px',
-        color: '#f3e1ac',
-        backgroundColor: '#163a30',
-        padding: { x: 15, y: 8 },
-      })
-      .setOrigin(0.5)
-      .setDepth(10);
     for (const [n, person] of PEOPLE.entries()) {
       const at = housePoint(i, person.role);
       const door = { x: at.x, y: at.y + 130 };
@@ -165,11 +145,11 @@ export class WorldRenderer {
         .setDisplaySize(240, 303)
         .setDepth(10);
       const label = this.context.add
-        .text(door.x, door.y + 6, houseName(i, person.role), {
-          fontFamily: 'system-ui',
-          fontSize: '13px',
+        .text(door.x - 16, door.y + 2, houseName(i, person.role), {
+          fontFamily: 'Georgia, serif',
+          fontSize: '14px',
           color: '#f0e1b3',
-          backgroundColor: '#15362acc',
+          backgroundColor: '#0a251fee',
           padding: { x: 7, y: 4 },
         })
         .setOrigin(0.5)
@@ -187,12 +167,10 @@ export class WorldRenderer {
         .setDisplaySize(86, 86)
         .setDepth(20 + (at.y - 27) * 0.01)
         .setVisible(false);
-      const gesture = this.context.add.graphics();
       worldState.villagers.push({
         village: i,
         role: person.role,
         sprite,
-        gesture,
         near: false,
         greetUntil: 0,
       });
@@ -216,7 +194,7 @@ export class WorldRenderer {
     }
     for (const [key, dx, y, size] of [
       ['village-well', -85, 442, 100],
-      ['village-wagon', -300, 595, 132],
+      ['village-wagon', -300, 639, 132],
       ['village-shrine', 290, 660, 110],
       ['village-board', 95, 410, 100],
     ] as const) {
@@ -256,14 +234,6 @@ export class WorldRenderer {
         .setDisplaySize(64, 64)
         .setDepth(15),
     );
-    this.context.add
-      .text(left + width - 90, 500, 'ВОСТОК →', {
-        fontFamily: 'system-ui',
-        fontSize: '13px',
-        color: '#cfdfc9',
-      })
-      .setOrigin(0.5)
-      .setDepth(11);
     mergeScenery(road, floorKey, left, width, WORLD_HEIGHT);
     mergeScenery(garden, floorKey, left, width, WORLD_HEIGHT);
     mergeScenery(detail, floorKey, left, width, WORLD_HEIGHT);

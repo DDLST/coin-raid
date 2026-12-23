@@ -1,7 +1,7 @@
 {
   "name": "coin-raid",
   "private": true,
-  "version": "10.4.0",
+  "version": "10.7.1",
   "type": "module",
   "engines": {
     "node": ">=20.19.0"
@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "docs:map": "node scripts/generate-project-map.mjs",
-    "verify": "npm run format:check && npm run typecheck && npm run build && npm run build:offline && npm run docs:map:check",
+    "test:gates": "node scripts/check-gates.mjs",
+    "verify": "npm run format:check && npm run typecheck && npm run test:gates && npm run build && npm run build:offline && npm run docs:map:check",
     "docs:map:check": "node scripts/generate-project-map.mjs --check"
   },
   "dependencies": {

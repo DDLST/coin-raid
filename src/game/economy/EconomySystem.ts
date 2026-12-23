@@ -1,3 +1,4 @@
+import { type Role } from '../story/StoryProgress';
 import {
   ARMORS,
   ATTRIBUTE_SHOP_HINT,
@@ -26,12 +27,25 @@ import {
   purchase,
   weaponFor,
 } from '../progression/PlayerProgression';
+import { armorArt } from '../rendering/GroveArt';
 import { weaponTexture } from '../rendering/WeaponAnimation';
 import { type ShopTab } from '../ui/InterfaceState';
 import { pageCount, pageRange } from '../ui/Pagination';
 import { houseName, resident, villageStock, villageTradition } from '../village/Residents';
 import { freePoint, type Point } from '../world/Navigation';
 import { regionStart } from '../world/WorldLayout';
+
+function armorDescription(item: { speed: number; regen: number }): string {
+  const percent = (n: number) => (n > 1 ? '+' : '−') + Math.round(Math.abs(n - 1) * 100) + '%';
+  if (item.speed === 1 && item.regen === 1) return 'Лёгкий плащ без штрафов';
+  if (item.speed === item.regen) return 'Бег и восстановление ' + percent(item.speed);
+  return [
+    item.speed !== 1 ? 'Бег ' + percent(item.speed) : '',
+    item.regen !== 1 ? 'Восстановление ' + percent(item.regen) : '',
+  ]
+    .filter(Boolean)
+    .join(' · ');
+}
 
 /** Сбор осколков, кошелёк, ассортимент, покупки и экипировка. */
 export class EconomySystem {
@@ -134,48 +148,45 @@ export class EconomySystem {
       }
     }
   }
-  openShop(): void {
+  openShop(role: Role): void {
     const { worldState, ui } = this.context;
-    if (this.context.flow.state !== 'dialog') {
+    if (!this.context.flow.playing) {
       return;
     }
     ui.shopTab =
-      ui.dialogRole === 'smith'
+      role === 'smith'
         ? 'weapons'
-        : ui.dialogRole === 'armorer'
+        : role === 'armorer'
           ? 'armors'
-          : ui.dialogRole === 'healer'
+          : role === 'healer'
             ? 'supplies'
             : 'upgrades';
     this.context.flow.transitionTo('shop');
-    this.context.element('dialog-overlay').hidden = true;
+    this.context.controls.resetInput();
+    this.context.element('interaction').hidden = true;
+    this.context.menu.syncGuide();
     this.context.element('shop-overlay').hidden = false;
     ui.shopPage = 0;
-    this.context.element('shop-eyebrow').textContent = houseName(
-      worldState.villageIndex,
-      ui.dialogRole,
-    );
-    this.context.element('shop-title').textContent = resident(
-      worldState.villageIndex,
-      ui.dialogRole,
-    ).job;
-    this.context.element('shop-close').textContent =
-      `Назад: ${resident(worldState.villageIndex, ui.dialogRole).name} ↗`;
+    this.context.element('shop-eyebrow').textContent = houseName(worldState.villageIndex, role);
+    this.context.element('shop-title').textContent = resident(worldState.villageIndex, role).job;
     for (const tab of ['weapons', 'armors', 'supplies', 'upgrades', 'skins', 'growth']) {
       this.context.element(`tab-${tab}`).hidden =
-        ui.dialogRole === 'smith'
+        role === 'smith'
           ? tab !== 'weapons'
-          : ui.dialogRole === 'armorer'
+          : role === 'armorer'
             ? tab !== 'armors'
-            : ui.dialogRole === 'healer'
+            : role === 'healer'
               ? !['supplies', 'growth'].includes(tab)
               : !['upgrades', 'skins'].includes(tab);
     }
     this.context.element('shop-message').textContent =
-      ui.dialogRole === 'healer' || ui.dialogRole === 'trader'
+      role === 'healer' || role === 'trader'
         ? ATTRIBUTE_SHOP_HINT
         : 'Покупки сохраняются после смерти. У лекаря и странника можно постоянно повышать HP и выносливость.';
-    if (ui.dialogRole === 'smith') {
+    if (role === 'armorer')
+      this.context.element('shop-message').textContent =
+        'Сравни защиту от ударов и магии. Купленный доспех можно сменить во «Вещах».';
+    if (role === 'smith') {
       this.context.element('shop-message').textContent = villageTradition(worldState.villageIndex);
     }
     this.renderShop();
@@ -197,6 +208,7 @@ export class EconomySystem {
     const pages = pageCount(items.length);
     ui.shopPage = Math.min(pages - 1, Math.max(0, ui.shopPage));
     this.context.element('shop-wallet').textContent = `◈ ${journey.profile.coins}`;
+    this.context.element('shop-page').parentElement!.hidden = pages === 1;
     this.context.element('shop-page').textContent = `${ui.shopPage + 1} / ${pages}`;
     this.context.element<HTMLButtonElement>('shop-prev').disabled = ui.shopPage === 0;
     this.context.element<HTMLButtonElement>('shop-next').disabled = ui.shopPage === pages - 1;
@@ -258,12 +270,17 @@ export class EconomySystem {
         const locked = shop && !owned && this.context.seals() < gate;
         const selected =
           (tab === 'skins' ? p.skin : tab === 'weapons' ? p.weapon : p.armor) === item.id;
-        const info = 'description' in item ? item.description : 'Облик героя';
+        const info =
+          'reduction' in item
+            ? armorDescription(item)
+            : 'description' in item
+              ? item.description
+              : 'Облик героя';
         const itemStats =
           'reach' in item
             ? `<div class="item-stats"><span><b>${Math.round(stats({ ...p, weapon: item.id }).damage)}</b>Урон</span><span><b>${item.reach}</b>Дальность</span><span><b>${item.cost}</b>Расход</span></div>`
             : 'reduction' in item
-              ? `<div class="item-stats"><span><b>${Math.round(item.reduction * 100)}%</b>Защита</span><span><b>${item.stamina}</b>Стамина</span></div>`
+              ? `<div class="item-stats"><span><b>${Math.round(item.reduction * 100)}%</b>Удары</span><span><b>${Math.round(item.ward * 100)}%</b>Магия</span><span><b>+${item.stamina}</b>Силы</span></div>`
               : '';
         const status = selected
           ? 'Надето'
@@ -275,13 +292,15 @@ export class EconomySystem {
                 ? 'Испытание'
                 : 'В продаже';
         const picture =
-          tab === 'skins'
-            ? `<img src="${this.context.textures.getBase64(item.id)}" alt="">`
-            : tab === 'weapons'
-              ? `<img src="${this.context.textures.getBase64(`held-${item.id}`)}" alt="">`
-              : `<span class="upgrade-icon">${'icon' in item ? item.icon : '◇'}</span>`;
+          'reduction' in item
+            ? `<img src="${armorArt[item.id]}" alt="">`
+            : tab === 'skins'
+              ? `<img src="${this.context.textures.getBase64(item.id)}" alt="">`
+              : tab === 'weapons'
+                ? `<img src="${this.context.textures.getBase64(`held-${item.id}`)}" alt="">`
+                : `<span class="upgrade-icon">${'icon' in item ? item.icon : '◇'}</span>`;
         cards.push(
-          `<article class="shop-card item-card ${selected ? 'equipped' : ''}"><div class="item-preview">${picture}<small>${status}</small></div><h3>${item.name}</h3><p>${info}</p>${itemStats}<button ${shop ? 'data-item' : 'data-equip'}="${item.id}" ${selected || (!shop && !owned) || locked || (shop && !owned && p.coins < item.price) ? 'disabled' : ''}>${selected ? 'Выбрано' : owned ? 'Надеть' : locked ? `${gate} печатей · ${item.price} ◈` : shop ? `${item.price} ◈` : 'quest' in item && item.quest ? 'За испытание' : 'В деревне'}</button></article>`,
+          `<article data-stock="${tab}" data-gear="${item.id}" class="shop-card item-card ${selected ? 'equipped' : ''}"><div class="item-preview">${picture}<small>${status}</small></div><h3>${item.name}</h3><p>${info}</p>${itemStats}<button ${shop ? 'data-item' : 'data-equip'}="${item.id}" ${selected || (!shop && !owned) || locked || (shop && !owned && p.coins < item.price) ? 'disabled' : ''}>${selected ? 'Выбрано' : owned ? 'Надеть' : locked ? `Печати ${this.context.seals()}/${gate} · ${item.price} ◈` : shop ? `${p.coins < item.price ? 'Нужно' : 'Купить'} · ${item.price} ◈` : 'quest' in item && item.quest ? 'За испытание' : 'В деревне'}</button></article>`,
         );
       }
     }

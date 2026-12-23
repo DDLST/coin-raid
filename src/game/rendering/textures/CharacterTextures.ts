@@ -1,51 +1,6 @@
 import Phaser from 'phaser';
 import { ARMED_MOTION_FRAMES, HERO_DIRECTIONS, SKINS } from '../../Constants';
 
-export function createArmArtwork(scene: Phaser.Scene): void {
-  for (const [key, bracer] of [
-    ['hero-upper', false],
-    ['hero-forearm', true],
-  ] as const) {
-    if (scene.textures.exists(key)) {
-      continue;
-    }
-    const texture = scene.textures.createCanvas(key, 32, 64);
-    if (!texture) {
-      throw Error('Sleeve texture unavailable');
-    }
-    const c = texture.getContext();
-    const gradient = c.createLinearGradient(0, 0, 32, 0);
-    gradient.addColorStop(0, '#342723');
-    gradient.addColorStop(0.45, bracer ? '#ad865e' : '#866143');
-    gradient.addColorStop(1, '#3e2d25');
-    c.fillStyle = gradient;
-    c.beginPath();
-    c.roundRect(3, 0, 26, 64, 8);
-    c.fill();
-    c.strokeStyle = '#c7a272';
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(8, 6);
-    c.lineTo(8, 57);
-    c.stroke();
-    c.fillStyle = '#322d2c';
-    c.fillRect(4, bracer ? 8 : 51, 24, 7);
-    c.fillStyle = '#bda276';
-    c.fillRect(9, bracer ? 10 : 53, 5, 3);
-    if (bracer) {
-      c.strokeStyle = '#655347';
-      c.lineWidth = 4;
-      for (const y of [27, 46]) {
-        c.beginPath();
-        c.moveTo(5, y);
-        c.lineTo(27, y + 3);
-        c.stroke();
-      }
-    }
-    texture.refresh();
-  }
-}
-
 export function createHeroArtwork(scene: Phaser.Scene): void {
   const atlas = scene.textures.get('hero-atlas').getSourceImage() as HTMLImageElement;
   const width = atlas.width / 4;

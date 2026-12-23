@@ -21,10 +21,10 @@ export type AttributeId = 'vitality' | 'focus';
 
 export type UpgradeId = (typeof UPGRADES)[number]['id'];
 export const MASTERY_BRANCHES = [
-  { id: 'power', title: 'Сила', icon: '⚔', description: '+4% урона за уровень' },
-  { id: 'speed', title: 'Скорость', icon: '➶', description: '+3% скорости за уровень' },
-  { id: 'defense', title: 'Защита', icon: '◈', description: '−4% физического урона за уровень' },
-  { id: 'stamina', title: 'Выносливость', icon: '✦', description: '+6% регенерации за уровень' },
+  { id: 'power', title: 'Сила', effect: 'урона', gain: 4 },
+  { id: 'speed', title: 'Скорость', effect: 'скорости бега', gain: 3 },
+  { id: 'defense', title: 'Защита', effect: 'входящего физического урона', gain: -4 },
+  { id: 'stamina', title: 'Выносливость', effect: 'скорости восстановления сил', gain: 6 },
 ] as const;
 export type MasteryId = (typeof MASTERY_BRANCHES)[number]['id'];
 export type Profile = {

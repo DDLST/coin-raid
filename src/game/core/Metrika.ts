@@ -1,7 +1,7 @@
 import { GAME_VERSION } from '../Constants';
 
 const COUNTER_ID = 114791806;
-const CONSENT_KEY = 'raid-coin-share-statistics';
+const PREFERENCE_KEY = 'raid-coin-share-statistics';
 
 type MetrikaGoal =
   | 'game_start'
@@ -26,7 +26,7 @@ const browser = window as Window & {
 };
 
 let enabled = false;
-let consentRevision = 0;
+let revisionId = 0;
 let tag: Promise<boolean> | undefined;
 let counterStarted = false;
 
@@ -39,38 +39,43 @@ export function bindMetrikaSettings(): void {
   ) {
     return;
   }
+  // Не отменяем выбранное ранее отключение. Первый визит не требует настройки.
   try {
-    enabled = localStorage.getItem(CONSENT_KEY) === '1';
+    enabled = localStorage.getItem(PREFERENCE_KEY) !== '0';
   } catch {
-    // В браузере без хранилища выбор действует в текущей вкладке.
+    // Если сохранённый выбор нельзя прочитать, отправку можно включить вручную.
+    enabled = false;
   }
-  browser.disableYaCounter114791806 = !enabled;
-  const controls = document.querySelectorAll<HTMLInputElement>('[data-metrika-opt-in]');
-  for (const control of controls) {
-    control.checked = enabled;
-    control.parentElement!.hidden = false;
-    control.addEventListener('change', () => {
-      enabled = control.checked;
-      consentRevision++;
-      browser.disableYaCounter114791806 = !enabled;
-      for (const other of controls) {
-        other.checked = enabled;
-      }
+  const notice = document.getElementById('metrika-notice')!;
+  const button = document.getElementById('metrika-toggle')!;
+  const sync = () => {
+    browser.disableYaCounter114791806 = !enabled;
+    notice.hidden = button.hidden = false;
+    notice.textContent = enabled
+      ? 'Игровая статистика · Яндекс Метрика. Управление в настройках.'
+      : 'Яндекс Метрика отключена';
+    button.textContent = enabled ? 'Отключить Яндекс Метрику' : 'Включить Яндекс Метрику';
+    if (enabled) withCounter();
+  };
+  button.addEventListener('click', () => {
+    enabled = !enabled;
+    revisionId++;
+    try {
+      localStorage.setItem(PREFERENCE_KEY, enabled ? '1' : '0');
+    } catch {
+      // Настройка продолжает действовать в этой вкладке.
+    }
+    sync();
+    if (!enabled && counterStarted) {
+      counterStarted = false;
       try {
-        localStorage.setItem(CONSENT_KEY, enabled ? '1' : '0');
+        browser.ym?.(COUNTER_ID, 'destruct');
       } catch {
-        // Сбор статистики не зависит от доступности хранилища.
+        // Локальное отключение уже применено.
       }
-      if (!enabled && counterStarted) {
-        counterStarted = false;
-        try {
-          browser.ym?.(COUNTER_ID, 'destruct');
-        } catch {
-          // Локальное отключение уже применено.
-        }
-      }
-    });
-  }
+    }
+  });
+  sync();
 }
 
 export function trackingActive(): boolean {
@@ -82,15 +87,18 @@ export function track(goal: MetrikaGoal, params: Params = {}): void {
   if (import.meta.env.DEV) {
     console.log('[analytics]', goal, data);
   }
-  if (!enabled) {
-    return;
-  }
-  const revision = consentRevision;
+  withCounter((ym) => ym(COUNTER_ID, 'reachGoal', goal, data));
+}
+
+// При открытии страницы регистрируется визит. Игровые цели приходят только из Telemetry.
+function withCounter(onReady?: (ym: CounterApi) => void): void {
+  if (!enabled) return;
+  const revision = revisionId;
   tag ??= browser.loadRaidMetrikaTag?.(COUNTER_ID) ?? Promise.resolve(false);
   void tag
     .then((loaded) => {
       const ym = browser.ym;
-      if (!loaded || !enabled || consentRevision !== revision || typeof ym !== 'function') {
+      if (!loaded || !enabled || revisionId !== revision || typeof ym !== 'function') {
         return;
       }
       if (!counterStarted) {
@@ -105,7 +113,7 @@ export function track(goal: MetrikaGoal, params: Params = {}): void {
         });
         counterStarted = true;
       }
-      ym(COUNTER_ID, 'reachGoal', goal, data);
+      onReady?.(ym);
     })
     .catch(() => {
       // Отправка статистики не должна прерывать игру.

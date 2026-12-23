@@ -3,7 +3,7 @@ import { type GameScene } from '../GameScene';
 import { earnedAchievements } from '../progression/Achievements';
 import { pageCount, pageRange } from '../ui/Pagination';
 
-/** Проверка достижений, очередь уведомлений и вкладка наград. */
+/** Проверка достижений, один баннер и вкладка со всеми наградами. */
 export class AchievementSystem {
   constructor(private readonly context: GameScene) {}
 
@@ -25,7 +25,7 @@ export class AchievementSystem {
       if (!journey.profile.achievements.includes(id)) {
         journey.profile.achievements.push(id);
         if (notify) {
-          ui.achievementQueue.push(id);
+          ui.pendingAchievement = id;
           journey.dirty = true;
         }
       }
@@ -38,7 +38,10 @@ export class AchievementSystem {
     const visible =
       (this.context.flow.state === 'playing' || this.context.flow.state === 'won') &&
       ui.checkpointBannerLeft <= 0 &&
-      this.context.element('challenge-notice').hidden;
+      ui.bossDigitLeft <= 0 &&
+      this.context.hero.counterLeft <= 0 &&
+      this.context.element('interaction').hidden &&
+      !this.context.element('toast').classList.contains('visible');
     notice.hidden = !visible || ui.achievementLeft <= 0;
     if (!visible) {
       return;
@@ -48,8 +51,9 @@ export class AchievementSystem {
       'leaving',
       ui.achievementLeft > 0 && ui.achievementLeft < UI_CONFIG.achievementFade,
     );
-    if (ui.achievementLeft <= 0 && ui.achievementQueue.length) {
-      const id = ui.achievementQueue.shift();
+    if (ui.achievementLeft <= 0 && ui.pendingAchievement) {
+      const id = ui.pendingAchievement;
+      ui.pendingAchievement = null;
       const a = ACHIEVEMENTS.find((a) => a.id === id)!;
       ui.achievementLeft = UI_CONFIG.achievementDuration;
       notice.classList.remove('leaving');
@@ -57,9 +61,7 @@ export class AchievementSystem {
       void notice.offsetWidth;
       this.context.element('achievement-name').textContent = a.name;
       this.context.element('achievement-detail').textContent =
-        a.boss >= 0
-          ? 'Печать разорвана · искра мастерства получена. Ты стал ближе к семье.'
-          : `Ты справился! ${a.description}`;
+        a.boss >= 0 ? 'Печать разорвана · +1 искра' : 'Подробнее в меню достижений';
       this.context.audio.play('achievement');
       notice.hidden = false;
     }

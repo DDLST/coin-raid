@@ -15,7 +15,6 @@ export function resident(village: number, role: Role) {
     name: RESIDENT_NAMES[row][index],
     species: SPECIES[species],
     texture: `resident-${species}-${role}`,
-    lore: `Я ${RESIDENT_NAMES[row][index]}, ${SPECIES[species]}, ${base.job.toLowerCase()}. ${base.lore} ${VILLAGE_TRADITIONS[row]}`,
   };
 }
 export const houseName = (village: number, role: Role): string =>

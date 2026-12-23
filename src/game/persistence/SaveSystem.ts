@@ -99,6 +99,7 @@ export class SaveSystem {
       villageIndex: worldState.villageIndex,
       lastVillage: worldState.lastVillage,
       lesson: journey.lessonIndex,
+      practiceElapsed: this.context.tutorial.practicing ? this.context.tutorial.practiceElapsed : 0,
       lessonProgress: journey.lessonProgress,
       tutorialCompleted: journey.tutorialCompleted,
       villages: [...journey.campVisits],
@@ -124,7 +125,9 @@ export class SaveSystem {
       journey.storageAvailable = true;
       journey.dirty = false;
       this.refreshSaveUI();
-      this.context.menu.toast('Прогресс сохранён вручную: биом, позиция, вещи, задания и сундуки.');
+      this.context.menu.toast(
+        'Прогресс сохранён вручную: биом, позиция, вещи, испытания и сундуки.',
+      );
     } catch {
       journey.storageAvailable = false;
       this.refreshSaveUI();
@@ -226,7 +229,7 @@ export class SaveSystem {
       (worldState.area === 'village' ||
         (worldState.area === 'interior' && !this.context.tutorial.trainingArea()) ||
         journey.progress[saved.region].coins >=
-          (worldState.area === 'tutorial'
+          (this.context.tutorial.trainingArea()
             ? TUTORIAL_CONFIG.weaponCoins
             : REGIONS[saved.region].awaken));
     journey.profile.blade = hero.armed;
@@ -236,9 +239,17 @@ export class SaveSystem {
     journey.kills = saved.kills;
     journey.deaths = saved.deaths;
     journey.campVisits = new Set(saved.villages);
+    this.context.tutorial.practiceElapsed = saved.practiceElapsed;
     this.context.scenery.ensureVillageArt(worldState.villageIndex);
     if (worldState.area === 'biome') {
+      this.context.scenery.ensureVillageArt(worldState.regionIndex - 1);
+      this.context.scenery.ensureVillageArt(worldState.regionIndex);
       this.context.scenery.ensureRegionArt(worldState.regionIndex);
+    } else {
+      if (worldState.villageIndex >= 0)
+        this.context.scenery.ensureRegionArt(worldState.villageIndex);
+      if (worldState.villageIndex + 1 < REGIONS.length)
+        this.context.scenery.ensureRegionArt(worldState.villageIndex + 1);
     }
     if (worldState.area === 'interior') {
       const h = worldState.houses.find(
@@ -304,7 +315,6 @@ export class SaveSystem {
       this.context.tutorial.ensureTrainingChest();
       this.context.tutorial.renderLesson();
     }
-    this.context.quests.clearNotice();
     this.context.quests.restoreLegacyWeapons();
     this.context.menu.syncGuide();
     journey.dirty = false;

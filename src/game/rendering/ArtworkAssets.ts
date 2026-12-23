@@ -11,9 +11,15 @@ import residents from '../../assets/resident-atlas.webp?url';
 import roll from '../../assets/roll-atlas.webp?url';
 import stride from '../../assets/stride-atlas.webp?url';
 import village from '../../assets/village-atlas.webp?url';
+import meadow from '../../assets/grove/meadow.webp';
+import woodland from '../../assets/grove/woodland.webp';
+import { armorArt } from './GroveArt';
 import { RESIDENT_ROLES } from '../Constants';
 
 const STARTUP_ATLASES = {
+  meadow,
+  woodland,
+  ...Object.fromEntries(Object.entries(armorArt).map(([id, image]) => ['gear-' + id, image])),
   'hero-atlas': hero,
   'stride-atlas': stride,
   'roll-atlas': roll,

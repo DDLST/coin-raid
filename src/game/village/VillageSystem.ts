@@ -1,10 +1,10 @@
-import { GAME_CONFIG, INTERACT_DISTANCE, WORLD_HEIGHT, WORLD_WIDTH } from '../Constants';
+import { INTERACT_DISTANCE, WORLD_HEIGHT, WORLD_WIDTH } from '../Constants';
 import { type GameScene } from '../GameScene';
 import { INTERIOR_ATLAS_KEY, loadInteriorArtwork } from '../rendering/ArtworkAssets';
-import { houseName, resident } from './Residents';
+import { houseName } from './Residents';
 import { type House, housePoint, interiorArt } from './VillageLayout';
 
-/** Дома, собеседники и взаимодействия. */
+/** Дома, магазины и взаимодействия. */
 export class VillageSystem {
   private interiorPrefetchStarted = false;
   private pendingEntrance: { house: House; revision: number } | null = null;
@@ -70,7 +70,7 @@ export class VillageSystem {
     this.context.element('interact-button').textContent = leaving
       ? 'E · Выйти на улицу'
       : ui.nearestNPC >= 0
-        ? `E · ${resident(worldState.villageIndex, worldState.villagers[ui.nearestNPC].role).name}: поговорить`
+        ? `E · ${{ smith: 'Оружие', armorer: 'Доспехи', healer: 'Лечение и прокачка', trader: 'Усиления и облики' }[worldState.villagers[ui.nearestNPC].role]}`
         : house
           ? this.pendingEntrance?.house === house &&
             this.pendingEntrance.revision === this.context.flow.revision
@@ -169,7 +169,6 @@ export class VillageSystem {
     }
     worldState.villagers.forEach((n) => {
       n.sprite.setVisible(false);
-      n.gesture.setVisible(false);
     });
     worldState.interiorRole = null;
   }
@@ -219,47 +218,7 @@ export class VillageSystem {
       return;
     }
     const npc = worldState.villagers[ui.nearestNPC];
-    const person = resident(npc.village, npc.role);
-    ui.dialogRole = npc.role;
-    this.context.flow.transitionTo('dialog');
-    this.context.controls.resetInput();
-    this.context.element('interaction').hidden = true;
-    this.context.element<HTMLImageElement>('merchant-portrait').src =
-      this.context.textures.getBase64(person.texture);
-    this.context.element<HTMLImageElement>('merchant-portrait').alt =
-      `${person.name} · ${person.job}`;
-    this.context.element('dialog-name').textContent = `${person.name} · ${person.job}`;
-    this.context.element('dialog-trade').textContent =
-      npc.role === 'smith'
-        ? 'Оружие'
-        : npc.role === 'armorer'
-          ? 'Доспехи'
-          : npc.role === 'healer'
-            ? 'Лечение и прокачка'
-            : 'Усиления и облики';
-    this.context.element('dialog-overlay').hidden = false;
-    this.context.menu.syncGuide();
-    this.say(person.lore);
-    this.context.tutorial.lessonEvent('talk');
-  }
-  say(text: string): void {
-    const { ui } = this.context;
-    ui.dialogTarget = text;
-    ui.dialogTime = 0;
-    this.context.element('dialog-text').textContent = '';
-  }
-  leaveDialog(): void {
-    this.context.element('dialog-overlay').hidden = true;
-    this.context.flow.transitionTo('playing');
-    this.context.controls.resetInput();
-    this.context.menu.syncGuide();
-  }
-  updateDialog(dt: number): void {
-    const { ui } = this.context;
-    ui.dialogTime += dt;
-    this.context.element('dialog-text').textContent = ui.dialogTarget.slice(
-      0,
-      Math.floor(ui.dialogTime * GAME_CONFIG.dialogCharactersPerSecond),
-    );
+    this.context.economy.openShop(npc.role);
+    if (npc.role === 'smith') this.context.tutorial.lessonEvent('smith_shop');
   }
 }

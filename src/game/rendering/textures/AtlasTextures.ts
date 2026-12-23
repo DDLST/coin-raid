@@ -269,39 +269,6 @@ export function createResidentArtwork(scene: Phaser.Scene): void {
       c.fillRect(15, 47, 98, 49);
       c.globalAlpha = 1;
       c.globalCompositeOperation = 'source-over';
-      if (name === 'smith') {
-        c.strokeStyle = '#514338';
-        c.lineWidth = 3;
-        c.beginPath();
-        c.moveTo(96, 82);
-        c.lineTo(105, 64);
-        c.stroke();
-        c.fillStyle = '#8f9899';
-        c.fillRect(98, 59, 15, 7);
-      } else if (name === 'armorer') {
-        c.fillStyle = '#63798a';
-        c.beginPath();
-        c.moveTo(92, 64);
-        c.lineTo(111, 66);
-        c.lineTo(111, 80);
-        c.lineTo(102, 88);
-        c.lineTo(92, 80);
-        c.closePath();
-        c.fill();
-        c.strokeStyle = '#c5b98e';
-        c.lineWidth = 2;
-        c.stroke();
-      } else if (name === 'healer') {
-        c.fillStyle = '#568665';
-        c.fillRect(99, 66, 6, 5);
-        ellipse(c, 102, 79, 8, 10, '#7aac83');
-        ellipse(c, 101, 77, 3, 5, '#b9d6a4');
-      } else {
-        ellipse(c, 101, 84, 10, 12, '#8b684b');
-        c.strokeStyle = '#c2ab71';
-        c.lineWidth = 2;
-        c.strokeRect(94, 80, 13, 8);
-      }
       t.refresh();
     }
   }

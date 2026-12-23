@@ -19,20 +19,15 @@ export class StorySystem {
   private illustration: HTMLImageElement | null = null;
 
   constructor(private readonly context: GameScene) {}
-  newJourney(training = false, showOpening = false): void {
+  newJourney(): void {
     const { journey } = this.context;
     this.context.audio.unlock();
     this.resetJourney();
     this.context.quests.restoreLegacyWeapons();
-    journey.wantsTraining = training;
     journey.dirty = true;
     this.context.world.startVillage(-1, true, false);
-    this.context.telemetry.startJourney('new', training);
-    if (showOpening) {
-      this.beginStory(false);
-    } else {
-      this.enterJourney(false);
-    }
+    this.context.telemetry.startJourney('new', true);
+    this.beginStory(false);
   }
   beginIntro(resume: boolean): void {
     const { hero, worldState, journey, ui, visuals } = this.context;
@@ -180,20 +175,21 @@ export class StorySystem {
     const { journey } = this.context;
     journey.storyClosing = closing;
     journey.storyIndex = 0;
-    journey.storyTime = 0;
+    journey.storyTime = closing ? -2.7 : 0;
     this.context.flow.transitionTo('story');
     this.context.controls.resetInput();
     this.context.menu.hideModal();
-    this.context.element('story-overlay').hidden = false;
+    this.context.element('story-overlay').hidden = closing;
+    this.context.element('story-back').hidden = closing;
+    this.context.element('story-skip').hidden = !closing;
     this.context.menu.syncGuide();
-    this.context.element('training-overlay').hidden = true;
     if (!this.illustration) {
       const illustration = new Image();
       illustration.src = storyAtlas;
       this.illustration = illustration;
     }
     this.renderStoryText();
-    this.drawStory();
+    if (!closing) this.drawStory();
   }
   renderStoryText(): void {
     const { journey } = this.context;
@@ -202,23 +198,37 @@ export class StorySystem {
     this.context.element('story-title').textContent = frame.title;
     this.context.element('story-text').textContent = frame.text;
     this.context.element('story-page').textContent = `${journey.storyIndex + 1} / ${frames.length}`;
-    this.context.element('story-next').textContent =
-      journey.storyIndex === frames.length - 1 ? 'В путь ↗' : 'Дальше ↗';
+    this.context.element<HTMLButtonElement>('story-back').disabled = journey.storyIndex === 0;
+    const last = journey.storyIndex === frames.length - 1;
+    this.context.element('story-next').textContent = journey.storyClosing
+      ? last
+        ? 'В путь'
+        : 'Дальше'
+      : last
+        ? 'К обучению →'
+        : 'Дальше →';
   }
-  advanceStory(): void {
-    const { journey } = this.context;
+  advanceStory(direction: -1 | 1 = 1): void {
+    const { journey, flow } = this.context;
+    if (flow.state !== 'story' || journey.storyTime < 0) return;
     const frames = journey.storyClosing ? ENDING : OPENING;
-    if (journey.storyIndex >= frames.length - 1) {
+    if (direction < 0 && (journey.storyClosing || journey.storyIndex === 0)) return;
+    if (journey.storyIndex + direction >= frames.length) {
       this.finishStory();
       return;
     }
-    journey.storyIndex++;
+    journey.storyIndex += direction;
     journey.storyTime = 0;
     this.renderStoryText();
+    this.drawStory();
   }
   updateStory(dt: number): void {
     const { journey } = this.context;
-    journey.storyTime += dt;
+    if (journey.storyTime < 0) {
+      journey.storyTime += dt;
+      if (journey.storyTime < 0) return;
+      this.context.element('story-overlay').hidden = false;
+    } else journey.storyTime += dt;
     this.drawStory();
     if (journey.storyTime >= GAME_CONFIG.storyFrameDuration) {
       this.advanceStory();
@@ -226,6 +236,13 @@ export class StorySystem {
   }
   finishStory(): void {
     const { journey } = this.context;
+    if (
+      this.context.flow.state !== 'story' ||
+      journey.storyTime < 0 ||
+      (!journey.storyClosing && journey.storyIndex < OPENING.length - 1)
+    )
+      return;
+    this.context.controls.resetInput();
     this.context.element('story-overlay').hidden = true;
     if (journey.storyClosing) {
       this.context.flow.transitionTo('won');
@@ -241,20 +258,7 @@ export class StorySystem {
       this.context.element('restart-button').hidden = false;
       return;
     }
-    this.enterJourney(true);
-  }
-  private enterJourney(showIntro: boolean): void {
-    const { journey, ui } = this.context;
-    if (journey.wantsTraining) {
-      this.context.tutorial.beginTutorial();
-      return;
-    }
-    ui.checkpointBannerLeft = 0;
-    this.context.element('checkpoint-banner').hidden = true;
-    this.context.world.startRegion(0, true);
-    if (showIntro) {
-      this.beginIntro(false);
-    }
+    this.context.tutorial.beginTutorial();
   }
   drawStory(): void {
     const { journey } = this.context;

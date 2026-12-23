@@ -88,60 +88,6 @@ export function createArtwork(scene: Phaser.Scene): void {
       c.fill();
     });
   }
-  texture(scene, 'tree', (c) => {
-    ellipse(c, 32, 56, 22, 5, '#173d2e42');
-    c.fillStyle = '#6b5139';
-    c.fillRect(27, 29, 10, 28);
-    c.fillStyle = '#95734b';
-    c.fillRect(28, 31, 3, 23);
-    const leaves = c.createRadialGradient(22, 16, 2, 32, 29, 30);
-    leaves.addColorStop(0, '#a9be6e');
-    leaves.addColorStop(1, '#2c6145');
-    ellipse(c, 32, 28, 28, 24, leaves);
-    ellipse(c, 18, 33, 15, 12, leaves);
-    ellipse(c, 46, 31, 15, 13, leaves);
-    for (const [x, y] of [
-      [16, 20],
-      [29, 12],
-      [43, 21],
-      [33, 31],
-    ]) {
-      ellipse(c, x, y, 8, 5, '#bdd28a55');
-    }
-    c.strokeStyle = '#375b3c';
-    c.lineWidth = 1;
-    c.beginPath();
-    c.moveTo(8, 34);
-    c.quadraticCurveTo(27, 45, 54, 34);
-    c.stroke();
-  });
-  texture(scene, 'stump', (c) => {
-    ellipse(c, 32, 48, 26, 8, '#193b2d44');
-    c.fillStyle = '#765338';
-    c.beginPath();
-    c.moveTo(10, 29);
-    c.lineTo(9, 49);
-    c.quadraticCurveTo(32, 61, 55, 48);
-    c.lineTo(54, 28);
-    c.fill();
-    c.strokeStyle = '#b0834e';
-    c.lineWidth = 3;
-    for (const x of [14, 23, 43, 51]) {
-      c.beginPath();
-      c.moveTo(x, 34);
-      c.lineTo(x - 1, 48);
-      c.stroke();
-    }
-    ellipse(c, 32, 29, 24, 12, '#d9b477');
-    c.strokeStyle = '#a27944';
-    c.lineWidth = 1.5;
-    for (const r of [8, 15, 21]) {
-      c.beginPath();
-      c.ellipse(32, 29, r, r * 0.45, 0, 0, Math.PI * 2);
-      c.stroke();
-    }
-    ellipse(c, 50, 43, 7, 4, '#799d51');
-  });
   texture(scene, 'puddle', (c) => {
     ellipse(c, 32, 34, 29, 20, '#40685b77');
     const water = c.createLinearGradient(10, 15, 45, 49);
@@ -328,54 +274,6 @@ export function createArtwork(scene: Phaser.Scene): void {
     c.stroke();
     ellipse(c, 10, 59, 4, 3, '#ddba6e');
   });
-  texture(scene, 'rock', (c) => {
-    c.fillStyle = '#77847b';
-    c.beginPath();
-    c.moveTo(7, 43);
-    c.lineTo(13, 24);
-    c.lineTo(35, 11);
-    c.lineTo(54, 23);
-    c.lineTo(60, 44);
-    c.lineTo(40, 55);
-    c.lineTo(16, 53);
-    c.fill();
-    c.fillStyle = '#aeb5a0';
-    c.beginPath();
-    c.moveTo(13, 24);
-    c.lineTo(35, 11);
-    c.lineTo(40, 30);
-    c.lineTo(17, 35);
-    c.fill();
-    c.fillStyle = '#566b61';
-    c.beginPath();
-    c.moveTo(40, 30);
-    c.lineTo(54, 23);
-    c.lineTo(60, 44);
-    c.lineTo(40, 55);
-    c.fill();
-    ellipse(c, 14, 48, 8, 3, '#88975e');
-  });
-  texture(scene, 'ruin', (c) => {
-    ellipse(c, 32, 53, 26, 7, '#193d3144');
-    c.fillStyle = '#788176';
-    c.fillRect(14, 14, 14, 40);
-    c.fillRect(37, 8, 13, 46);
-    c.fillStyle = '#abb09a';
-    c.fillRect(12, 10, 17, 8);
-    c.fillRect(35, 5, 18, 8);
-    c.fillStyle = '#8c977e';
-    c.fillRect(13, 42, 36, 9);
-    c.strokeStyle = '#56685b';
-    c.lineWidth = 2;
-    c.beginPath();
-    c.moveTo(19, 19);
-    c.lineTo(17, 27);
-    c.lineTo(22, 36);
-    c.moveTo(43, 14);
-    c.lineTo(39, 32);
-    c.stroke();
-    ellipse(c, 25, 50, 9, 3, '#82a260');
-  });
   texture(scene, 'hut', (c) => {
     c.fillStyle = '#815f43';
     c.fillRect(8, 27, 48, 28);
@@ -401,29 +299,6 @@ export function createArtwork(scene: Phaser.Scene): void {
     c.stroke();
     c.fillStyle = '#e5bd71';
     c.fillRect(9, 48, 46, 4);
-  });
-  texture(scene, 'fire', (c) => {
-    c.strokeStyle = '#735b42';
-    c.lineWidth = 6;
-    c.beginPath();
-    c.moveTo(16, 48);
-    c.lineTo(48, 57);
-    c.moveTo(48, 48);
-    c.lineTo(16, 57);
-    c.stroke();
-    c.fillStyle = '#f3b75d';
-    c.beginPath();
-    c.moveTo(18, 48);
-    c.quadraticCurveTo(13, 30, 32, 10);
-    c.quadraticCurveTo(26, 32, 43, 26);
-    c.quadraticCurveTo(55, 49, 33, 53);
-    c.fill();
-    c.fillStyle = '#ffe8a2';
-    c.beginPath();
-    c.moveTo(26, 48);
-    c.quadraticCurveTo(24, 36, 35, 28);
-    c.quadraticCurveTo(46, 49, 33, 52);
-    c.fill();
   });
   texture(scene, 'coin', (c) => {
     ellipse(c, 32, 34, 18, 19, '#956133');

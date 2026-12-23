@@ -11,6 +11,7 @@ export type Bounds = {
   margin: number;
   top: number;
   left?: number;
+  gates?: number[];
 };
 export type NavGrid = {
   cell: number;
@@ -32,15 +33,38 @@ export function makeTerrain(level: number, bounds: Bounds, unit: number): Terrai
   }));
 }
 
+// Проём пропускает героя в обе стороны. За пределами проёма он скользит вдоль стены.
+export const GATE_HALF_HEIGHT = 96;
+const wallRadius = 35;
+function inWall(x: number, y: number, bounds: Bounds): number | undefined {
+  if (!bounds.gates || Math.abs(y - bounds.height / 2) <= GATE_HALF_HEIGHT) return;
+  return bounds.gates.find((edge) => Math.abs(x - edge) < wallRadius);
+}
+// При рывке решаем столкновение со стороны предыдущей позиции.
+// Внутри прохода ограничиваем Y, чтобы диагональный шаг не вытолкнул героя за стену.
+function sweepWalls(from: Point, to: Point, bounds: Bounds): Point {
+  if (!bounds.gates) return clampPoint(to, bounds);
+  const mid = bounds.height / 2;
+  let { x, y } = to;
+  for (const wall of bounds.gates) {
+    if (Math.abs(from.x - wall) < wallRadius) {
+      y = Math.min(mid + GATE_HALF_HEIGHT, Math.max(mid - GATE_HALF_HEIGHT, y));
+    } else if (Math.max(Math.abs(from.y - mid), Math.abs(y - mid)) > GATE_HALF_HEIGHT) {
+      x = from.x < wall ? Math.min(x, wall - wallRadius) : Math.max(x, wall + wallRadius);
+    }
+  }
+  return clampPoint({ x, y }, bounds);
+}
 export function clampPoint(p: Point, bounds: Bounds): Point {
-  return {
-    x: Math.max(bounds.left ?? bounds.margin, Math.min(bounds.width - bounds.margin, p.x)),
-    y: Math.max(bounds.top, Math.min(bounds.height - bounds.margin, p.y)),
-  };
+  const x = Math.max(bounds.left ?? bounds.margin, Math.min(bounds.width - bounds.margin, p.x));
+  const y = Math.max(bounds.top, Math.min(bounds.height - bounds.margin, p.y));
+  const wall = inWall(x, y, bounds);
+  return { x: wall === undefined ? x : wall + (x < wall ? -wallRadius : wallRadius), y };
 }
 
 export function freePoint(p: Point, radius: number, terrain: Terrain[], bounds: Bounds): boolean {
   if (
+    inWall(p.x, p.y, bounds) !== undefined ||
     p.x < (bounds.left ?? bounds.margin) ||
     p.x > bounds.width - bounds.margin ||
     p.y < bounds.top ||
@@ -71,7 +95,7 @@ export function moveCircle(
   const steps = Math.max(1, Math.ceil(Math.hypot(dx, dy) / Math.max(4, radius * 0.5)));
   let result = { x: p.x, y: p.y };
   for (let step = 0; step < steps; step++) {
-    result = clampPoint({ x: result.x + dx / steps, y: result.y + dy / steps }, bounds);
+    result = sweepWalls(result, { x: result.x + dx / steps, y: result.y + dy / steps }, bounds);
     for (let pass = 0; pass < 3; pass++) {
       let shifted = false;
       for (const t of terrain) {
@@ -86,7 +110,7 @@ export function moveCircle(
           const d = Math.sqrt(distanceSquared);
           const nx = d > 0.001 ? x / d : 1;
           const ny = d > 0.001 ? y / d : 0;
-          result = clampPoint({ x: t.x + nx * min, y: t.y + ny * min }, bounds);
+          result = sweepWalls(result, { x: t.x + nx * min, y: t.y + ny * min }, bounds);
           shifted = true;
         }
       }

@@ -2,20 +2,19 @@ import Phaser from 'phaser';
 import { type GameState } from '../core/GameStateSystem';
 import { type AchievementId } from '../progression/Achievements';
 import { type Loot } from '../quests/LootRollRules';
-import { type Role } from '../story/StoryProgress';
+import type { MasteryId } from '../progression/PlayerProgression';
 import { type Point } from '../world/Navigation';
 
-/** Режим игры, выбор окон, ввод, диалоги и уведомления. */
+/** Режим игры, выбор окон, ввод, магазины и уведомления. */
 export type ShopTab = 'weapons' | 'armors' | 'upgrades' | 'skins' | 'supplies' | 'growth';
 export type MenuTab = 'overview' | 'equipment' | 'skills' | 'quests' | 'achievements' | 'settings';
 export class InterfaceState {
   keys!: Record<string, Phaser.Input.Keyboard.Key>;
   listeners!: AbortController;
   nearestNPC = -1;
-  dialogRole: Role = 'smith';
   nearestHouse = -1;
   confirmReturn: GameState = 'playing';
-  achievementQueue: AchievementId[] = [];
+  pendingAchievement: AchievementId | null = null;
   achievementLeft = 0;
   achievementPage = 0;
   mouse: Point | null = null;
@@ -24,10 +23,10 @@ export class InterfaceState {
   toastTimeout = 0;
   checkpointBannerLeft = 0;
   nearestChest = -1;
-  dialogTarget = '';
-  dialogTime = 0;
   shopTab: ShopTab = 'weapons';
   shopPage = 0;
+  branch: MasteryId = 'power';
+  skillView: 'tree' | 'moves' = 'tree';
   menuTab: MenuTab = 'overview';
   menuReturn: GameState = 'playing';
   equipmentTab: 'weapons' | 'armors' | 'skins' = 'weapons';

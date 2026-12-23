@@ -18,6 +18,28 @@ import { type EnemyAttack } from '../world/WorldLayout';
 export class HudController {
   constructor(private readonly context: GameScene) {}
 
+  announceClear(region: number): void {
+    const banner = this.context.element('liberation');
+    banner.querySelector('small')!.textContent = REGIONS[region].name;
+    banner.querySelector('strong')!.textContent = 'Проклятие снято';
+    banner.querySelector('span')!.textContent =
+      region === REGIONS.length - 1 ? 'Восемь печатей разрушены' : 'Восточные ворота открыты';
+    banner.hidden = false;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    for (const effect of banner.getAnimations()) effect.cancel();
+    const animation = banner.animate(
+      [
+        { opacity: 0, transform: reduced ? 'none' : 'scale(.88)', offset: 0 },
+        { opacity: 1, transform: 'scale(1)', offset: 0.17 },
+        { opacity: 1, transform: 'scale(1)', offset: 0.72 },
+        { opacity: 0, transform: reduced ? 'none' : 'scale(1.04)', offset: 1 },
+      ],
+      { duration: 2700, easing: 'ease-out' },
+    );
+    animation.onfinish = () => {
+      banner.hidden = true;
+    };
+  }
   updateHUD(): void {
     const { hero, worldState, journey } = this.context;
     if (!journey.progress.length) {
@@ -78,9 +100,9 @@ export class HudController {
 
     const objective =
       worldState.area === 'interior'
-        ? `Внутри: ${houseName(worldState.villageIndex, worldState.interiorRole ?? 'smith')}. E у жителя - разговор, E у двери - выйти.`
+        ? `Внутри: ${houseName(worldState.villageIndex, worldState.interiorRole ?? 'smith')}. E у торговца — магазин, E у двери — выход.`
         : worldState.area === 'village'
-          ? 'Деревня безопасна. Войди в дверь дома на E. Tab - вещи, навыки, испытания и сохранение. Выход в следующий биом справа.'
+          ? 'Деревня безопасна. Войди в дверь дома на E. Tab — вещи и сохранение, K — навыки, T — испытания. Выход в следующий биом справа.'
           : worldState.area === 'tutorial'
             ? LESSONS[Math.min(journey.lessonIndex, LESSONS.length - 1)].hint
             : p.cleared
@@ -134,7 +156,7 @@ export class HudController {
     if (worldState.area !== 'biome') {
       this.context.element('boss-hud').hidden = true;
       this.context.element('boss-timer').textContent =
-        worldState.area === 'tutorial' ? 'Обучение · без таймера' : 'Безопасная деревня';
+        worldState.area === 'tutorial' ? 'Обучение' : 'Безопасная деревня';
       this.context.element('compact-souls').textContent =
         worldState.area === 'tutorial'
           ? `Урок ${journey.lessonIndex + 1}/${LESSONS.length}`
@@ -145,7 +167,7 @@ export class HudController {
       this.context.element('quest-text').textContent =
         worldState.area === 'tutorial'
           ? (LESSONS[journey.lessonIndex]?.hint ?? 'Обучение завершено')
-          : 'Поговори с жителями, купи снаряжение и иди на восток. Семью держат за восемью печатями.';
+          : 'Купи снаряжение и иди на восток. Семью держат за восемью печатями.';
       this.context.element('region-lore').textContent =
         'Кузнец · бронница · лекарь · странник. Смерть вернёт тебя к последней посещённой деревне.';
       this.context.element('coin-goal').textContent = 'Цель: спасти семью';
@@ -159,6 +181,11 @@ export class HudController {
           ? 'Ясно'
           : `${WEATHER_NAMES[worldState.weather]} · ${Math.ceil(worldState.weatherLeft)} с`;
 
+    this.context.element('place-title').textContent =
+      this.context.element('region-name').textContent;
+    const sparks = this.context.element('mastery-count');
+    sparks.textContent = String(journey.profile.skillPoints);
+    sparks.hidden = journey.profile.skillPoints === 0;
     this.context.menu.syncGuide();
     this.context.element('counter-ready').textContent = this.context.touch.enabled
       ? 'Атака · Контрудар по золотой метке'

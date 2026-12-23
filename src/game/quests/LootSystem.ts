@@ -13,6 +13,7 @@ import { type SavedChest } from '../persistence/SaveSchema';
 import { isAttribute } from '../progression/PlayerProgression';
 import { type Chest } from '../world/WorldState';
 import { rollLoot } from './LootRollRules';
+import { armorArt } from '../rendering/GroveArt';
 import { newQuests } from './TrialRules';
 
 /** Сундуки, выбор награды и её однократное начисление. */
@@ -69,7 +70,7 @@ export class LootSystem {
     track.innerHTML = entries
       .map(
         (item) =>
-          `<div class="roll-cell" style="color:${item.color}"><b>${item.icon}</b><span>${item.name}</span></div>`,
+          `<div class="roll-cell" style="color:${item.color}"><b>${item.item && Object.hasOwn(armorArt, item.item) ? `<img src="${armorArt[item.item as keyof typeof armorArt]}" alt="">` : item.icon}</b><span>${item.name}</span></div>`,
       )
       .join('');
     void track.offsetWidth;

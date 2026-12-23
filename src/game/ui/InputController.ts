@@ -1,10 +1,9 @@
 import Phaser from 'phaser';
-import { BRIEFING_CARDS, GAME_CONFIG, PROFILE_KEY, REGIONS, SKILL_KEYS } from '../Constants';
+import { BRIEFING_CARDS, PROFILE_KEY, SKILL_KEYS } from '../Constants';
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { MASTERY_BRANCHES, weaponFor } from '../progression/PlayerProgression';
 import { learnSkill, refundBranch, toggleSkill } from '../progression/Skills';
-import { resident } from '../village/Residents';
 import { type MenuTab } from './InterfaceState';
 
 /** Привязка DOM-кнопок, клавиатуры и мыши, сброс ввода и полноэкранный режим. */
@@ -13,7 +12,7 @@ export class InputController {
   constructor(private readonly context: GameScene) {}
   bindControls(): void {
     this.destroy();
-    const { hero, worldState, journey, ui } = this.context;
+    const { hero, journey, ui } = this.context;
     ui.listeners = new AbortController();
     const signal = ui.listeners.signal;
     this.context.touch.bind(signal);
@@ -23,6 +22,25 @@ export class InputController {
     click('restart-button', () => this.context.menu.requestNew());
     click('new-button', () => this.context.menu.requestNew());
     click('menu-button', () => this.context.menu.toggleMenu());
+    const openTab = (tab: MenuTab) => {
+      if (!this.context.flow.playing) return;
+      ui.menuTab = tab;
+      if (tab === 'skills') ui.skillView = 'tree';
+      this.context.element('menu-' + tab).scrollTop = 0;
+      this.context.tutorial.lessonEvent(tab === 'skills' ? 'mastery' : 'journal');
+      this.context.menu.toggleMenu();
+    };
+    click('trial-button', () => openTab('quests'));
+    click('mastery-button', () => openTab('skills'));
+    click('trial-track', () => openTab('quests'));
+    this.context.element('trial-track').addEventListener(
+      'animationend',
+      (event) => {
+        if (event.animationName === 'fracture')
+          this.context.element('trial-track').classList.remove('shatter');
+      },
+      { signal },
+    );
     click('menu-close', () => this.context.menu.toggleMenu());
     click('pause-button', () => {
       if (this.context.flow.state === 'menu') {
@@ -52,15 +70,38 @@ export class InputController {
       'keydown',
       (event) => {
         if (
-          event.code === 'KeyH' &&
+          this.context.flow.state === 'story' &&
+          !journey.storyClosing &&
+          (event.key === 'ArrowRight' || event.key === 'ArrowLeft') &&
+          !event.ctrlKey &&
+          !event.metaKey &&
+          !event.altKey
+        ) {
+          event.preventDefault();
+          if (!event.repeat) this.context.story.advanceStory(event.key === 'ArrowRight' ? 1 : -1);
+          return;
+        }
+        if (
+          (event.code === 'KeyH' || event.code === 'KeyK' || event.code === 'KeyT') &&
           !event.repeat &&
           !event.ctrlKey &&
           !event.metaKey &&
-          !event.altKey &&
-          this.context.flow.playing
+          !event.altKey
         ) {
+          if (
+            this.context.flow.state === 'menu' &&
+            ((event.code === 'KeyK' && ui.menuTab === 'skills') ||
+              (event.code === 'KeyT' && ui.menuTab === 'quests'))
+          ) {
+            event.preventDefault();
+            this.context.menu.toggleMenu();
+            return;
+          }
+          if (!this.context.flow.playing) return;
           event.preventDefault();
-          this.context.menu.toggleGuide();
+          if (event.code === 'KeyK') openTab('skills');
+          else if (event.code === 'KeyT') openTab('quests');
+          else this.context.menu.toggleGuide();
         }
       },
       { signal },
@@ -104,7 +145,9 @@ export class InputController {
         'click',
         () => {
           ui.menuTab = b.dataset.menuTab as MenuTab;
+          this.context.element('menu-' + ui.menuTab).scrollTop = 0;
           this.context.menu.renderMenu();
+          if (ui.menuTab === 'skills') this.context.tutorial.lessonEvent('mastery');
           if (ui.menuTab === 'equipment') {
             this.context.tutorial.lessonEvent('inventory');
           }
@@ -143,15 +186,7 @@ export class InputController {
       { signal },
     );
     click('quest-retry', () => {
-      const q = journey.quests[worldState.regionIndex].find((q) => q.id === 'sprint');
-      if (q && !q.complete) {
-        q.failed = false;
-        q.progress = 0;
-        q.elapsed = 0;
-        journey.dirty = true;
-        this.context.menu.renderMenu();
-        this.context.menu.toast('Испытание начнётся после закрытия меню.');
-      }
+      if (this.context.quests.retry()) this.context.menu.toggleMenu();
     });
     for (const key of ['master', 'music', 'effects'] as const) {
       this.context.element<HTMLInputElement>(`volume-${key}`).addEventListener(
@@ -240,41 +275,45 @@ export class InputController {
       },
       { signal },
     );
-    click('dialog-trade', () => this.context.economy.openShop());
-    click('dialog-road', () =>
-      this.context.village.say(resident(worldState.villageIndex, ui.dialogRole).lore),
-    );
-    click('dialog-combat', () =>
-      this.context.village.say(
-        `Впереди ${REGIONS[Math.min(REGIONS.length - 1, worldState.villageIndex + 1)].bossName}. Красная метка предупреждает об атаке. C парирует, а точное парирование открывает ЛКМ-контрудар. Меч также парирует на ПКМ; копьё делает тяжёлый выпад; секира бьёт вокруг; посох оставляет печать. Смерть вернёт тебя в последнюю посещённую деревню.`,
-      ),
-    );
+    for (const view of ['tree', 'moves'] as const) {
+      click(view + '-tab', () => {
+        ui.skillView = view;
+        this.context.menu.renderSkills();
+      });
+    }
     this.context.element('mastery-items').addEventListener(
       'click',
       (event) => {
-        const button =
+        const key =
           event.target instanceof Element
-            ? event.target.closest<HTMLButtonElement>('[data-mastery]')
+            ? event.target.closest<HTMLButtonElement>('[data-branch]')?.dataset.branch
             : null;
-        const branch = MASTERY_BRANCHES.find((b) => b.id === button?.dataset.mastery);
-        if (!branch || button?.disabled) return;
-        const profile = journey.profile;
-        const rank = profile.mastery[branch.id];
-        if (rank >= 3 || profile.skillPoints < rank + 1) return;
-        const before = stats(profile);
-        profile.skillPoints -= rank + 1;
-        profile.mastery[branch.id]++;
-        this.context.economy.applyEquipment(before);
-        this.context.telemetry.record('upgrade_selected', {
-          item_id: 'mastery_' + branch.id,
-          source: 'skill_tree',
-        });
-        journey.dirty = true;
+        const branch = MASTERY_BRANCHES.find((b) => b.id === key);
+        if (!branch) return;
+        ui.branch = branch.id;
         this.context.menu.renderSkills();
-        this.context.hud.updateHUD();
       },
       { signal },
     );
+    click('learn-mastery', () => {
+      const branch = MASTERY_BRANCHES.find((b) => b.id === ui.branch)!;
+      if (this.context.flow.state !== 'menu' || ui.menuTab !== 'skills' || ui.skillView !== 'tree')
+        return;
+      const profile = journey.profile;
+      const rank = profile.mastery[branch.id];
+      if (rank >= 3 || profile.skillPoints < rank + 1) return;
+      const before = stats(profile);
+      profile.skillPoints -= rank + 1;
+      profile.mastery[branch.id]++;
+      this.context.economy.applyEquipment(before);
+      this.context.telemetry.record('upgrade_selected', {
+        item_id: 'mastery_' + branch.id,
+        source: 'skill_tree',
+      });
+      journey.dirty = true;
+      this.context.menu.renderSkills();
+      this.context.hud.updateHUD();
+    });
     this.context.element('skill-items').addEventListener(
       'click',
       (e) => {
@@ -331,18 +370,13 @@ export class InputController {
       ui.achievementPage++;
       this.context.achievements.renderAchievements();
     });
-    click('dialog-skip', () => {
-      ui.dialogTime = ui.dialogTarget.length / GAME_CONFIG.dialogCharactersPerSecond + 1;
-      this.context.element('dialog-text').textContent = ui.dialogTarget;
-    });
-    click('dialog-leave', () => this.context.village.leaveDialog());
     click('shop-close', () => {
+      if (this.context.flow.state !== 'shop') return;
       this.context.element('shop-overlay').hidden = true;
-      this.context.flow.transitionTo('dialog');
-      this.context.element('dialog-overlay').hidden = false;
-      this.context.village.say(
-        'Снаряжение останется после смерти. Перед закрытием сохрани путешествие вручную.',
-      );
+      this.context.flow.transitionTo('playing');
+      this.context.controls.resetInput();
+      this.context.menu.syncGuide();
+      this.context.village.updateCamp();
     });
     for (const tab of ['weapons', 'armors', 'upgrades', 'skins', 'supplies', 'growth'] as const) {
       click(`tab-${tab}`, () => {
@@ -368,9 +402,7 @@ export class InputController {
       }
     });
     click('briefing-start', () => this.context.tutorial.startLessons());
-    click('training-yes', () => this.context.story.newJourney(true));
-    click('training-no', () => this.context.story.newJourney(false));
-    click('training-skip', () => this.context.tutorial.finishTutorial(true));
+    click('story-back', () => this.context.story.advanceStory(-1));
     click('story-next', () => this.context.story.advanceStory());
     click('story-skip', () => this.context.story.finishStory());
     click('quit-button', () => this.context.menu.confirmExit('title'));
@@ -446,11 +478,6 @@ export class InputController {
       case 'menu':
         if (pressed('ESC')) {
           this.context.menu.toggleMenu();
-        }
-        return false;
-      case 'dialog':
-        if (pressed('ESC')) {
-          this.context.village.leaveDialog();
         }
         return false;
       case 'shop':

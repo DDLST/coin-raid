@@ -71,6 +71,21 @@ export function background(
   // Чёткий грунт: мелкие камни, листья, трещины и отдельные травинки.
   const rocky = [2, 5, 6, 7].includes(level);
   const ash = level === 4;
+  // Один слой травы на участок. Цвет грунта по-прежнему определяет палитра биома.
+  const grass = scene.textures.get('meadow').getSourceImage() as HTMLImageElement;
+  c.save();
+  c.globalAlpha = rocky || ash ? 0.19 : level >= 30 || level === 1 ? 0.71 : 0.37;
+  if (rocky || ash) c.globalCompositeOperation = 'luminosity';
+  for (let row = 0; row * 780 < height; row++) {
+    for (let col = 0; col * 780 < width; col++) {
+      c.save();
+      c.translate((col + (col % 2)) * 780, (row + (row % 2)) * 780);
+      c.scale(col % 2 ? -1 : 1, row % 2 ? -1 : 1);
+      c.drawImage(grass, 0, 0, 780, 780);
+      c.restore();
+    }
+  }
+  c.restore();
   if (rocky) {
     const tile = level === 6 ? 56 : 74;
     for (let row = 0; row < height / tile; row++) {
@@ -106,7 +121,7 @@ export function background(
     const x = random() * width;
     const y = random() * height;
     const v = random();
-    c.globalAlpha = 0.22 + random() * 0.3;
+    c.globalAlpha = 0.09 + random() * 0.18;
     if (v < 0.45) {
       c.fillStyle = v < 0.2 ? palette.tree : palette.accent;
       c.fillRect(x, y, 1 + random() * 3, 1 + random() * 2);
@@ -165,7 +180,7 @@ export function background(
         if (!onRoad) {
           continue;
         }
-        c.globalAlpha = 0.44;
+        c.globalAlpha = 0.59;
         c.fillStyle = random() < 0.5 ? '#8c9180' : '#afa88b';
         c.beginPath();
         c.moveTo(x + 2, y + 3);
@@ -251,27 +266,19 @@ export function background(
     }
   }
   // Декоративная листва лежит у края, не скрывая игровые объекты.
+  const oak = scene.textures.get('tree').getSourceImage() as HTMLCanvasElement;
   const tree = (x: number, y: number, size: number) => {
-    ellipse(c, x + 6, y + 9, size, size * 0.7, '#0c302449');
-    const canopy = c.createRadialGradient(x - size * 0.25, y - size * 0.25, 1, x, y, size);
-    canopy.addColorStop(0, palette.grass);
-    canopy.addColorStop(1, palette.tree);
-    ellipse(c, x, y, size, size * 0.8, canopy);
-    for (let k = 0; k < 10; k++) {
-      const a = random() * Math.PI * 2;
-      const r = random() * size * 0.65;
-      c.globalAlpha = 0.18;
-      ellipse(c, x + Math.cos(a) * r, y + Math.sin(a) * r, size * 0.26, size * 0.18, '#d4e4a2');
-    }
-    c.globalAlpha = 1;
+    ellipse(c, x + 5, y + 6, size, size * 0.7, '#031d225b');
+    c.drawImage(oak, x - size, y - size * 0.65, size * 2, size * 1.94);
   };
   for (let x = -8; x < width + 25; x += 64) {
     tree(x, -13, 38 + random() * 16);
     tree(x + 24, height + 15, 35 + random() * 18);
   }
-  for (let y = 58; y < height; y += 83) {
-    tree(-20, y, 34 + random() * 12);
-    tree(width + 20, y + 30, 38 + random() * 12);
+  if (level === 30 || level === 8) {
+    for (let y = 20; y < height; y += 52 + random() * 36) {
+      tree(level === 30 ? random() * 28 : width - random() * 28, y, 35 + random() * 14);
+    }
   }
   // Светлая дымка и виньетка объединяют рисунок.
   const light = c.createRadialGradient(

@@ -174,12 +174,11 @@ export class TouchController {
       if (key === '1' || key === '2' || key === '3') {
         const skill = SKILL_TREE.find((s) => s.style === skillStyle && s.key === Number(key));
         const cooldown = skill ? (hero.skillCooldowns[skill.id] ?? 0) : 0;
-        button.disabled =
+        button.hidden =
           !skill ||
-          !hero.armed ||
           !journey.profile.skills.includes(skill.id) ||
-          journey.profile.disabledSkills.includes(skill.id) ||
-          cooldown > 0;
+          journey.profile.disabledSkills.includes(skill.id);
+        button.disabled = button.hidden || !hero.armed || cooldown > 0;
         button.textContent = cooldown > 0 ? `${key} · ${Math.ceil(cooldown)}с` : `Приём ${key}`;
       }
       if (key === 'heavy') button.textContent = skillStyle === 'sword' ? 'Стойка' : 'Особый';

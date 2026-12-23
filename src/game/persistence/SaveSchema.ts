@@ -6,6 +6,7 @@ import {
   PROLOGUE_WIDTH,
   REGIONS,
   ROAD_WIDTH,
+  TUTORIAL_CONFIG,
   ULTIMATE_MAX,
   WORLD_HEIGHT,
   WORLD_WIDTH,
@@ -13,7 +14,7 @@ import {
 import { type AudioSettings } from '../audio/GameAudio';
 import { stats } from '../combat/CombatRules';
 import { parseProfile, type Profile } from '../progression/PlayerProgression';
-import { newQuests, type Quest } from '../quests/TrialRules';
+import { newQuests, TRIAL_SPARKS, type Quest } from '../quests/TrialRules';
 import { type Area, type Role } from '../story/StoryProgress';
 import { type Point } from '../world/Navigation';
 import { type EnemyKind, villagePosition } from '../world/WorldLayout';
@@ -68,6 +69,7 @@ export type Snapshot = {
   lastVillage: number;
   lesson: number;
   lessonProgress: number;
+  practiceElapsed: number;
   tutorialCompleted: boolean;
   villages: number[];
   interiorRole: Role | null;
@@ -217,13 +219,21 @@ export function parseSave(raw: string | null): Snapshot | null {
           q.progress = Math.floor(number(a.progress, q.target));
           q.elapsed = number(a.elapsed);
           q.complete = a.complete === true && q.progress >= q.target;
-          q.failed = !q.complete && q.id === 'sprint' && (a.failed === true || q.elapsed > q.limit);
-          if (Array.isArray(a.kills)) {
-            q.kills = a.kills
-              .slice(-3)
-              .map((v) => number(v, q.elapsed))
-              .filter((t) => q.elapsed - t <= q.limit);
+          // До 10.5 выдавалась одна искра. Прошлую награду при загрузке не пересчитываем.
+          q.sparksEarned = q.complete ? (a.sparksEarned === TRIAL_SPARKS ? TRIAL_SPARKS : 1) : 0;
+          q.discovered =
+            a.discovered === true ||
+            progress[i].cleared ||
+            progress[i].elapsed > 0 ||
+            q.complete ||
+            (area === 'biome' && region === i);
+          // Старый формат хранил время каждой победы от входа в биом.
+          if (!q.complete && Array.isArray(a.kills)) {
+            if (q.id === 'triple')
+              q.elapsed = q.progress ? Math.max(0, q.elapsed - number(a.kills[0])) : 0;
+            if (q.id === 'focus') q.elapsed = 0;
           }
+          q.failed = !q.complete && (a.failed === true || q.elapsed >= q.limit);
         }
       }
     }
@@ -234,7 +244,11 @@ export function parseSave(raw: string | null): Snapshot | null {
         if (
           !validRegion(c.region) ||
           typeof c.quest !== 'string' ||
-          !quests[c.region].some((q) => q.id === c.quest && q.complete) ||
+          // Сундуки прежних испытаний остаются доступными при переходе с 10.4.
+          (!quests[c.region].some((q) => q.id === c.quest && q.complete) &&
+            !(
+              c.quest !== quests[c.region][0].id && ['sprint', 'focus', 'triple'].includes(c.quest)
+            )) ||
           chests.some((x) => x.region === c.region && x.quest === c.quest)
         ) {
           continue;
@@ -324,7 +338,11 @@ export function parseSave(raw: string | null): Snapshot | null {
       area,
       villageIndex,
       lastVillage,
-      lesson: Math.floor(number(d.lesson, LESSONS.length)),
+      lesson:
+        d.tutorialCompleted === true
+          ? LESSONS.length
+          : Math.floor(number(d.lesson, LESSONS.length)),
+      practiceElapsed: number(d.practiceElapsed, TUTORIAL_CONFIG.practiceTime),
       lessonProgress: Math.floor(number(d.lessonProgress, 10)),
       tutorialCompleted: d.tutorialCompleted === true,
       villages,

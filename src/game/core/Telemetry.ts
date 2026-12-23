@@ -58,7 +58,7 @@ function id(): string {
   ).join('');
 }
 
-/** Локальный журнал и отправка выбранных событий при согласии игрока. */
+/** Локальный журнал и отправка выбранных событий с учётом настройки Метрики. */
 export class Telemetry {
   private events: GameEvent[] = [];
   private sequence = 0;

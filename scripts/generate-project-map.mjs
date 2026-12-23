@@ -40,7 +40,9 @@ for (const path of sourceFiles) {
   const source = await readFile(path, 'utf8');
   const lines = source.split('\n');
   const symbols = [];
-  for (let i = 0; i < lines.length; i++) {
+  // Разбор полей классов не применим к стилям и разметке.
+  const script = /\.(ts|mjs|js)$/.test(path);
+  for (let i = 0; script && i < lines.length; i++) {
     const line = lines[i];
     const exported = /^export\s+(?:async\s+)?(const|function|class|type|interface)\s+(\w+)/.exec(
       line,
@@ -97,7 +99,9 @@ async function assets(directory) {
       group: 'assets',
       description: music
         ? 'Музыкальная запись. Подключение и выбор режима — Constants.ts (TRACKS), audio/Soundtrack.ts; авторы и лицензия — ASSET_CREDITS.md.'
-        : 'Рисованный атлас или иллюстрация. Загрузка — rendering/SceneArtwork.ts; нарезка — rendering/textures/; титульное изображение — src/style.css.',
+        : path.startsWith('src/assets/grove/')
+          ? 'Графика 10.5.0. Загрузка в GroveArt.ts, ArtworkAssets.ts и grove.css. Игровые текстуры готовит GroveTextures.ts.'
+          : 'Рисованный атлас или иллюстрация. Загрузка — rendering/SceneArtwork.ts; нарезка — rendering/textures/; титульное изображение — src/style.css.',
       lines: 0,
       size,
       source: null,

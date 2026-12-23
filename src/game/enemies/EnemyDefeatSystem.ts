@@ -1,4 +1,4 @@
-import { COMBAT_CONFIG, REGIONS } from '../Constants';
+import { COMBAT_CONFIG } from '../Constants';
 import { stats } from '../combat/CombatRules';
 import { type Enemy } from '../enemies/EnemyTypes';
 import { type GameScene } from '../GameScene';
@@ -78,9 +78,13 @@ export class EnemyDefeatSystem {
           '#ffe0a0',
         );
       }
-      this.context.menu.toast(
-        `Печать разорвана! ${REGIONS[enemy.region].bossName} побеждён. Оставшаяся нежить рассыпалась. Награда: ${paid + minionReward} осколков${paid ? ', +1 искра' : ''}. Tab → Навыки: выбери новый приём.`,
-      );
+      if (paid + minionReward > 0)
+        this.context.effects.popup(
+          enemy.sprite.x,
+          enemy.sprite.y - 76,
+          `Всего +${paid + minionReward} ◈`,
+          '#ffda86',
+        );
       this.context.world.checkProgress();
     }
   }

@@ -42,5 +42,13 @@
 ## Дополнения версии 10
 
 - `src/assets/title-v10.webp`: оригинальная иллюстрация начального экрана с лисьим рыцарем, костром и драконом. Создана для этой игры.
-- `hero-upper` и `hero-forearm`: короткие кожаные рукава, нарисованные средствами Canvas в `src/game/rendering/textures/CharacterTextures.ts`.
+- Для лап героя используются фрагменты плеча, наруча и перчаток из `equipment-atlas.webp`. Точки сгиба и хват рассчитываются в `HeroRenderer.ts` и `WeaponAnimation.ts`.
 - Сердцебиение и крик пробуждения синтезируются средствами Web Audio в `src/game/audio/GameAudio.ts`; сторонние записи не используются.
+
+## Иллюстрации 10.5.0
+
+Иллюстрации сгенерированы специально для этой версии и подготовлены в формате WebP. [Папка с графикой](src/assets/grove/).
+
+- `oak`, `crest`, `power`, `speed`, `defense`, `stamina` — фон дерева, лисий медальон и символы четырёх веток.
+- `travel`, `ranger`, `iron`, `robe` — четыре доспеха. Их фрагменты используются в игровых позах.
+- `woodland` и `meadow` — атлас объектов и текстура земли. Стрелки, свечение и кольцо цели рисуются средствами Canvas в [GroveTextures.ts](src/game/rendering/textures/GroveTextures.ts).

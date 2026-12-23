@@ -1,4 +1,5 @@
 import './style.css';
+import './grove.css';
 import { GAME_VERSION } from './game/Constants';
 import { ForestAudio } from './game/audio/GameAudio';
 import { bindMetrikaSettings } from './game/core/Metrika';

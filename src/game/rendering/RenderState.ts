@@ -9,8 +9,6 @@ export class RenderState {
   armorSprite!: Phaser.GameObjects.Image;
   combatInk!: Phaser.GameObjects.Graphics;
   weatherInk!: Phaser.GameObjects.Graphics;
-  gateInk!: Phaser.GameObjects.Graphics;
-  gates: Phaser.GameObjects.Image[] = [];
   reaper!: Phaser.GameObjects.Image;
   stolenWeapon!: Phaser.GameObjects.Image;
   reaperInk!: Phaser.GameObjects.Graphics;
@@ -26,6 +24,7 @@ export class RenderState {
   }[] = [];
   animationTime = 0;
   arms: {
+    shoulder: Phaser.GameObjects.Image;
     upper: Phaser.GameObjects.Image;
     forearm: Phaser.GameObjects.Image;
     hand: Phaser.GameObjects.Image;

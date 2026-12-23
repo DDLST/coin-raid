@@ -1,63 +1,44 @@
-import { RESIDENT_FUR_COLORS } from '../Constants';
 import { type GameScene } from '../GameScene';
 
-/** Положение, дыхание и приветствия жителей деревень. */
+/** Житель один раз кланяется при встрече. Опора остаётся у ног, точка взаимодействия не сдвигается. */
 export class ResidentRenderer {
+  private readonly quiet = window.matchMedia('(prefers-reduced-motion: reduce)');
   constructor(private readonly context: GameScene) {}
 
   draw(): void {
     const { worldState, visuals } = this.context;
     const t = visuals.animationTime;
-    const fur = RESIDENT_FUR_COLORS;
     for (const n of worldState.villagers) {
-      const inside =
-        worldState.area === 'interior' &&
-        n.village === worldState.villageIndex &&
-        n.role === worldState.interiorRole;
-      const outside =
-        (worldState.area === 'village' || worldState.area === 'tutorial') &&
-        n.village === worldState.villageIndex;
-      const visible = inside || outside;
+      const inside = worldState.area === 'interior' && n.role === worldState.interiorRole;
+      const outside = worldState.area === 'village' || worldState.area === 'tutorial';
+      const visible = n.village === worldState.villageIndex && (inside || outside);
       n.sprite.setVisible(visible);
-      n.gesture.clear().setVisible(visible);
       if (!visible) {
         n.near = false;
+        n.greetUntil = 0;
         continue;
       }
       const h = worldState.houses.find((h) => h.village === n.village && h.role === n.role)!;
-      const at = inside ? { x: h.x + 15, y: h.y - 27 } : { x: h.door.x + 65, y: h.door.y + 20 };
-      n.sprite
-        .setPosition(at.x, at.y)
-        .setScale(86 / 128, (86 / 128) * (1 + Math.sin(t * 2 + n.village + n.role.length) * 0.006))
-        .setDepth(20 + at.y * 0.01);
-      const distance = Math.hypot(visuals.player.x - at.x, visuals.player.y - at.y);
-      if (this.context.flow.state === 'playing' && distance < 195 && !n.near) {
+      const x = inside ? h.x + 15 : h.door.x + 65;
+      const y = inside ? h.y - 27 : h.door.y + 20;
+      const dx = visuals.player.x - x;
+      const distance = Math.hypot(dx, visuals.player.y - y);
+      if (this.context.flow.playing && distance < 165 && !n.near) {
         n.near = true;
-        n.greetUntil = t + 1.8;
+        n.greetUntil = t + 1.15;
       }
-      if (distance > 260) {
-        n.near = false;
-      }
-      if (n.greetUntil <= t) {
-        continue;
-      }
-      const species = Number(n.sprite.texture.key.split('-')[1]);
-      const side = visuals.player.x < at.x ? -1 : 1;
-      const elbow = { x: at.x + side * 23, y: at.y - 5 };
-      const hand = {
-        x: at.x + side * (28 + Math.sin((n.greetUntil - t) * 12) * 5),
-        y: at.y - 30,
-      };
-      const g = n.gesture;
-      g.setDepth(n.sprite.depth + 0.1).lineStyle(5, 0x594e43, 1);
-      g.lineBetween(at.x + side * 12, at.y - 10, elbow.x, elbow.y);
-      g.fillStyle(0x594e43, 1);
-      g.fillCircle(elbow.x, elbow.y, 2.5);
-      g.lineBetween(elbow.x, elbow.y, hand.x, hand.y);
-      g.fillStyle(fur[species] ?? 0xb9aea1, 1);
-      g.fillEllipse(hand.x, hand.y, 7, 8);
-      g.lineStyle(1, 0xe8d4a4, 0.6);
-      g.lineBetween(hand.x + side * 9, hand.y - 4, hand.x + side * 14, hand.y - 7);
+      if (distance > 225) n.near = false;
+      const phase = Math.max(0, n.greetUntil - t) / 1.15;
+      const bow = this.quiet.matches ? 0 : Math.sin(phase * Math.PI) ** 2;
+      const breath = this.quiet.matches ? 0 : Math.sin(t * 2 + n.village + n.role.length) * 0.008;
+      const height = 86 * (1 + breath - bow * 0.065);
+      // Сдвиг начала рисунка внутри текстуры сохраняет прежние мировые координаты жителя.
+      n.sprite
+        .setPosition(x, y)
+        .setOrigin(0.5, 1 - 43 / height)
+        .setDisplaySize(86 + bow * 1.2, height)
+        .setAngle(-4 * bow * Math.tanh(dx / 60))
+        .setDepth(20 + y * 0.01);
     }
   }
 }

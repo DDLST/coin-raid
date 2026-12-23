@@ -10,12 +10,12 @@ import {
 } from './textures/AtlasTextures';
 import { createArtwork } from './textures/BaseTextures';
 import {
-  createArmArtwork,
   createArmedMotionArtwork,
   createHeroArtwork,
   createRollArtwork,
   createStrideArtwork,
 } from './textures/CharacterTextures';
+import { createGroveArtwork } from './textures/GroveTextures';
 import { createMysticArtwork } from './textures/EnemyTextures';
 import { createVillageArtwork } from './textures/VillageTextures';
 import { weaponTexture } from './WeaponAnimation';
@@ -32,7 +32,7 @@ export function createSceneArtwork(scene: GameScene): void {
     createDetailArtwork(scene);
     createCombatArtwork(scene);
     createEquipmentArtwork(scene);
-    createArmArtwork(scene);
+    createGroveArtwork(scene);
     createArmedMotionArtwork(scene);
     createStrideArtwork(scene);
     createRollArtwork(scene);
@@ -41,10 +41,6 @@ export function createSceneArtwork(scene: GameScene): void {
   }
   scene.scenery.drawWorld();
   scene.worldState.outdoorArt = [...scene.children.list] as typeof scene.worldState.outdoorArt;
-  scene.visuals.gateInk = scene.add.graphics().setDepth(700);
-  scene.visuals.gates = Array.from({ length: 2 }, () =>
-    scene.add.image(0, 0, '__DEFAULT').setOrigin(0.5, 0).setDepth(701).setVisible(false),
-  );
   scene.visuals.weatherInk = scene.add.graphics().setDepth(6);
   scene.visuals.playerShadow = scene.add.ellipse(140, 550, 35, 14, 0x09291b, 0.34).setDepth(8);
   scene.visuals.player = scene.add
@@ -53,8 +49,9 @@ export function createSceneArtwork(scene: GameScene): void {
     .setDisplaySize(92, 92)
     .setDepth(20);
   scene.visuals.arms = Array.from({ length: 2 }, () => ({
-    upper: scene.add.image(0, 0, 'hero-upper').setOrigin(0.5, 0).setVisible(false),
-    forearm: scene.add.image(0, 0, 'hero-forearm').setOrigin(0.5, 0).setVisible(false),
+    shoulder: scene.add.image(0, 0, 'pauldron-iron').setVisible(false),
+    upper: scene.add.image(0, 0, 'arm-upper').setOrigin(0.5, 0).setVisible(false),
+    forearm: scene.add.image(0, 0, 'arm-bracer').setOrigin(0.5, 0).setVisible(false),
     hand: scene.add.image(0, 0, 'hand-grip').setOrigin(0.5, 0.35).setVisible(false),
   }));
   scene.visuals.sword = scene.add
@@ -64,7 +61,7 @@ export function createSceneArtwork(scene: GameScene): void {
     .setVisible(false)
     .setDepth(21);
   scene.visuals.armorSprite = scene.add
-    .image(140, 550, 'armor-ranger')
+    .image(140, 550, 'armor-travel-front')
     .setDisplaySize(72, 72)
     .setVisible(false)
     .setDepth(22);

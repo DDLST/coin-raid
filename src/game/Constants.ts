@@ -25,23 +25,11 @@ export const GAME_VERSION = version;
 // Допустимые переходы. Новое путешествие использует отдельный reset().
 export const GAME_TRANSITIONS: Record<GameState, readonly GameState[]> = {
   ready: ['playing'],
-  playing: [
-    'ready',
-    'paused',
-    'intro',
-    'story',
-    'dialog',
-    'menu',
-    'loot',
-    'dying',
-    'won',
-    'confirm',
-  ],
+  playing: ['ready', 'paused', 'intro', 'story', 'shop', 'menu', 'loot', 'dying', 'won', 'confirm'],
   paused: ['playing', 'menu', 'confirm', 'ready'],
   intro: ['playing', 'ready'],
   story: ['playing', 'won', 'ready'],
-  dialog: ['playing', 'shop', 'ready'],
-  shop: ['dialog', 'ready'],
+  shop: ['playing', 'ready'],
   menu: ['playing', 'paused', 'confirm', 'ready'],
   loot: ['playing', 'ready'],
   dying: ['playing', 'ready'],
@@ -120,6 +108,8 @@ export const TUTORIAL_CONFIG = {
   enemyClock: 0.7,
   restoredEnemyClock: 0.8,
   finalLesson: 10,
+  practiceTime: 25,
+  practiceGoal: { x: 1060, y: 550 },
   parryLesson: 3,
   trainingParryWindow: 0.55,
   trainingCounterWindow: 2.4,
@@ -189,7 +179,7 @@ export const COMBAT_CONFIG = {
 // Страницы карточек и уведомления
 export const UI_CONFIG = {
   itemsPerPage: 4,
-  achievementDuration: 4.5,
+  achievementDuration: 2.6,
   achievementFade: 0.45,
   lootDuration: 2.45,
   lootEntries: 18,
@@ -208,7 +198,6 @@ export const GAME_CONFIG = {
   targetFps: 60,
   maxFrameMs: 40,
   hudInterval: 0.09,
-  dialogCharactersPerSecond: 78,
   toastDurationMs: 3200,
   checkpointDuration: 2.7,
   deathDuration: 0.8,
@@ -233,13 +222,11 @@ export const GAME_CONFIG = {
 export const SKILL_KEYS = ['ONE', 'TWO', 'THREE'] as const;
 export const SESSION_OVERLAYS = [
   'briefing-overlay',
-  'dialog-overlay',
   'shop-overlay',
   'menu-overlay',
   'loot-overlay',
   'intro-overlay',
   'story-overlay',
-  'training-overlay',
   'confirm-overlay',
   'training-panel',
   'achievement-banner',
@@ -1223,7 +1210,6 @@ export const PEOPLE = [
     job: 'Кузнец',
     texture: 'merchant',
     offset: -170,
-    lore: 'Я кую не сталь, а память. Восемь хозяев держат печати дракона. Каждая победа разрывает одну цепь у темницы твоей семьи.',
   },
   {
     role: 'armorer' as Role,
@@ -1231,7 +1217,6 @@ export const PEOPLE = [
     job: 'Бронница',
     texture: 'npc-armorer',
     offset: -50,
-    lore: 'Латы спасают от клинков, роба - от чар. Нельзя стать неуязвимым: считай выносливость и выходи из печатей прежде, чем они вспыхнут.',
   },
   {
     role: 'healer' as Role,
@@ -1239,7 +1224,6 @@ export const PEOPLE = [
     job: 'Лекарь',
     texture: 'npc-healer',
     offset: 70,
-    lore: 'Твои близкие живы. Дракон питается связями, которые мы бережём. Огонь поселений помнит тебя и возвращает после смерти.',
   },
   {
     role: 'trader' as Role,
@@ -1247,7 +1231,6 @@ export const PEOPLE = [
     job: 'Странник',
     texture: 'npc-trader',
     offset: 190,
-    lore: 'Дракон забрал семейную казну и превратил её в осколки. Они вернут силу оружию и оплатят помощь деревни. Деньги - средство, семья - причина пути.',
   },
 ];
 
@@ -1303,7 +1286,7 @@ export const LESSONS = [
   {
     event: 'hit',
     title: 'Клинок и прицел',
-    hint: 'Наводи мышью на манекен. ЛКМ - удар. Попади 3 раза; движение и прицел независимы.',
+    hint: 'Наведи мышь на скелета и ударь трижды левой кнопкой. Можно двигаться и целиться независимо.',
     target: 3,
   },
   {
@@ -1315,7 +1298,7 @@ export const LESSONS = [
   {
     event: 'dodge',
     title: 'Уклонение',
-    hint: 'Пробел / Shift. Рывок тратит выносливость; в нём урон не проходит.',
+    hint: 'Пробел / Shift. Рывок тратит выносливость. В нём урон не проходит.',
     target: 1,
   },
   {
@@ -1343,9 +1326,9 @@ export const LESSONS = [
     target: 1,
   },
   {
-    event: 'talk',
-    title: 'Подготовка у людей',
-    hint: 'Подойди к двери кузницы, нажми E, войди и поговори с Бруном. Прочти о печатях или зайди в лавку. Реплики можно пропускать.',
+    event: 'smith_shop',
+    title: 'Лавка кузнеца',
+    hint: 'Войди в кузницу. Подойди к Бруну и нажми E, чтобы открыть оружейную лавку. Покупать оружие для урока не нужно.',
     target: 1,
   },
   {
@@ -1353,6 +1336,24 @@ export const LESSONS = [
     title: 'Проверка на нежити',
     hint: 'Победи 2 учебных скелетов. Красная метка - предупреждение. После атаки у врага есть окно для твоего удара.',
     target: 2,
+  },
+  {
+    event: 'mastery',
+    title: 'Дерево навыков',
+    hint: 'Нажми на дерево сверху. За искры улучшают урон, скорость, защиту и восстановление сил.',
+    target: 1,
+  },
+  {
+    event: 'journal',
+    title: 'Песочные часы',
+    hint: 'Нажми на красные часы рядом с деревом. В журнале появятся испытания посещённых биомов и полученные награды.',
+    target: 1,
+  },
+  {
+    event: 'beacon',
+    title: 'Пробное испытание',
+    hint: 'Дойди по стрелкам до круга за 25 секунд. Следи за красной карточкой. При неудаче попробуй снова.',
+    target: 1,
   },
 ] as const;
 
@@ -1387,7 +1388,7 @@ export const BRIEFING_CARDS = [
   {
     icon: '▣',
     title: 'Испытания и награды',
-    text: 'Выполни испытание, чтобы получить бонус и сундук. Красный пунктир покажет направление, E откроет сундук. Награды каждого испытания выдаются один раз за путешествие.',
+    text: 'В каждом биоме одно испытание. Золотые стрелки ведут к сундуку с наградой. Подойди и нажми E или кнопку действия. Внутри случайная добыча.',
   },
   {
     icon: '♜',
@@ -1409,27 +1410,27 @@ export const LESSON_CUES = [
   },
   {
     keys: ['МЫШЬ', 'ЛКМ'],
-    selector: '',
+    selector: '#touch-attack',
     label: 'Наведи прицел на отмеченного стража',
   },
   {
     keys: ['C', 'ПКМ', 'ЛКМ'],
-    selector: '#counter-ready',
+    selector: '#counter-ready,[data-touch-action="parry"],#touch-attack',
     label: 'Отбей замах, затем ударь золотую цель',
   },
   {
     keys: ['ПРОБЕЛ', 'SHIFT'],
-    selector: '',
+    selector: '[data-touch-action="dodge"]',
     label: 'Нажми уклонение и посмотри на выносливость',
   },
   {
     keys: ['Q'],
-    selector: '.hero-hud',
+    selector: '.hero-hud,[data-touch-action="heal"]',
     label: 'Выпей флягу и посмотри на полосу HP',
   },
   {
     keys: ['R'],
-    selector: '#ultimate-ready',
+    selector: '#ultimate-ready,[data-touch-action="ultimate"]',
     label: 'Используй подготовленное абсолютное умение',
   },
   {
@@ -1444,13 +1445,20 @@ export const LESSON_CUES = [
   },
   {
     keys: ['E'],
-    selector: '#interact-button,#dialog-trade,#dialog-skip',
+    selector: '#interact-button',
     label: 'Подойди к отмеченной двери, затем к кузнецу',
   },
   {
     keys: ['МЫШЬ', 'ЛКМ', 'C', 'ПРОБЕЛ'],
-    selector: '',
+    selector: '#touch-attack',
     label: 'Победи двух отмеченных учебных скелетов',
+  },
+  { keys: ['K'], selector: '#mastery-button', label: 'Посмотри ветви и вернись в мир' },
+  { keys: ['T'], selector: '#trial-button', label: 'Посмотри правила и вернись в мир' },
+  {
+    keys: ['W', 'A', 'S', 'D'],
+    selector: '',
+    label: 'В биоме верни клинок, собери осколки и победи босса',
   },
 ] as const;
 
@@ -1483,6 +1491,7 @@ export const TRIAL_CONFIG = {
   tripleKills: 3,
   tripleSeconds: 12,
   focusHits: 6,
+  focusSeconds: 90,
 } as const;
 
 // Тексты дневника
@@ -1658,8 +1667,8 @@ export const ROLL_GRIPS: Record<string, readonly (readonly [number, number])[]> 
   ],
 };
 
-export const UPPER_ARM_LENGTH = 14;
-export const FOREARM_LENGTH = 16;
+export const UPPER_ARM_LENGTH = 12;
+export const FOREARM_LENGTH = 14;
 
 // Записи и музыкальные темы
 export const TRACKS = {
@@ -2034,10 +2043,6 @@ export const ENEMY_ATTACK_MOVES: Record<Exclude<EnemyKind, 'boss'>, EnemyAttack[
   shade: ['blink', 'combo', 'charge'],
   gargoyle: ['charge', 'quake', 'slam'],
 };
-
-export const RESIDENT_FUR_COLORS = [
-  0xb9aea1, 0xc1b6a1, 0xb6a284, 0x949aa4, 0xc3b9a2, 0x697583, 0x9e8263, 0xba8261,
-];
 
 export const WOLF_TEXTURE_COLORS = [
   ['wolf-grey', '#6c7880', '#a9b4b7'],

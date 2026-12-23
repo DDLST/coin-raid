@@ -54,6 +54,12 @@ export class WorldSystem {
     }
     if (worldState.area !== 'biome') {
       return {
+        gates:
+          worldState.area === 'tutorial'
+            ? undefined
+            : worldState.villageIndex < 0
+              ? [regionStart(0)]
+              : [regionEnd(worldState.villageIndex), regionStart(worldState.villageIndex + 1)],
         width:
           worldState.area === 'tutorial'
             ? PROLOGUE_WIDTH - 20
@@ -71,6 +77,7 @@ export class WorldSystem {
     }
     const p = journey.progress[worldState.regionIndex];
     return {
+      gates: [regionStart(worldState.regionIndex), regionEnd(worldState.regionIndex)],
       width: p.cleared
         ? Math.min(WORLD_WIDTH, regionEnd(worldState.regionIndex) + ROAD_WIDTH + 105)
         : regionEnd(worldState.regionIndex),
@@ -178,6 +185,7 @@ export class WorldSystem {
     const { hero, worldState, journey, ui, visuals } = this.context;
     this.context.village.clearInterior();
     this.context.scenery.ensureRegionArt(index);
+    this.context.scenery.ensureVillageArt(index - 1);
     this.context.scenery.ensureVillageArt(index);
     this.context.bosses.resetBossCountdown();
     worldState.area = 'biome';
@@ -220,6 +228,7 @@ export class WorldSystem {
         this.context.economy.spawnCoin(index, n === 0);
       }
     }
+    journey.quests[index][0].discovered = true;
     this.context.projectiles.reset();
     this.context.hazards.reset();
     visuals.effects = [];
@@ -262,7 +271,6 @@ export class WorldSystem {
     this.context.cameras.main.centerOn(at.x, at.y);
     this.context.flow.transitionTo('playing');
     this.context.audio.setRegion(index);
-    this.context.quests.announceRegion();
     this.context.actors.drawGates();
     this.context.actors.drawActors();
     this.context.hud.updateHUD();
@@ -329,18 +337,17 @@ export class WorldSystem {
     const p = journey.progress[worldState.regionIndex];
     if (!p.cleared && p.coins >= REGIONS[worldState.regionIndex].coins && p.bossDead) {
       p.cleared = true;
+      this.context.hud.announceClear(worldState.regionIndex);
       this.context.telemetry.record('biome_cleared', {});
       this.context.scenery.ensureVillageArt(worldState.regionIndex);
       this.context.weather.resetWeather();
       this.context.actors.drawGates();
+      this.context.actors.drawActors();
       if (worldState.regionIndex === REGIONS.length - 1) {
         this.context.telemetry.finishJourney('victory');
         this.context.story.beginStory(true);
         return;
       }
-      this.context.menu.toast(
-        'Печать разорвана. Иди на восток в деревню: там ждут кузнец, бронница, лекарь и странник.',
-      );
     }
     if (
       p.cleared &&
@@ -356,7 +363,6 @@ export class WorldSystem {
   }
   startVillage(index: number, revive = false, announceRevival = true): void {
     const { hero, worldState, journey, visuals } = this.context;
-    this.context.quests.clearNotice();
     this.context.village.clearInterior();
     this.context.scenery.ensureVillageArt(index);
     if (index + 1 < REGIONS.length) this.context.scenery.ensureRegionArt(index + 1);

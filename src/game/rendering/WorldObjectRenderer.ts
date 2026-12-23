@@ -13,7 +13,7 @@ export class WorldObjectRenderer {
       if (worldState.biomeMoods[i]) {
         setBiomeMood(
           worldState.biomeMoods[i],
-          journey.progress[i]?.cleared === true,
+          journey.progress[i]?.bossDead === true,
           worldState.area === 'interior',
         );
       }
@@ -115,8 +115,9 @@ export class WorldObjectRenderer {
       c.sprite
         .setAngle(Math.sin(t * 2 + c.phase) * 9)
         .setScale(45 / 128, (45 / 128) * (0.88 + Math.sin(t * 3 + c.phase) * 0.1));
-      g.lineStyle(1, 0xbef2e7, 0.2);
-      g.strokeCircle(c.sprite.x, c.sprite.y, 22 + Math.sin(t * 2 + c.phase) * 3);
+      const phase = t * 2 + c.phase;
+      g.fillStyle(0xbafff9, 0.64);
+      g.fillCircle(c.sprite.x + Math.cos(phase) * 13, c.sprite.y + Math.sin(phase) * 7, 1.25);
     }
     for (const c of worldState.chests) {
       c.sprite.setVisible(
@@ -126,9 +127,24 @@ export class WorldObjectRenderer {
       if (c.opened || !c.sprite.visible) {
         continue;
       }
-      g.lineStyle(1, 0xd8c4f0, 0.5 + Math.sin(t * 4) * 0.2);
-      g.strokeCircle(c.x, c.y, 35 + Math.sin(t * 2) * 2);
+      for (let i = 0; i < 5; i++) {
+        const rise = (i / 5 + t * 0.52) % 1;
+        g.fillStyle(0xffedab, Math.sin(rise * Math.PI) * 0.94);
+        g.fillCircle(c.x + Math.sin(i * 8 + t) * 21, c.y + 4 - rise * 49, 1.6 - rise * 0.6);
+      }
     }
-    worldState.fires.forEach((f, i) => f.setAlpha(0.83 + Math.sin(t * 9 + i) * 0.14));
+    for (const f of worldState.fires) {
+      if (!f.visible || !this.context.cameras.main.worldView.contains(f.x, f.y)) continue;
+      f.setAlpha(0.92 + Math.sin(t * 9) * 0.06).setDisplaySize(64, 64 + Math.sin(t * 10) * 2);
+      for (let i = 0; i < 6; i++) {
+        const k = (i / 6 + t * 0.56) % 1;
+        g.fillStyle(i % 2 ? 0xffb348 : 0xffde87, (1 - k) * 0.88);
+        g.fillCircle(
+          f.x + Math.sin(t * 2 + i * 4) * (7 + k * 9),
+          f.y - 5 - k * 44,
+          1.45 - k * 0.65,
+        );
+      }
+    }
   }
 }

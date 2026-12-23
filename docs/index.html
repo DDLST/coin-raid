@@ -28,8 +28,8 @@
           document.head.append(tag);
         });
     </script>
-    <script type="module" crossorigin src="./assets/index-BMWJExee.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-C5vcTx_n.css">
+    <script type="module" crossorigin src="./assets/index-MJ3JUGIF.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-hjymlhl6.css">
   <!-- MIT License
 
 Copyright (c) 2026 DDLST
@@ -93,7 +93,30 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
             >R · Абсолютное умение готово</span
           >
         </div>
-        <div class="tiny-status"><span id="compact-souls"></span><span id="boss-timer"></span></div>
+        <div class="journey-indicator">
+          <span id="place-title"></span>
+          <div class="tiny-status">
+            <span id="compact-souls"></span><span id="boss-timer"></span>
+          </div>
+        </div>
+        <button
+          id="trial-button"
+          type="button"
+          aria-label="Журнал испытаний"
+          aria-keyshortcuts="T"
+          title="Испытания (T)"
+          hidden
+        ></button>
+        <button
+          id="mastery-button"
+          type="button"
+          hidden
+          aria-label="Дерево навыков"
+          aria-keyshortcuts="K"
+          title="Дерево навыков (K)"
+        >
+          <span id="mastery-count" hidden></span>
+        </button>
         <button
           id="menu-button"
           class="menu-trigger"
@@ -103,6 +126,12 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           ☰
         </button>
       </header>
+      <button id="trial-track" type="button" hidden>
+        <span id="trial-label"></span><strong id="trial-clock"></strong>
+        <span id="trial-task"></span><span class="trial-meter"><i id="trial-sand"></i></span>
+        <i class="splinter"></i><i class="splinter"></i><i class="splinter"></i
+        ><i class="splinter"></i>
+      </button>
       <section id="boss-hud" class="boss-hud" hidden>
         <div><strong id="boss-name">Босс</strong><span id="boss-hp-text"></span></div>
         <div class="bar boss"><div id="boss-hp-fill"></div></div>
@@ -121,7 +150,9 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
             <span><b>Пробел / Shift</b>Уклонение</span>
             <span><b>1 / 2 / 3 · R</b>Навыки и абсолютное умение</span>
             <span><b>Q · V</b>Фляга · зелье</span>
-            <span><b>E</b>Действие</span>
+            <span><b>E</b>Дверь, магазин, сундук</span>
+            <span><b>K · дерево</b>Дерево навыков</span>
+            <span><b>T · часы</b>Журнал испытаний</span>
             <span><b>Tab / Esc</b>Меню</span>
             <span><b>P · F</b>Пауза · полный экран</span>
           </div>
@@ -151,6 +182,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
       </div>
       <div id="counter-ready" class="counter-ready" hidden>ЛКМ · Контрудар по золотой метке</div>
       <div id="boss-countdown" class="boss-countdown" aria-live="polite" hidden></div>
+      <div id="liberation" role="status" hidden><small></small><strong></strong><span></span></div>
       <div id="toast" class="toast" role="status"></div>
       <div id="achievement-banner" class="achievement-banner" hidden role="status">
         <span>ДОСТИЖЕНИЕ ПОЛУЧЕНО</span><strong id="achievement-name"></strong
@@ -161,7 +193,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         ><small id="checkpoint-name">Костёр рощи</small>
       </div>
       <div id="interaction" class="interaction" hidden>
-        <button id="interact-button">E · Поговорить с Бруном</button>
+        <button id="interact-button">E · Оружие</button>
       </div>
       <div id="intro-overlay" class="intro-overlay" hidden>
         <div class="intro-caption">
@@ -169,7 +201,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           <h2 id="intro-title">Ты пришёл с оружием.</h2>
           <p id="intro-text">Но древний лес забирает силу у каждого, кто входит.</p>
         </div>
-        <button id="intro-skip">Пропустить ↗</button>
+        <button id="intro-skip">Пропустить</button>
       </div>
       <div id="overlay" class="overlay">
         <section
@@ -204,12 +236,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           </p>
           <button id="primary-button" class="primary-button" disabled>Новая игра</button>
           <div id="title-options" class="title-options">
-            <label><input id="start-training" type="checkbox" checked /> Пройти обучение</label>
-            <label><input id="start-story" type="checkbox" /> Посмотреть пролог</label>
-            <label hidden
-              ><input type="checkbox" data-metrika-opt-in /> Делиться игровой статистикой с Яндекс
-              Метрикой</label
-            >
+            <p id="metrika-notice" class="save-note" hidden></p>
             <button id="load-start" class="secondary-button" hidden>Продолжить путешествие</button>
             <button id="exit-button" class="secondary-button">Выйти</button>
             <p id="title-status" role="status"></p>
@@ -239,8 +266,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           <nav class="menu-tabs" aria-label="Разделы меню">
             <button data-menu-tab="overview" class="selected">Герой</button
             ><button data-menu-tab="equipment">Вещи</button
-            ><button data-menu-tab="skills">✦ Навыки</button
-            ><button data-menu-tab="quests">Испытания</button
+            ><button data-menu-tab="skills">Навыки</button
             ><button data-menu-tab="achievements">Достижения</button
             ><button data-menu-tab="settings">Настройки</button>
           </nav>
@@ -264,35 +290,64 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
             </nav>
             <div id="equipment-items" class="equipment-items"></div>
             <div class="equipment-pager">
-              <button id="equipment-prev">←</button><span id="equipment-page">1 / 1</span
-              ><button id="equipment-next">→</button>
+              <button id="equipment-prev" aria-label="Предыдущие вещи">←</button
+              ><span id="equipment-page">1 / 1</span
+              ><button id="equipment-next" aria-label="Следующие вещи">→</button>
             </div>
             <p id="equipment-detail" class="detail"></p>
             <p id="ultimate-info" class="detail"></p>
           </section>
           <section id="menu-skills" class="menu-content" hidden>
-            <div class="skill-toolbar">
-              <p id="skill-points" class="objective"></p>
-              <button id="skill-reset" class="secondary-button" disabled>
-                Вернуть искры ветки
-              </button>
+            <div class="skill-top">
+              <div class="skill-switch" role="group" aria-label="Раздел навыков">
+                <button id="tree-tab" aria-controls="tree-panel">Мастерство</button>
+                <button id="moves-tab" aria-controls="moves-panel">Приёмы</button>
+              </div>
+              <strong id="skill-points"></strong>
             </div>
-            <h3 class="section-heading">Мастерство героя</h3>
-            <div id="mastery-items" class="mastery-grid"></div>
-            <h3 class="section-heading">Оружейные приёмы</h3>
-            <p id="skill-weapon" class="detail"></p>
-            <div id="skill-items" class="skill-items"></div>
-            <p id="skill-message" class="detail" role="status">
-              Боссы и испытания дают искры. Каждый уровень мастерства требует 1, 2 или 3 искры.
-              Вложения в мастерство действуют до конца путешествия; оружейные приёмы можно
-              перераспределять.
-            </p>
+            <div id="tree-panel">
+              <div class="skill-oak">
+                <svg
+                  class="tree-veins"
+                  aria-hidden="true"
+                  viewBox="0 0 800 340"
+                  preserveAspectRatio="none"
+                >
+                  <path
+                    d="M138 77 C288 77 277 170 400 170 S512 77 662 77 M138 263 C288 263 277 170 400 170 S512 263 662 263"
+                  />
+                  <path
+                    d="M138 77 C288 77 277 170 400 170 S512 77 662 77 M138 263 C288 263 277 170 400 170 S512 263 662 263"
+                  />
+                </svg>
+                <div class="oak-heart" aria-hidden="true"></div>
+                <div id="mastery-items" role="group" aria-label="Ветки мастерства"></div>
+              </div>
+              <div class="branch-details">
+                <div aria-live="polite">
+                  <strong id="branch-name"></strong>
+                  <p id="branch-description"></p>
+                </div>
+                <button id="learn-mastery" type="button"></button>
+              </div>
+              <p class="tree-hint">
+                Искры дают боссы и испытания. Мастерство действует до конца путешествия.
+              </p>
+            </div>
+            <div id="moves-panel" hidden>
+              <div class="skill-toolbar">
+                <p id="skill-weapon" class="objective"></p>
+                <button id="skill-reset" class="secondary-button" disabled>Вернуть искры</button>
+              </div>
+              <div id="skill-items" class="skill-items"></div>
+              <p id="skill-message" class="detail" role="status">
+                Смени оружие во «Вещах», чтобы увидеть его приёмы.
+              </p>
+            </div>
           </section>
           <section id="menu-quests" class="menu-content" hidden>
+            <button id="quest-retry" class="secondary-button" hidden>Повторить испытание</button>
             <div id="quest-items" class="quest-items"></div>
-            <button id="quest-retry" class="secondary-button" hidden>
-              Повторить сбор на время
-            </button>
           </section>
           <section id="menu-achievements" class="menu-content" hidden>
             <p id="achievement-progress" class="objective"></p>
@@ -323,6 +378,22 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
               ><button id="mute-button" class="secondary-button">Выключить звук</button>
               <p id="audio-track" class="detail"></p>
             </div>
+            <details class="touch-reference">
+              <summary>Управление</summary>
+              <p><b>Дерево · K</b> Открывает навыки. Выбери ветку, чтобы посмотреть стоимость.</p>
+              <p>
+                <b>Красные часы · T</b> Открывают испытания и награды. Можно нажать и на карточку с
+                таймером.
+              </p>
+              <p>
+                В мире коснись нужной эмблемы справа вверху. С клавиатуры повторное нажатие той же
+                клавиши закроет окно.
+              </p>
+              <p>
+                Левым пальцем веди джойстик, правым удерживай «Атака». Для контрудара нажми «Парир.»
+                перед ударом, затем «Атака». Двери и сундуки открываются кнопкой рядом с объектом.
+              </p>
+            </details>
             <div class="settings-actions">
               <button id="help-button" class="secondary-button">Управление · H</button
               ><button id="fullscreen-button" class="secondary-button">Полный экран</button
@@ -336,10 +407,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
               <label
                 ><input id="telemetry-enabled" type="checkbox" /> Записывать события локально</label
               >
-              <label hidden
-                ><input type="checkbox" data-metrika-opt-in /> Делиться игровой статистикой с Яндекс
-                Метрикой</label
-              >
+              <button id="metrika-toggle" class="secondary-button" type="button" hidden></button>
               <button id="telemetry-export" class="secondary-button" disabled>Скачать JSON</button>
               <button id="telemetry-clear" class="secondary-button" disabled>
                 Очистить журнал
@@ -354,29 +422,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           <p id="save-status" class="save-note" role="status">
             Автосохранения нет. Перед закрытием сохрани прогресс.
           </p>
-          <button id="menu-close" class="primary-button">Вернуться в мир ↗</button>
-        </section>
-      </div>
-      <div id="dialog-overlay" class="dialog-overlay" hidden>
-        <section
-          class="dialog-card panel"
-          role="dialog"
-          aria-modal="true"
-          aria-labelledby="dialog-name"
-        >
-          <img id="merchant-portrait" alt="Барсук Брун, торговец" />
-          <div class="dialog-copy">
-            <span class="eyebrow">ТОРГОВЕЦ У КОСТРА</span>
-            <h2 id="dialog-name">Брун</h2>
-            <p id="dialog-text"></p>
-            <div class="dialog-options">
-              <button id="dialog-trade">Оружие и доспехи</button
-              ><button id="dialog-road">О тумане</button
-              ><button id="dialog-combat">О хозяине биома</button
-              ><button id="dialog-skip">Пропустить реплику</button
-              ><button id="dialog-leave">Закончить разговор</button>
-            </div>
-          </div>
+          <button id="menu-close" class="primary-button">Вернуться в мир</button>
         </section>
       </div>
       <div id="shop-overlay" class="overlay" hidden>
@@ -401,21 +447,17 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           </nav>
           <div id="shop-items" class="shop-items"></div>
           <div class="shop-pager">
-            <button id="shop-prev">←</button><span id="shop-page">1 / 1</span
-            ><button id="shop-next">→</button>
+            <button id="shop-prev" aria-label="Предыдущие товары">←</button
+            ><span id="shop-page">1 / 1</span
+            ><button id="shop-next" aria-label="Следующие товары">→</button>
           </div>
           <p id="shop-message" class="shop-message" role="status"></p>
-          <button id="shop-close" class="primary-button">Назад к Бруну ↗</button>
+          <button id="shop-close" class="primary-button">Закрыть магазин</button>
           <p id="storage-status" class="save-note">
             Покупки сохранятся только по кнопке «Сохранить прогресс».
           </p>
         </section>
       </div>
-      <aside id="challenge-notice" class="challenge-notice" hidden role="status">
-        <span id="challenge-kicker">ИСПЫТАНИЯ</span>
-        <strong id="challenge-title"></strong>
-        <p id="challenge-description"></p>
-      </aside>
       <div id="loot-overlay" class="overlay" hidden>
         <section
           class="modal loot-modal"
@@ -432,21 +474,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           </div>
           <p id="loot-result" class="loot-result" role="status">Эхо выбирает награду…</p>
           <p id="loot-odds" class="save-note"></p>
-          <button id="loot-close" class="primary-button" disabled>Забрать и вернуться ↗</button>
-        </section>
-      </div>
-      <div id="training-overlay" class="overlay" hidden>
-        <section class="modal training-choice" role="dialog" aria-modal="true">
-          <span class="eyebrow">НОВОЕ ПУТЕШЕСТВИЕ</span>
-          <h2>Пройти обучение?</h2>
-          <p>
-            В безопасном предбиоме Брун объяснит прицел, приёмы оружия, уклонение, фляги, умения,
-            инвентарь и деревни.
-          </p>
-          <div class="choice-actions">
-            <button id="training-yes" class="primary-button">Да, научиться</button
-            ><button id="training-no" class="secondary-button">Нет, сразу в биом</button>
-          </div>
+          <button id="loot-close" class="primary-button" disabled>Забрать и вернуться</button>
         </section>
       </div>
       <div id="story-overlay" class="overlay story-overlay" hidden>
@@ -463,8 +491,13 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
           <h2 id="story-title"></h2>
           <p id="story-text"></p>
           <div class="story-actions">
-            <button id="story-skip" class="secondary-button">Пропустить историю</button
-            ><button id="story-next" class="primary-button">Дальше ↗</button>
+            <button id="story-back" class="secondary-button" aria-keyshortcuts="ArrowLeft" disabled>
+              ← Назад
+            </button>
+            <button id="story-skip" hidden class="secondary-button">Пропустить историю</button
+            ><button id="story-next" class="primary-button" aria-keyshortcuts="ArrowRight">
+              Дальше →
+            </button>
           </div>
         </section>
       </div>
@@ -486,7 +519,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
             ><span class="sample-danger">◉ опасность</span
             ><span class="sample-reward">▣ сундук</span>
           </div>
-          <button id="briefing-next" class="primary-button">Следующая карточка ↗</button
+          <button id="briefing-next" class="primary-button">Следующая карточка</button
           ><button id="briefing-start" class="secondary-button">Сразу к практике</button>
         </section>
       </div>
@@ -494,8 +527,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
         <strong id="lesson-title"></strong>
         <p id="lesson-hint"></p>
         <div id="lesson-keys" class="lesson-keys"></div>
-        <small id="lesson-target"></small
-        ><button id="training-skip" class="secondary-button">Пропустить обучение ↗</button>
+        <small id="lesson-target"></small>
       </aside>
       <div id="confirm-overlay" class="overlay confirm-overlay" hidden>
         <section class="modal" role="dialog" aria-modal="true">

@@ -6,7 +6,6 @@ export type GameState =
   | 'paused'
   | 'intro'
   | 'story'
-  | 'dialog'
   | 'shop'
   | 'menu'
   | 'loot'

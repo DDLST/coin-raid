@@ -157,10 +157,9 @@ export class GameScene extends Phaser.Scene {
     }
     const dt = Math.min(delta, GAME_CONFIG.maxFrameMs) / 1000;
     this.music.update(dt);
-    this.menu.updateNotices(dt);
-    this.quests.updateNotice(dt);
     this.tutorial.updateTeachingUI();
     this.bosses.updateBossCountdown(dt);
+    this.menu.updateNotices(dt);
     if (this.controls.updateGlobal()) {
       return;
     }

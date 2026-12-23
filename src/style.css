@@ -646,58 +646,6 @@ button:disabled {
   width: 100%;
   margin-top: 12px;
 }
-.dialog-overlay {
-  position: fixed;
-  inset: 0;
-  z-index: 25;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  background: #031a1550;
-  padding: 28px;
-}
-.dialog-card {
-  width: min(730px, 100%);
-  padding: 23px;
-  display: flex;
-  gap: 24px;
-  background: #12302bdf;
-}
-.dialog-card img {
-  width: 112px;
-  height: 112px;
-  object-fit: contain;
-  align-self: center;
-}
-.dialog-copy {
-  flex: 1;
-  min-width: 0;
-}
-.dialog-copy h2 {
-  margin: 4px 0 10px;
-  font-size: 26px;
-  font-weight: 550;
-}
-.dialog-copy > p {
-  font-size: 12px;
-  line-height: 1.7;
-  color: #c1d2bc;
-  min-height: 66px;
-  margin: 0 0 17px;
-}
-.dialog-options {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-}
-.dialog-options button {
-  padding: 10px;
-  border-radius: 8px;
-  background: #b9cfb414;
-  border: 1px solid #b5cdb930;
-  color: #d8e7cd;
-  font-size: 11px;
-}
 .intro-overlay {
   position: fixed;
   inset: 0;
@@ -959,30 +907,6 @@ button:disabled {
   }
   .detail {
     font-size: 9px !important;
-  }
-  .dialog-overlay {
-    padding: 15px;
-  }
-  .dialog-card {
-    gap: 12px;
-    padding: 18px 13px;
-  }
-  .dialog-card img {
-    width: 62px;
-    height: 62px;
-    align-self: flex-start;
-    margin-top: 10px;
-  }
-  .dialog-copy h2 {
-    font-size: 22px;
-  }
-  .dialog-copy > p {
-    font-size: 11px;
-    min-height: 80px;
-  }
-  .dialog-options button {
-    font-size: 10px;
-    padding: 9px 5px;
   }
   .intro-caption {
     left: 8%;
@@ -1404,30 +1328,6 @@ button:disabled {
     padding: 7px;
     font-size: 9px;
   }
-  .dialog-overlay {
-    padding: 14px;
-  }
-  .dialog-card {
-    padding: 15px;
-    gap: 16px;
-  }
-  .dialog-card img {
-    width: 77px;
-    height: 77px;
-  }
-  .dialog-copy h2 {
-    font-size: 21px;
-    margin: 3px 0 7px;
-  }
-  .dialog-copy > p {
-    font-size: 10px;
-    min-height: 38px;
-    margin: 0 0 10px;
-  }
-  .dialog-options button {
-    padding: 7px;
-    font-size: 9px;
-  }
   .intro-caption {
     bottom: 14%;
     left: 9%;
@@ -1691,16 +1591,6 @@ button:disabled {
   .detail {
     font-size: 11px !important;
   }
-  .dialog-card {
-    width: min(830px, 100%);
-  }
-  .dialog-copy > p {
-    font-size: 14px;
-    min-height: 95px;
-  }
-  .dialog-options button {
-    font-size: 12px;
-  }
   .save-note {
     font-size: 10px !important;
   }
@@ -1765,6 +1655,34 @@ button:disabled {
 }
 .story-actions button {
   margin: 0;
+  min-height: 44px;
+  flex: 1;
+}
+.story-modal {
+  max-height: calc(100dvh - 32px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+@media (max-width: 520px) {
+  .story-modal {
+    padding: 14px;
+  }
+  .story-actions {
+    gap: 8px;
+  }
+  .story-actions button {
+    padding: 8px 4px;
+    font-size: 14px;
+  }
+  .story-modal h2 {
+    font-size: 21px;
+    margin: 12px 0 8px;
+  }
+  .story-modal p {
+    font-size: 14px;
+    line-height: 1.45;
+    margin-bottom: 12px;
+  }
 }
 .training-panel {
   position: fixed;
@@ -1801,9 +1719,6 @@ button:disabled {
 }
 .confirm-overlay .modal {
   width: min(540px, 100%);
-}
-.dialog-options {
-  grid-template-columns: repeat(3, 1fr);
 }
 .settings-actions #quit-button {
   grid-column: 1/-1;
@@ -1975,12 +1890,6 @@ button:disabled {
 .skill-card.complete b {
   color: #a8d8b9;
 }
-.dialog-options {
-  grid-template-columns: repeat(3, 1fr);
-}
-.dialog-options #dialog-leave {
-  grid-column: 3;
-}
 .audio-settings #audio-track {
   min-height: 30px;
   overflow-wrap: anywhere;
@@ -2029,10 +1938,6 @@ button:disabled {
   .menu-content {
     min-height: 290px;
   }
-  .dialog-copy > p {
-    font-size: 12px;
-    min-height: 55px;
-  }
 }
 @media (max-height: 500px) and (orientation: landscape) {
   .guide {
@@ -2080,9 +1985,6 @@ button:disabled {
   }
   .skill-card strong {
     font-size: 11px;
-  }
-  .dialog-options button {
-    font-size: 10px;
   }
   .counter-ready {
     top: 68px;
@@ -2442,8 +2344,7 @@ button:disabled {
   text-align: center;
 }
 .training-in-menu #lesson-hint,
-.training-in-menu #lesson-target,
-.training-in-menu #training-skip {
+.training-in-menu #lesson-target {
   display: none;
 }
 .training-in-menu .lesson-keys {
@@ -2689,19 +2590,6 @@ body.at-title #toast {
     width: min(270px, 68vw);
   }
 }
-.title-options label {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin: 12px 0;
-  color: #c8c1b4;
-  font-size: 17px;
-}
-.title-options input {
-  width: 19px;
-  height: 19px;
-  accent-color: #b26b50;
-}
 .title-options .secondary-button {
   display: block;
   width: min(240px, 100%);
@@ -2875,229 +2763,9 @@ body.at-title #toast {
   body.at-title .primary-button {
     min-height: 40px;
   }
-  .title-options label {
-    margin: 8px 0;
-    font-size: 14px;
-  }
 }
 
-/* 10.4 — challenges, mastery and touch controls. */
-.challenge-notice {
-  position: fixed;
-  z-index: 19;
-  top: max(92px, calc(env(safe-area-inset-top) + 76px));
-  right: max(15px, env(safe-area-inset-right));
-  width: min(310px, calc(100vw - 30px));
-  padding: 13px 16px;
-  border: 1px solid #a58054;
-  border-left: 4px solid #cdb078;
-  border-radius: 12px;
-  background: linear-gradient(135deg, #243a30f5, #152823f5);
-  box-shadow: 0 6px 25px #06161166;
-  pointer-events: none;
-  animation: challenge-in 0.22s ease-out;
-}
-.challenge-notice.reward {
-  border-color: #8ccfb1;
-}
-.challenge-notice span {
-  font-size: 10px;
-  letter-spacing: 0.12em;
-  color: #d7b97b;
-}
-.challenge-notice strong {
-  display: block;
-  color: #f2e0bd;
-  font-size: 17px;
-  margin: 4px 0;
-}
-.challenge-notice p {
-  font-size: 12px;
-  line-height: 1.35;
-  margin: 0;
-  color: #d4e1d6;
-}
-@keyframes challenge-in {
-  from {
-    opacity: 0;
-    transform: translateY(-8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-  }
-}
-.challenge-grid,
-.mastery-grid {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 10px;
-}
-.mastery-grid {
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  margin: 6px 0 17px;
-}
-.challenge-card,
-.mastery-branch {
-  text-align: left;
-  padding: 14px;
-  border: 1px solid #738f774a;
-  border-radius: 13px;
-  background: linear-gradient(145deg, #263f35, #142c29);
-  color: #dce8d5;
-}
-.challenge-card.complete {
-  border-color: #a6cb9f;
-}
-.challenge-card header,
-.mastery-branch header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 6px;
-}
-.challenge-card header b,
-.mastery-branch header span {
-  color: #e5c98c;
-  font-size: 24px;
-}
-.challenge-card header span,
-.challenge-card small,
-.mastery-branch small {
-  color: #a8c9be;
-  font-size: 11px;
-}
-.challenge-card h3,
-.mastery-branch h3 {
-  font-size: 15px;
-  margin: 6px 0;
-}
-.challenge-card p,
-.mastery-branch p {
-  font-size: 12px;
-  line-height: 1.35;
-  margin: 6px 0;
-}
-.challenge-card progress {
-  width: 100%;
-  height: 8px;
-  accent-color: #a8cb9c;
-}
-.challenge-card footer {
-  padding-top: 8px;
-  border-top: 1px solid #a2be9b30;
-  margin-top: 9px;
-}
-.challenge-card footer strong {
-  font-size: 11px;
-  color: #e5c98c;
-}
-.section-heading {
-  margin: 9px 0 4px;
-  text-align: left;
-  font-size: 15px;
-  color: #e4ca90;
-}
-.mastery-nodes {
-  display: flex;
-  flex-direction: column;
-  gap: 11px;
-  position: relative;
-  margin: 8px 0;
-}
-.mastery-nodes::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: 4px;
-  bottom: 4px;
-  width: 2px;
-  background: #bb9e6570;
-}
-.mastery-nodes button {
-  position: relative;
-  min-height: 35px;
-  border: 1px solid #a2bc9766;
-  border-radius: 8px;
-  background: #18322e;
-  color: #e5d0a0;
-  font-weight: 700;
-}
-.mastery-nodes button.learned {
-  opacity: 1;
-  background: #466d53;
-  border-color: #b1d49d;
-  color: white;
-}
-.mastery-branch header {
-  justify-content: flex-start;
-}
-.shop-modal {
-  background: linear-gradient(150deg, #2c4135, #152b28 48%, #102320);
-}
-#shop-wallet {
-  padding: 9px 14px;
-  background: #172a25;
-  border: 1px solid #b7985c7d;
-  border-radius: 10px;
-  color: #edd19a;
-  white-space: nowrap;
-}
-.shop-card.item-card {
-  height: auto;
-  border: 1px solid #a4bfa24a;
-  background: linear-gradient(165deg, #29463b, #152b28);
-  padding: 10px;
-  gap: 5px;
-}
-.shop-card.item-card.equipped {
-  border-color: #a7d29b;
-}
-.item-preview {
-  position: relative;
-  width: 100%;
-  min-height: 85px;
-  display: grid;
-  place-items: center;
-  background: radial-gradient(ellipse, #b9ae6935, transparent 72%);
-}
-.item-preview img {
-  object-fit: contain;
-}
-.item-preview small {
-  position: absolute;
-  top: 0;
-  right: 0;
-  color: #e6d7aa;
-  background: #122e268f;
-  padding: 3px 6px;
-  border-radius: 5px;
-  font-size: 10px;
-}
-.item-stats {
-  display: flex;
-  gap: 4px;
-  width: 100%;
-  margin: 2px 0;
-}
-.item-stats span {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-  padding: 4px 1px;
-  background: #122721;
-  border-radius: 6px;
-  color: #9fbdad;
-  font-size: 9px;
-}
-.item-stats b {
-  font-size: 15px;
-  color: #e6d6b1;
-}
-.checkpoint-banner {
-  top: max(65px, calc(env(safe-area-inset-top) + 56px));
-}
+/* Сенсорное управление */
 #touch-controls {
   display: none;
 }
@@ -3232,23 +2900,8 @@ body.touch-mode .training-panel #lesson-target,
 body.touch-mode .training-panel .lesson-keys {
   display: none;
 }
-body.touch-mode #training-skip {
-  min-height: 32px;
-  padding: 5px 10px;
-}
 body.touch-mode .training-panel.training-in-menu {
   display: none;
-}
-body.touch-mode .challenge-notice {
-  top: max(61px, calc(env(safe-area-inset-top) + 52px));
-  width: min(250px, 65vw);
-  padding: 8px 10px;
-}
-body.touch-mode .challenge-notice strong {
-  font-size: 14px;
-}
-body.touch-mode .challenge-notice p {
-  font-size: 11px;
 }
 body.touch-mode #counter-ready {
   top: auto;
@@ -3260,13 +2913,11 @@ body.touch-mode #achievement-banner {
   bottom: 216px;
   max-width: 90vw;
 }
-body.touch-mode .overlay,
-body.touch-mode .dialog-overlay {
+body.touch-mode .overlay {
   overflow-y: auto;
   overscroll-behavior: contain;
 }
-body.touch-mode .modal,
-body.touch-mode .dialog-card {
+body.touch-mode .modal {
   max-height: calc(100dvh - 20px);
   overflow-y: auto;
   overscroll-behavior: contain;
@@ -3274,12 +2925,11 @@ body.touch-mode .dialog-card {
 body.touch-mode .menu-tabs button,
 body.touch-mode .shop-tabs button,
 body.touch-mode .equipment-tabs button,
-body.touch-mode .dialog-options button,
 body.touch-mode .modal .primary-button,
 body.touch-mode .modal .secondary-button,
 body.touch-mode .shop-card button,
 body.touch-mode .skill-card button,
-body.touch-mode .mastery-nodes button {
+body.touch-mode .skill-switch button {
   min-height: 44px;
 }
 body.touch-mode .menu-content {
@@ -3291,16 +2941,6 @@ body.touch-mode .shop-items {
   max-height: none;
 }
 @media (max-width: 700px) {
-  .mastery-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .challenge-grid {
-    grid-template-columns: 1fr;
-  }
-  .challenge-card,
-  .mastery-branch {
-    padding: 10px;
-  }
   body.touch-mode .hero-hud {
     width: min(155px, 42vw);
   }
@@ -3330,9 +2970,6 @@ body.touch-mode .shop-items {
   body.touch-mode .menu-tabs {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
-  }
-  body.touch-mode .dialog-card {
-    max-width: 96vw;
   }
 }
 @media (orientation: landscape) and (max-height: 550px) {
@@ -3364,12 +3001,7 @@ body.touch-mode .shop-items {
     bottom: 75px;
     max-width: 40vw;
   }
-  body.touch-mode .challenge-notice {
-    width: 230px;
-    top: 49px;
-  }
-  body.touch-mode .modal,
-  body.touch-mode .dialog-card {
+  body.touch-mode .modal {
     max-height: calc(100dvh - 12px);
   }
 }
@@ -3387,5 +3019,39 @@ body.touch-mode .toast {
   body.touch-mode .toast {
     bottom: 69px;
     max-width: 45vw;
+  }
+}
+
+@media (orientation: landscape) and (max-height: 520px) and (min-width: 560px) {
+  .story-modal {
+    display: grid;
+    grid-template-columns: 37% 1fr;
+    column-gap: 16px;
+    align-items: center;
+  }
+  .story-top,
+  .story-actions {
+    grid-column: 1/-1;
+  }
+  .story-modal canvas {
+    grid-column: 1;
+    grid-row: 2/4;
+    max-height: 46dvh;
+    object-fit: contain;
+  }
+  .story-modal h2,
+  .story-modal p {
+    grid-column: 2;
+  }
+  .story-modal h2 {
+    font-size: 19px;
+    margin: 0 0 6px;
+  }
+  .story-modal p {
+    line-height: 1.4;
+    margin: 0;
+  }
+  .story-actions {
+    margin-top: 12px;
   }
 }

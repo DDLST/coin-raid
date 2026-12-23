@@ -40,7 +40,6 @@ export class WorldState {
     village: number;
     role: Role;
     sprite: Phaser.GameObjects.Image;
-    gesture: Phaser.GameObjects.Graphics;
     near: boolean;
     greetUntil: number;
   }[] = [];

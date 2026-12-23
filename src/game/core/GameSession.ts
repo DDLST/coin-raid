@@ -7,6 +7,7 @@ export class GameSession {
   constructor(private readonly context: GameScene) {}
 
   reset(): void {
+    this.context.element('liberation').hidden = true;
     const { hero, journey, ui, worldState, flow } = this.context;
     this.context.world.clearActors();
     this.context.enemySpawner.reset();
@@ -23,6 +24,8 @@ export class GameSession {
 
   advance(dt: number): void {
     const { journey, worldState, visuals } = this.context;
+    if (worldState.area === 'tutorial' && this.context.tutorial.practicing)
+      this.context.tutorial.practiceElapsed += dt;
     journey.elapsed += dt;
     visuals.animationTime += dt;
     journey.dirty = true;
@@ -32,8 +35,8 @@ export class GameSession {
     const progress = journey.progress[worldState.regionIndex];
     if (!progress.cleared) {
       progress.elapsed += dt;
+      advanceQuests(journey.quests[worldState.regionIndex], dt);
     }
-    advanceQuests(journey.quests[worldState.regionIndex], dt);
   }
 
   updateMode(dt: number): void {
@@ -46,9 +49,6 @@ export class GameSession {
         break;
       case 'dying':
         this.context.player.updateDeath(dt);
-        break;
-      case 'dialog':
-        this.context.village.updateDialog(dt);
         break;
       case 'loot':
         this.context.loot.updateLoot(dt);

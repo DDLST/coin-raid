@@ -1,4 +1,3 @@
-import Phaser from 'phaser';
 import {
   BRIEFING_CARDS,
   LESSON_CUES,
@@ -15,6 +14,10 @@ import { lessonPoint } from './TutorialLayout';
 
 /** Вводные карточки, практические уроки и подсказки обучения. */
 export class TutorialSystem {
+  practiceElapsed = 0;
+  get practicing(): boolean {
+    return this.trainingArea() && LESSONS[this.context.journey.lessonIndex]?.event === 'beacon';
+  }
   private cueIndex = -2;
   private exitCue = false;
   private highlighted: Element[] = [];
@@ -37,7 +40,7 @@ export class TutorialSystem {
     this.context.element('briefing-page').textContent =
       `${ui.briefingPage + 1} / ${BRIEFING_CARDS.length}`;
     this.context.element('briefing-next').textContent =
-      ui.briefingPage === BRIEFING_CARDS.length - 1 ? 'Начать практику ↗' : 'Следующая карточка ↗';
+      ui.briefingPage === BRIEFING_CARDS.length - 1 ? 'Начать практику' : 'Следующая карточка';
   }
   startLessons(): void {
     this.context.element('briefing-overlay').hidden = true;
@@ -50,6 +53,7 @@ export class TutorialSystem {
   }
   teachingPoint(): Point | null {
     const { worldState, journey, visuals } = this.context;
+    if (this.practicing && worldState.area === 'tutorial') return TUTORIAL_CONFIG.practiceGoal;
     if (journey.lessonIndex === 8)
       return worldState.chests.find((c) => c.quest === 'training' && !c.opened) ?? null;
     const h = worldState.houses.find((h) => h.village === -1 && h.role === 'smith')!;
@@ -67,35 +71,10 @@ export class TutorialSystem {
       worldState.area === 'interior',
     );
   }
-  drawTeachingCue(g: Phaser.GameObjects.Graphics): void {
-    const { journey, visuals } = this.context;
-    this.context.routeGuide.draw(g);
+  drawTeachingCue(): void {
     const training =
-      this.trainingArea() && !journey.tutorialFinished && this.context.flow.state === 'playing';
-    const target = training ? this.teachingPoint() : null;
-    if (!target) {
-      return;
-    }
-    const dx = target.x - visuals.player.x;
-    const dy = target.y - visuals.player.y;
-    const d = Math.hypot(dx, dy) || 1;
-    const pulse = Math.sin(visuals.animationTime * 5) * 3;
-    g.lineStyle(3, 0xead394, 0.85);
-    g.strokeCircle(target.x, target.y, 27 + pulse);
-    if (d > 60) {
-      const a = Math.atan2(dy, dx);
-      const x = visuals.player.x + (dx / d) * 65;
-      const y = visuals.player.y + (dy / d) * 65;
-      g.fillStyle(0xffdc91, 0.85);
-      g.fillTriangle(
-        x + Math.cos(a) * 12,
-        y + Math.sin(a) * 12,
-        x + Math.cos(a + 2.4) * 9,
-        y + Math.sin(a + 2.4) * 9,
-        x + Math.cos(a - 2.4) * 9,
-        y + Math.sin(a - 2.4) * 9,
-      );
-    }
+      this.trainingArea() && !this.context.journey.tutorialFinished && this.context.flow.playing;
+    this.context.routeGuide.draw(training ? this.teachingPoint() : null);
   }
   updateTeachingUI(): void {
     const { worldState, journey, ui } = this.context;
@@ -146,6 +125,7 @@ export class TutorialSystem {
     journey.progress[0].coins = 0;
     this.context.flow.transitionTo('playing');
     ui.briefingPage = 0;
+    this.practiceElapsed = 0;
     journey.lessonIndex = 0;
     journey.lessonProgress = 0;
     this.context.element('training-panel').hidden = true;
@@ -181,6 +161,7 @@ export class TutorialSystem {
   }
   prepareLesson(): void {
     const { hero, worldState, journey } = this.context;
+    if (this.practicing) this.practiceElapsed = 0;
     if (journey.lessonIndex === TUTORIAL_CONFIG.coinLesson) {
       for (const point of trainingCoinPoints()) {
         this.context.economy.spawnCoin(0, false, point);
@@ -247,20 +228,23 @@ export class TutorialSystem {
     const lesson = LESSONS[Math.min(journey.lessonIndex, LESSONS.length - 1)];
     const mobileHints = [
       'Передвинь джойстик вправо до светящегося круга.',
-      'Двигайся к осколкам — они собираются автоматически.',
-      'Подойди к скелету. Удерживай «Атака»: цель выбирается автоматически.',
+      'Собери три осколка, чтобы вернуть клинок. В каждом биоме его нужно восстанавливать.',
+      'Подойди к скелету. Удерживай «Атака» для трёх ударов. Прицел автоматический.',
       'Дождись красной метки, нажми «Парир.» перед ударом, затем «Атака» по золотой метке.',
-      'Нажми «Уклонение» и двигайся в нужную сторону.',
+      'Выбери направление и нажми «Уклонение». Перекат тратит силы и защищает от удара.',
       'Нажми «Фляга», чтобы восстановить здоровье.',
-      'Нажми «Ульта», когда заряд готов.',
-      'Открой меню ☰, затем вкладку «Вещи».',
+      'Нажми «Ульта». В бою заряд дают попадания и осколки.',
+      'Открой ☰ → Вещи. Здесь меняют броню и оружие. Сохраняй прогресс в меню вручную.',
       'Подойди к сундуку, нажми «Открыть сундук» и дождись случайной награды.',
-      'Подойди к двери кузницы, нажми кнопку входа. Внутри подойди к Бруну и поговори.',
-      'Победи двух скелетов. Красная метка предупреждает об атаке.',
+      'Войди в кузницу и открой «Оружие» рядом с Бруном. Броню продают в мастерской.',
+      'Победи двух скелетов. Следи за красными метками. В биоме собери нужное число осколков, чтобы вызвать босса.',
     ];
-    const hint = this.context.touch.enabled
-      ? (mobileHints[journey.lessonIndex] ?? lesson.hint)
-      : lesson.hint;
+    const hint =
+      worldState.area === 'interior' && worldState.interiorRole !== 'smith'
+        ? 'Выйди через дверь внизу и следуй по золотым стрелкам.'
+        : this.context.touch.enabled
+          ? (mobileHints[journey.lessonIndex] ?? lesson.hint)
+          : lesson.hint;
     this.context.element('lesson-title').textContent =
       `${journey.lessonIndex + 1}/${LESSONS.length} · ${lesson.title}`;
     this.context.element('lesson-hint').textContent =
@@ -278,11 +262,11 @@ export class TutorialSystem {
     this.context.element('lesson-target').textContent = journey.lessonIndex === 0 ? '' : cue.label;
     this.updateTeachingUI();
   }
-  finishTutorial(skipped = false): void {
+  private finishTutorial(): void {
     const { worldState, journey } = this.context;
-    if (!this.trainingArea()) return;
-    this.context.telemetry.record('tutorial_finished', { skipped });
-    journey.tutorialCompleted = !skipped;
+    if (!this.trainingArea() || journey.lessonIndex < LESSONS.length) return;
+    this.context.telemetry.record('tutorial_finished', { skipped: false });
+    journey.tutorialCompleted = true;
     journey.tutorialFinished = true;
     journey.lessonIndex = LESSONS.length;
     this.context.achievements.syncAchievements();
@@ -306,9 +290,7 @@ export class TutorialSystem {
     worldState.interiorReturn = 'village';
     this.updateTeachingUI();
     this.context.menu.toast(
-      skipped
-        ? 'Обучение пропущено. Двигайся на восток к роще.'
-        : 'Обучение завершено. Двигайся на восток к роще.',
+      'Обучение завершено. Иди на восток, верни клинок осколками и победи босса.',
     );
   }
   updateProgress(): boolean {
@@ -318,6 +300,11 @@ export class TutorialSystem {
     }
     if (journey.lessonIndex === 0 && visuals.player.x > TUTORIAL_CONFIG.movementGoalX) {
       this.lessonEvent('move');
+    }
+    if (this.practicing && this.practiceElapsed < TUTORIAL_CONFIG.practiceTime) {
+      const goal = TUTORIAL_CONFIG.practiceGoal;
+      if (Math.hypot(visuals.player.x - goal.x, visuals.player.y - goal.y) < 48)
+        this.lessonEvent('beacon');
     }
     if (!journey.tutorialFinished) {
       return false;

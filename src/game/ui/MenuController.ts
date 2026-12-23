@@ -12,6 +12,7 @@ import {
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { armorFor, MASTERY_BRANCHES, weaponFor } from '../progression/PlayerProgression';
+import { branchArt } from '../rendering/GroveArt';
 import { pageCount } from './Pagination';
 
 /** Меню, пауза, справка, начальный экран и подтверждение выхода. */
@@ -33,6 +34,7 @@ export class MenuController {
   toggleMenu(): void {
     const { ui } = this.context;
     if (this.context.flow.state === 'menu') {
+      if (ui.menuTab === 'quests') ui.menuTab = 'overview';
       this.context.flow.transitionTo(ui.menuReturn);
       this.context.element('menu-overlay').hidden = true;
       this.context.controls.resetInput();
@@ -46,12 +48,15 @@ export class MenuController {
       return;
     }
     ui.menuReturn = this.context.flow.state;
+    const panel = this.context.element('menu-overlay').querySelector('.menu-modal');
+    if (panel) panel.scrollTop = 0;
     this.context.flow.transitionTo('menu');
     this.context.controls.resetInput();
     this.hideModal();
     this.syncGuide();
     this.context.element('interaction').hidden = true;
     this.context.element('menu-overlay').hidden = false;
+    this.context.element('menu-title').closest('.modal')?.scrollTo(0, 0);
     this.renderMenu();
   }
 
@@ -59,6 +64,12 @@ export class MenuController {
     const { journey, ui } = this.context;
     this.context.hud.updateHUD();
     this.context.saves.refreshSaveUI();
+    this.context.element('menu-title').textContent =
+      ui.menuTab === 'skills'
+        ? 'Дерево навыков'
+        : ui.menuTab === 'quests'
+          ? 'Журнал испытаний'
+          : 'Путешествие';
     this.context.element('menu-wallet').textContent = `◈ ${journey.profile.coins}`;
     for (const tab of [
       'overview',
@@ -104,17 +115,22 @@ export class MenuController {
     const { journey } = this.context;
     const style = weaponFor(journey.profile).style;
     const seals = this.context.seals();
-    this.context.element('skill-points').textContent =
-      `Искры: ${journey.profile.skillPoints} · печати ${seals}/${REGIONS.length}`;
+    const { ui } = this.context;
+    const tree = ui.skillView === 'tree';
+    this.context.element('tree-panel').hidden = !tree;
+    this.context.element('moves-panel').hidden = tree;
+    this.context.element('tree-tab').setAttribute('aria-pressed', String(tree));
+    this.context.element('moves-tab').setAttribute('aria-pressed', String(!tree));
+    this.context.element('skill-points').textContent = `Искры ✦ ${journey.profile.skillPoints}`;
+    if (tree) {
+      this.renderTree();
+      return;
+    }
     this.context.element<HTMLButtonElement>('skill-reset').disabled = !SKILL_TREE.some(
       (s) => s.style === style && journey.profile.skills.includes(s.id),
     );
     this.context.element('skill-weapon').textContent =
-      `Ветка: ${weaponFor(journey.profile).name}. Верни искры, чтобы сменить сборку; другая ветка выбирается во «Вещах».`;
-    this.context.element('mastery-items').innerHTML = MASTERY_BRANCHES.map((branch) => {
-      const rank = journey.profile.mastery[branch.id];
-      return `<article class="mastery-branch"><header><span>${branch.icon}</span><h3>${branch.title}</h3></header><p>${branch.description}</p><div class="mastery-nodes">${[1, 2, 3].map((level) => `<button data-mastery="${branch.id}" ${level !== rank + 1 || journey.profile.skillPoints < level ? 'disabled' : ''} class="${level <= rank ? 'learned' : ''}" aria-label="${branch.title}, уровень ${level}, ${level} искр">${level <= rank ? '✓' : level + ' ✦'}</button>`).join('')}</div><small>Уровень ${rank}/3</small></article>`;
-    }).join('');
+      `${weaponFor(journey.profile).name} · печати ${seals}/${REGIONS.length}`;
     this.context.element('skill-items').innerHTML = SKILL_TREE.filter((s) => s.style === style)
       .map((s) => {
         const known = journey.profile.skills.includes(s.id);
@@ -130,6 +146,42 @@ export class MenuController {
       .join('');
   }
 
+  private renderTree(): void {
+    const {
+      journey: { profile },
+      ui,
+    } = this.context;
+    const nodes = this.context.element('mastery-items');
+    // При выборе обновляются только отметки и описание. Клавиатурный фокус остаётся на ветке.
+    if (!nodes.childElementCount)
+      nodes.innerHTML = MASTERY_BRANCHES.map(
+        (b) =>
+          `<button data-branch="${b.id}"><img src="${branchArt[b.id]}" alt=""><strong>${b.title}</strong>
+       <span aria-hidden="true"><i></i><i></i><i></i></span></button>`,
+      ).join('');
+    for (const b of MASTERY_BRANCHES) {
+      const node = nodes.querySelector<HTMLButtonElement>(`[data-branch="${b.id}"]`)!;
+      const level = profile.mastery[b.id];
+      node.setAttribute('aria-pressed', String(ui.branch === b.id));
+      node.setAttribute('aria-label', `${b.title}, уровень ${level} из 3`);
+      node
+        .querySelectorAll('i')
+        .forEach((dot, index) => dot.classList.toggle('lit', index < level));
+    }
+    const branch = MASTERY_BRANCHES.find((b) => b.id === ui.branch)!;
+    const level = profile.mastery[branch.id];
+    const cost = level + 1;
+    const bonus = (n: number) => (n * branch.gain > 0 ? '+' : '') + n * branch.gain + '%';
+    this.context.element('branch-name').textContent = `${branch.title} · ${level}/3`;
+    this.context.element('branch-description').textContent =
+      `${bonus(level)}${level < 3 ? ' → ' + bonus(level + 1) : ''} ${branch.effect}`;
+    const action = this.context.element<HTMLButtonElement>('learn-mastery');
+    action.disabled = level >= 3 || cost > profile.skillPoints;
+    action.dataset.mastery = branch.id;
+    action.textContent =
+      level >= 3 ? 'Максимум' : `${action.disabled ? 'Нужно' : 'Улучшить'} · ${cost} ✦`;
+  }
+
   renderEquipment(): void {
     const { hero, journey, ui } = this.context;
     const items =
@@ -141,6 +193,7 @@ export class MenuController {
       ui.equipmentPage,
       false,
     );
+    this.context.element('equipment-page').parentElement!.hidden = pages === 1;
     this.context.element('equipment-page').textContent = `${ui.equipmentPage + 1} / ${pages}`;
     this.context.element<HTMLButtonElement>('equipment-prev').disabled = ui.equipmentPage === 0;
     this.context.element<HTMLButtonElement>('equipment-next').disabled =
@@ -173,6 +226,9 @@ export class MenuController {
     const guide = this.context.element('guide');
     const toggle = this.context.element('guide-toggle');
     this.context.touch.sync();
+    this.context.element('trial-button').hidden = !flow.playing;
+    this.context.element('mastery-button').hidden = !flow.playing;
+    this.context.quests.updateTracker();
     const expanded = flow.playing && ui.guideWanted && !this.context.touch.enabled;
     if (dock.hidden === flow.playing) {
       dock.hidden = !flow.playing;
@@ -213,8 +269,8 @@ export class MenuController {
     this.showModal(
       'ПАУЗА',
       'Мир ждёт тебя.',
-      'Время остановлено. Tab открывает вещи, навыки и испытания. Для следующего запуска сохрани прогресс вручную.',
-      'Снять паузу ↗',
+      'Время остановлено. Tab открывает меню. Дерево и часы вверху открывают навыки и испытания. Для следующего запуска сохрани прогресс вручную.',
+      'Снять паузу',
       false,
     );
     this.context.element('restart-button').hidden = false;
@@ -224,10 +280,7 @@ export class MenuController {
   primaryAction(): void {
     this.context.audio.unlock();
     if (this.context.flow.state === 'ready') {
-      this.context.story.newJourney(
-        this.context.element<HTMLInputElement>('start-training').checked,
-        this.context.element<HTMLInputElement>('start-story').checked,
-      );
+      this.context.story.newJourney();
     } else if (this.context.flow.state === 'paused') {
       this.togglePause();
     } else if (this.context.flow.state === 'won') {
@@ -329,7 +382,14 @@ export class MenuController {
   }
   updateNotices(dt: number): void {
     const { ui } = this.context;
-    if (this.context.flow.playing && ui.checkpointBannerLeft > 0) {
+    const urgent = ui.bossDigitLeft > 0 || this.context.hero.counterLeft > 0;
+    const checkpoint = this.context.flow.playing && ui.checkpointBannerLeft > 0 && !urgent;
+    this.context.element('toast').hidden =
+      urgent ||
+      checkpoint ||
+      (this.context.touch.enabled && !this.context.element('interaction').hidden);
+    this.context.element('checkpoint-banner').hidden = !checkpoint;
+    if (checkpoint) {
       ui.checkpointBannerLeft = Math.max(0, ui.checkpointBannerLeft - dt);
       if (ui.checkpointBannerLeft === 0) {
         this.context.element('checkpoint-banner').hidden = true;

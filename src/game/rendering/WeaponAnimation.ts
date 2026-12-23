@@ -119,8 +119,8 @@ export function weaponPose(
     w.style === 'spear' ||
     w.style === 'axe' ||
     (w.style === 'sword' && ((combo === 2 && time >= 0) || motion.guard === true));
-  const bob = motion.runPhase === undefined ? 0 : Math.sin(motion.runPhase) * 1.8;
-  let handX = side * (both ? 13 : 16) + Math.cos(face) * extension + Math.cos(angle) * power * 3;
+  const bob = motion.runPhase === undefined ? 0 : Math.sin(motion.runPhase) * 2.2;
+  let handX = side * (both ? 12 : 15) + Math.cos(face) * extension + Math.cos(angle) * power * 3;
   let handY = -10 + Math.sin(face) * extension * 0.55 + Math.sin(angle) * power * 3 + bob;
   let otherX = -side * 13;
   let otherY = -4 - bob;

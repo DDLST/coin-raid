@@ -14,7 +14,6 @@ export class JourneyState {
   lessonProgress = 0;
   tutorialFinished = false;
   tutorialCompleted = false;
-  wantsTraining = false;
   storyClosing = false;
   storyIndex = 0;
   storyTime = 0;

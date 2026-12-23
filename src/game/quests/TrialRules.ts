@@ -9,61 +9,66 @@ export type Quest = {
   elapsed: number;
   limit: number;
   complete: boolean;
+  sparksEarned: number;
   failed: boolean;
-  kills: number[];
+  discovered: boolean;
 };
+// В каждой области одно испытание. В первой, третьей и четвёртой сохранены условия уникальных наград.
+export const BIOME_TRIALS = [
+  ['focus', 'Тишина рощи'],
+  ['sprint', 'Эхо руин'],
+  ['triple', 'Кровавая луна'],
+  ['focus', 'Сквозь пепел'],
+  ['sprint', 'Белый вихрь'],
+  ['triple', 'Гул катакомб'],
+  ['sprint', 'Вслед за грозой'],
+  ['focus', 'Сердце леса'],
+] as const satisfies readonly (readonly [Quest['id'], string])[];
+
+export const TRIAL_SPARKS = 3;
+
 export function newQuests(region: number): Quest[] {
+  const [id, name] = BIOME_TRIALS[region];
+  const t = TRIAL_CONFIG;
+  const target =
+    id === 'focus'
+      ? t.focusHits
+      : id === 'triple'
+        ? t.tripleKills
+        : t.sprintTarget + region * t.sprintTargetPerRegion;
+  const limit =
+    id === 'focus'
+      ? t.focusSeconds
+      : id === 'triple'
+        ? t.tripleSeconds
+        : t.sprintSeconds + region * t.sprintSecondsPerRegion;
+  const description = {
+    focus: `Попади по врагам ${target} раз подряд за ${limit} с. Полученный урон прерывает серию.`,
+    triple: `Одолей ${target} противников за ${limit} с. Отсчёт начинается с первой победы.`,
+    sprint: `Собери осколки за ${limit} с. Нужно подобрать ${target} шт. с земли.`,
+  }[id];
   return [
     {
-      id: 'sprint',
-      name: 'Сила на время',
-      description: `Подбери ${TRIAL_CONFIG.sprintTarget + region * TRIAL_CONFIG.sprintTargetPerRegion} осколков за ${TRIAL_CONFIG.sprintSeconds + region * TRIAL_CONFIG.sprintSecondsPerRegion} секунд.`,
+      id,
+      name,
+      description,
+      target,
+      limit,
       progress: 0,
-      target: TRIAL_CONFIG.sprintTarget + region * TRIAL_CONFIG.sprintTargetPerRegion,
       elapsed: 0,
-      limit: TRIAL_CONFIG.sprintSeconds + region * TRIAL_CONFIG.sprintSecondsPerRegion,
       complete: false,
+      sparksEarned: 0,
       failed: false,
-      kills: [],
-    },
-    {
-      id: 'triple',
-      name: 'Разорвать строй',
-      description: `Победи ${TRIAL_CONFIG.tripleKills} любых противников за ${TRIAL_CONFIG.tripleSeconds} секунд.`,
-      progress: 0,
-      target: TRIAL_CONFIG.tripleKills,
-      elapsed: 0,
-      limit: TRIAL_CONFIG.tripleSeconds,
-      complete: false,
-      failed: false,
-      kills: [],
-    },
-    {
-      id: 'focus',
-      name: 'Чистая серия',
-      description: `Попади по врагам ${TRIAL_CONFIG.focusHits} раз, не получив урон.`,
-      progress: 0,
-      target: TRIAL_CONFIG.focusHits,
-      elapsed: 0,
-      limit: 0,
-      complete: false,
-      failed: false,
-      kills: [],
+      discovered: false,
     },
   ];
 }
+
 export function advanceQuests(quests: Quest[], dt: number): void {
   for (const quest of quests) {
-    if (!quest.complete && !quest.failed) {
-      quest.elapsed += dt;
-      if (quest.id === 'sprint' && quest.elapsed > quest.limit) {
-        quest.failed = true;
-      }
-      if (quest.id === 'triple') {
-        quest.kills = quest.kills.filter((t) => quest.elapsed - t <= quest.limit);
-        quest.progress = quest.kills.length;
-      }
-    }
+    if (quest.complete || quest.failed || (quest.id === 'triple' && !quest.progress)) continue;
+    quest.elapsed = Math.min(quest.limit, quest.elapsed + dt);
+    quest.failed = quest.elapsed >= quest.limit;
   }
 }
 export function questEvent(quests: Quest[], event: 'pickup' | 'kill' | 'hit' | 'hurt'): Quest[] {
@@ -76,9 +81,7 @@ export function questEvent(quests: Quest[], event: 'pickup' | 'kill' | 'hit' | '
       quest.progress++;
     }
     if (quest.id === 'triple' && event === 'kill') {
-      quest.kills = quest.kills.filter((t) => quest.elapsed - t <= quest.limit);
-      quest.kills.push(quest.elapsed);
-      quest.progress = quest.kills.length;
+      quest.progress++;
     }
     if (quest.id === 'focus' && event === 'hit') {
       quest.progress++;
