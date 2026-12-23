@@ -1657,9 +1657,87 @@ body.touch-mode #mastery-count {
   filter: drop-shadow(0 0 4px #ffbd54);
 }
 
-/* В широком HUD прижимаем группу кнопок к правому краю. */
-@media (orientation: landscape) and (min-width: 701px) {
+/* На телефоне каждая кнопка занимает свою колонку даже при повороте. */
+@media (orientation: landscape) {
+  body.touch-mode .game-hud {
+    display: grid;
+    grid-template-columns: minmax(0, 30%) minmax(0, 1fr) max(0px, calc(30% - 144px)) repeat(3, 48px);
+    gap: 0;
+    align-items: start;
+  }
+  body.touch-mode .game-hud .hero-hud {
+    max-width: 100%;
+  }
+  body.touch-mode .game-hud .journey-indicator {
+    position: static;
+    transform: none;
+    justify-self: center;
+    max-width: calc(100% - 8px);
+    min-width: 0;
+    grid-template-columns: minmax(0, 1fr);
+    padding-inline: 4px;
+  }
+  body.touch-mode .game-hud .tiny-status {
+    flex-wrap: wrap;
+    max-width: 100%;
+    white-space: normal;
+    row-gap: 2px;
+  }
+  body.touch-mode .game-hud :is(#trial-button, #mastery-button, #menu-button) {
+    grid-row: 1;
+    justify-self: end;
+    margin: 0;
+    width: 44px;
+    height: 44px;
+  }
   body.touch-mode #trial-button {
-    margin-left: auto;
+    grid-column: 4;
+  }
+  body.touch-mode #mastery-button {
+    grid-column: 5;
+  }
+  body.touch-mode #menu-button {
+    grid-column: 6;
+  }
+}
+
+/* Вертикальная заставка использует правую часть исходной иллюстрации. */
+@media (orientation: portrait) and (pointer: coarse),
+  (orientation: portrait) and (max-width: 700px) {
+  body.at-title #overlay {
+    flex-direction: column;
+    padding: 0 0 max(14px, env(safe-area-inset-bottom));
+    background-size: 0 0;
+    overflow-y: auto;
+  }
+  body.at-title #overlay::before {
+    position: relative;
+    flex: 1 0 34dvh;
+    width: 100%;
+    max-height: 115vw;
+    background-image: inherit;
+    mask-image: linear-gradient(black 78%, transparent);
+    background-position: right center;
+    background-size: auto 100%;
+    background-repeat: no-repeat;
+  }
+  body.at-title .start-modal {
+    flex: none;
+    width: min(88vw, 440px);
+    text-align: center;
+  }
+  body.at-title #modal-title {
+    font-size: clamp(34px, 11vw, 56px);
+    margin: 6px 0 10px;
+  }
+  body.at-title #modal-description,
+  body.at-title #title-controls-note {
+    margin: 0 auto 10px;
+    line-height: 1.35;
+    font-size: 14px;
+  }
+  body.at-title :is(.primary-button, .secondary-button, .save-note, #title-status) {
+    margin-inline: auto;
+    text-align: center;
   }
 }
