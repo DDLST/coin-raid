@@ -1,3 +1,4 @@
+import { prepareRevival, resolveDeath } from './Revival';
 import Phaser from 'phaser';
 import {
   COUNTER_WINDOW,
@@ -24,6 +25,7 @@ import { clearLine, moveCircle, type Point } from '../world/Navigation';
 
 /** Движение, здоровье, лечение и уклонение героя. */
 export class PlayerController {
+  private revival?: Promise<boolean>;
   constructor(private readonly context: GameScene) {}
   updateAim(): void {
     const { hero, ui, visuals } = this.context;
@@ -305,7 +307,8 @@ export class PlayerController {
       hero.deathLeft = GAME_CONFIG.deathDuration;
       this.context.controls.resetInput();
       this.context.actors.drawActors();
-      this.context.menu.toast('Ты пал. Костёр хранит твоё эхо.');
+      this.revival = prepareRevival(this.context);
+      if (!this.revival) this.context.menu.toast('Ты пал. Костёр хранит твоё эхо.');
     }
   }
 
@@ -322,7 +325,8 @@ export class PlayerController {
 
   updateDeath(dt: number): void {
     const { hero, visuals } = this.context;
-    hero.deathLeft -= dt;
+    if (hero.deathLeft <= 0) return;
+    hero.deathLeft = Math.max(0, hero.deathLeft - dt);
     visuals.animationTime += dt;
     visuals.player
       .setAngle(
@@ -334,7 +338,9 @@ export class PlayerController {
       .setAlpha(Math.max(GAME_CONFIG.deathMinAlpha, hero.deathLeft / GAME_CONFIG.deathDuration));
     visuals.armorSprite.setVisible(false);
     if (hero.deathLeft <= 0) {
-      this.context.world.respawn();
+      if (this.revival) void resolveDeath(this.context, this.revival);
+      else this.context.world.respawn();
+      this.revival = undefined;
     }
   }
 

@@ -472,6 +472,7 @@ export class InputController {
   }
 
   updateGlobal(): boolean {
+    if (this.context.flow.state === 'dying') return false;
     const { flow, ui } = this.context;
     const pressed = (name: string) => Phaser.Input.Keyboard.JustDown(ui.keys[name]);
     if (pressed('TAB')) {

@@ -40,7 +40,7 @@ export function stats(p: Profile) {
       PLAYER_DAMAGE_SCALE *
       (1 +
         u.power * PLAYER_CONFIG.damageUpgradeScale +
-        p.mastery.power * 0.04 +
+        p.mastery.power * (PLAYER_CONFIG.powerMasteryPercent / 100) +
         p.challengeRanks.triple * 0.03) *
       w.damage,
     armor: Math.max(

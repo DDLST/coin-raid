@@ -13,7 +13,7 @@ export function localKey(key: string): string {
 const blockers = new Set<string>();
 let paused: ((value: boolean) => void) | undefined;
 
-export function blockGame(reason: 'vk' | 'document' | 'page', value: boolean) {
+export function blockGame(reason: 'vk' | 'document' | 'page' | 'advert', value: boolean) {
   const wasBlocked = blockers.size > 0;
   if (value) blockers.add(reason);
   else blockers.delete(reason);

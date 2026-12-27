@@ -1,7 +1,7 @@
 {
   "name": "coin-raid",
   "private": true,
-  "version": "10.7.1",
+  "version": "10.8.1",
   "type": "module",
   "engines": {
     "node": ">=20.19.0"
@@ -15,7 +15,8 @@
     "format": "prettier --write .",
     "format:check": "prettier --check .",
     "test:gates": "node scripts/check-gates.mjs",
-    "verify": "npm run format:check && npm run test:gates && npm run build:vk"
+    "test:balance": "node scripts/check-balance.mjs",
+    "verify": "npm run format:check && npm run test:gates && npm run test:balance && npm run build:vk"
   },
   "dependencies": {
     "@vkontakte/vk-bridge": "^3.1.0",

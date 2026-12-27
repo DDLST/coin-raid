@@ -18,6 +18,7 @@ type EventData = {
   weapon_restored: { weapon_id: string };
   phase_changed: { stage: 'boss_awakened' | 'boss_enraged' };
   player_died: { cause: string };
+  revival: { result: 'revived' | 'camp' | 'unavailable' | 'unconfirmed' };
   upgrade_selected: { item_id: string; source: 'shop' | 'skill_tree' };
   biome_cleared: Record<string, never>;
   game_over: { outcome: RunOutcome };

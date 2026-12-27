@@ -1,5 +1,6 @@
 import './style.css';
 import './grove.css';
+import './revival.css';
 import bridge from '@vkontakte/vk-bridge';
 import { blockGame } from './game/core/Platform';
 
@@ -22,7 +23,13 @@ async function connect() {
     window.addEventListener(
       type,
       (event) => {
-        if (document.getElementById('app')!.inert) event.stopImmediatePropagation();
+        if (
+          document.getElementById('app')!.inert ||
+          (event instanceof KeyboardEvent &&
+            document.getElementById('revival')?.hasAttribute('open'))
+        ) {
+          event.stopImmediatePropagation();
+        }
       },
       true,
     );

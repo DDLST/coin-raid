@@ -1,0 +1,70 @@
+import assert from 'node:assert/strict';
+import { createServer } from 'vite';
+
+const vite = await createServer({
+  configFile: false,
+  server: { middlewareMode: true, hmr: false },
+  appType: 'custom',
+});
+try {
+  const load = (path) => vite.ssrLoadModule('/src/game/' + path + '.ts');
+  const { stats } = await load('combat/CombatRules');
+  const { newProfile, MASTERY_BRANCHES } = await load('progression/PlayerProgression');
+  const { enemyStats } = await load('enemies/EnemyStats');
+  const { parseSave } = await load('persistence/SaveSchema');
+  const { newQuests, TRIAL_SPARKS, questEvent } = await load('quests/TrialRules');
+  const { REGIONS } = await load('Constants');
+
+  const profile = newProfile();
+  const base = stats(profile).damage;
+  const power = MASTERY_BRANCHES.find((b) => b.id === 'power');
+  assert.equal(power.gain, 8);
+  for (const rank of [1, 2, 3]) {
+    profile.mastery.power = rank;
+    assert.ok(Math.abs(stats(profile).damage - base * (1 + (rank * power.gain) / 100)) < 1e-8);
+  }
+  const hp = REGIONS.map((_, i) => enemyStats('boss', i).hp);
+  assert.deepEqual(hp, [540, 780, 1040, 1300, 1640, 1950, 2260, 2940]);
+  const { BOSS_CONFIG, ENEMY_PARAMETERS } = await load('Constants');
+  assert.equal(BOSS_CONFIG.tempo, 1.12);
+  for (const [i, region] of REGIONS.entries()) {
+    const boss = enemyStats('boss', i);
+    assert.ok(Math.abs(boss.speed / (region.speed * 0.95) - 1.12) < 1e-8);
+    for (const kind of Object.keys(ENEMY_PARAMETERS)) {
+      if (kind !== 'boss')
+        assert.equal(enemyStats(kind, i).speed, region.speed * ENEMY_PARAMETERS[kind].speedScale);
+    }
+  }
+  assert.equal(TRIAL_SPARKS, 2);
+  const quests = REGIONS.map((_, i) => newQuests(i));
+  for (const row of quests) {
+    const q = row[0];
+    const event = { sprint: 'pickup', triple: 'kill', focus: 'hit' }[q.id];
+    q.progress = q.target - 1;
+    assert.equal(questEvent(row, event).length, 1);
+    assert.equal(questEvent(row, event).length, 0);
+  }
+  // Loading a save must not grant sparks again or change rewards recorded in earlier versions.
+  const progress = REGIONS.map(() => ({ elapsed: 1, revivalUsed: true }));
+  profile.skillPoints = 5;
+  for (const count of [1, 2, 3]) {
+    quests[0][0].sparksEarned = count;
+    const save = parseSave(
+      JSON.stringify({
+        version: 7,
+        manual: true,
+        region: 0,
+        area: 'biome',
+        profile,
+        quests,
+        progress,
+      }),
+    );
+    assert.equal(save.quests[0][0].sparksEarned, count);
+    assert.equal(save.profile.skillPoints, 5);
+    assert.equal(save.progress[0].revivalUsed, true);
+  }
+  console.log('VK: 8 bosses, 8 trials, 3 power ranks and save compatibility OK');
+} finally {
+  await vite.close();
+}

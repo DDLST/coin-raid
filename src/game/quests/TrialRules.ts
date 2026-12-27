@@ -25,7 +25,7 @@ export const BIOME_TRIALS = [
   ['focus', 'Сердце леса'],
 ] as const satisfies readonly (readonly [Quest['id'], string])[];
 
-export const TRIAL_SPARKS = 3;
+export const TRIAL_SPARKS = 2;
 
 export function newQuests(region: number): Quest[] {
   const [id, name] = BIOME_TRIALS[region];

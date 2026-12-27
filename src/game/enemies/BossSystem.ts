@@ -70,13 +70,15 @@ export class BossSystem {
     const pattern = boss.bossPlan ?? bossPattern(boss.move, boss.sprite, boss.target, boss.phase2);
     const warning = boss.phase2 ? BOSS_CONFIG.rageWarning : BOSS_CONFIG.warning;
     for (const attack of pattern) {
+      // Опасные зоны обновляются в секундах мира, независимо от часов босса.
+      const hitAfter = (warning + attack.delay) / BOSS_CONFIG.tempo;
       worldState.hazards.push({
         x: attack.x,
         y: attack.y,
         region: boss.region,
         radius: attack.radius,
-        warning: warning + attack.delay,
-        left: warning + attack.delay + BOSS_CONFIG.hazardLifetime,
+        warning: hitAfter,
+        left: hitAfter + BOSS_CONFIG.hazardLifetime,
         damage: boss.damage * attack.scale,
         kind: 'boss',
         fired: false,

@@ -1,4 +1,5 @@
 import {
+  BOSS_CONFIG,
   COMBAT_CONFIG,
   PATH_INTERVAL,
   PLAYER_RADIUS,
@@ -177,7 +178,9 @@ export class EnemySystem {
       if (enemy.stun > 0) {
         continue;
       }
-      enemy.clock -= dt;
+      // Оглушение, кровотечение и эффекты продолжают идти в реальном игровом времени.
+      const tempo = enemy.kind === 'boss' ? BOSS_CONFIG.tempo : 1;
+      enemy.clock -= dt * tempo;
       const bounds = this.enemyBounds(enemy);
       const distance = Math.hypot(
         visuals.player.x - enemy.sprite.x,
@@ -208,7 +211,9 @@ export class EnemySystem {
               ? 405
               : enemy.kind === 'dragon'
                 ? 370
-                : 300) * slow;
+                : 300) *
+          slow *
+          tempo;
         const moved = moveCircle(
           enemy.sprite,
           enemy.aim.x * speed * dt,

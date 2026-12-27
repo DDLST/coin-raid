@@ -4,6 +4,7 @@ import {
   ATTRIBUTE_FIRST_PRICE,
   ATTRIBUTE_GAIN,
   ATTRIBUTE_PRICE_STEP,
+  PLAYER_CONFIG,
   SKILL_TREE,
   SKINS,
   SUPPLY_CONFIG,
@@ -21,7 +22,7 @@ export type AttributeId = 'vitality' | 'focus';
 
 export type UpgradeId = (typeof UPGRADES)[number]['id'];
 export const MASTERY_BRANCHES = [
-  { id: 'power', title: 'Сила', effect: 'урона', gain: 4 },
+  { id: 'power', title: 'Сила', effect: 'урона', gain: PLAYER_CONFIG.powerMasteryPercent },
   { id: 'speed', title: 'Скорость', effect: 'скорости бега', gain: 3 },
   { id: 'defense', title: 'Защита', effect: 'входящего физического урона', gain: -4 },
   { id: 'stamina', title: 'Выносливость', effect: 'скорости восстановления сил', gain: 6 },

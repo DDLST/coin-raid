@@ -14,12 +14,13 @@ import {
 import { type AudioSettings } from '../audio/GameAudio';
 import { stats } from '../combat/CombatRules';
 import { parseProfile, type Profile } from '../progression/PlayerProgression';
-import { newQuests, TRIAL_SPARKS, type Quest } from '../quests/TrialRules';
+import { newQuests, type Quest } from '../quests/TrialRules';
 import { type Area, type Role } from '../story/StoryProgress';
 import { type Point } from '../world/Navigation';
 import { type EnemyKind, villagePosition } from '../world/WorldLayout';
 
 export type RegionProgress = {
+  revivalUsed?: boolean;
   coins: number;
   elapsed: number;
   spawned: boolean;
@@ -118,6 +119,7 @@ export function parseSave(raw: string | null): Snapshot | null {
       return {
         coins,
         elapsed: number(a.elapsed),
+        revivalUsed: a.revivalUsed === true,
         spawned: finished || a.spawned === true,
         bossDead,
         cleared: bossDead && coins >= r.coins && (finished || a.cleared === true),
@@ -219,8 +221,12 @@ export function parseSave(raw: string | null): Snapshot | null {
           q.progress = Math.floor(number(a.progress, q.target));
           q.elapsed = number(a.elapsed);
           q.complete = a.complete === true && q.progress >= q.target;
-          // До 10.5 выдавалась одна искра. Прошлую награду при загрузке не пересчитываем.
-          q.sparksEarned = q.complete ? (a.sparksEarned === TRIAL_SPARKS ? TRIAL_SPARKS : 1) : 0;
+          // В журнале сохраняем фактическую награду, включая старые записи на 1 и 3 искры.
+          q.sparksEarned = q.complete
+            ? a.sparksEarned === 3 || a.sparksEarned === 2
+              ? a.sparksEarned
+              : 1
+            : 0;
           q.discovered =
             a.discovered === true ||
             progress[i].cleared ||
