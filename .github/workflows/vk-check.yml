@@ -1,0 +1,25 @@
+name: Check VK bundle
+on:
+  push:
+    branches: [vk-games]
+    paths:
+      - 'docs/vk/**'
+      - '.github/workflows/vk-check.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7.0.1
+        with:
+          persist-credentials: false
+      - name: Verify VK entry point
+        run: |
+          set -euo pipefail
+          test -s docs/vk/index.html
+          test -d docs/vk/assets
+          grep -q 'src="./assets/' docs/vk/index.html
+          ! grep -q 'mc.yandex.ru/metrika/tag.js' docs/vk/index.html || exit 1
