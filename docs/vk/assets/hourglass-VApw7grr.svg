@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 80 80">
+<defs>
+<linearGradient id="brass" x2=".25" y2="1"><stop stop-color="#fff6b9"/><stop offset=".36" stop-color="#c28237"/><stop offset=".7" stop-color="#ffe3a2"/><stop offset="1" stop-color="#94511b"/></linearGradient>
+<radialGradient id="blood"><stop stop-color="#d84932"/><stop offset=".85" stop-color="#571529"/><stop offset="1" stop-color="#240d1c"/></radialGradient>
+<path id="fern" d="M40 72Q10 66 10 36 Q16 40 16 49 Q12 46 5 45 Q8 52 19 55 Q15 48 21 44 Q21 55 24 59 Q14 55 9 57 Q18 65 29 64 Q23 55 27 52 L33 65Z"/>
+</defs>
+<circle cx="40" cy="40" r="35" fill="#261716" stroke="#3e2115" stroke-width="2"/>
+<circle cx="40" cy="40" r="32" fill="url(#blood)" stroke="url(#brass)" stroke-width="3"/>
+<g fill="url(#brass)" stroke="#47220e"><use href="#fern"/><use href="#fern" transform="translate(80 0) scale(-1 1)"/>
+<path d="M40 1L49 11 40 18 31 11Z M40 79L47 69 40 62 33 69Z M2 37L10 29 17 37 10 44Z M78 37L70 29 63 37 70 44Z"/>
+<path d="M22 18H58L54 24H26Z M26 55H54L58 61H22Z"/></g>
+<path d="M29 24C29 36 37 36 39 40 36 44 29 44 29 55H51C51 44 44 44 41 40 43 36 51 36 51 24Z" fill="#38131c" stroke="#ffde8f" stroke-width="2"/>
+<path fill="#ffda72" d="M32 29H48L40 39Z M31 54L40 47 49 54Z M39 40H41V46H39Z"/>
+<path fill="#fff0bc" d="M40 5L44 10 40 14 36 10Z M34 30H46L42 32Z"/>
+</svg>

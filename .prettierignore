@@ -1,0 +1,6 @@
+node_modules/
+dist/
+docs/
+.test-build/
+test-results/
+package-lock.json
