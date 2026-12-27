@@ -1,0 +1,84 @@
+name: Publish web and VK games
+on:
+  push:
+    branches: [main]
+    paths:
+      - 'docs/**'
+      - '.github/workflows/publish-games.yml'
+  workflow_dispatch:
+  workflow_run:
+    workflows: ['Check VK bundle']
+    branches: [vk-games]
+    types: [completed]
+
+permissions: {}
+concurrency:
+  group: coin-raid-pages
+  cancel-in-progress: false
+
+jobs:
+  package:
+    if: >-
+      github.ref == 'refs/heads/main' &&
+      (github.event_name != 'workflow_run' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.event == 'push' &&
+      github.event.workflow_run.head_repository.full_name == github.repository))
+    permissions:
+      contents: read
+    runs-on: ubuntu-latest
+    steps:
+      - name: Read web build
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: refs/heads/main
+          path: web
+          persist-credentials: false
+      - name: Read VK build
+        uses: actions/checkout@v7.0.1
+        with:
+          ref: refs/heads/vk-games
+          path: vk
+          persist-credentials: false
+      - name: Assemble and check both games
+        shell: bash
+        run: |
+          set -euo pipefail
+          test -s web/docs/index.html
+          test -s vk/docs/vk/index.html
+          test ! -e web/docs/vk
+          if find web/docs vk/docs -type l -print -quit | grep -q .; then
+            echo 'Symbolic link in site source' >&2
+            exit 1
+          fi
+          mkdir -p site/vk
+          cp -R web/docs/. site/
+          cp -R vk/docs/vk/. site/vk/
+          python3 - <<'PY'
+          import re
+          from pathlib import Path
+          for folder in [Path('site'), Path('site/vk')]:
+              html = (folder / 'index.html').read_text()
+              files = re.findall(r'(?:src|href)="\./(assets/[^"?#]+)', html)
+              if not files or any(not (folder / name).is_file() for name in files):
+                  raise SystemExit(f'Broken entry point: {folder}')
+              if folder.name == 'vk' and 'mc.yandex.ru/metrika/tag.js' in html:
+                  raise SystemExit('Unexpected web tracker in VK')
+              print(folder, files)
+          PY
+      - uses: actions/upload-pages-artifact@v5.0.1
+        with:
+          path: site
+  deploy:
+    needs: package
+    permissions:
+      pages: write
+      id-token: write
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.release.outputs.page_url }}
+    steps:
+      - name: Publish both paths together
+        id: release
+        uses: actions/deploy-pages@v5.0.1
