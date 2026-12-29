@@ -28,7 +28,9 @@ export const MASTERY_BRANCHES = [
   { id: 'stamina', title: 'Выносливость', effect: 'скорости восстановления сил', gain: 6 },
 ] as const;
 export type MasteryId = (typeof MASTERY_BRANCHES)[number]['id'];
+export type BlessingKind = 'health' | 'stamina';
 export type Profile = {
+  blessing?: { region: number; kind: BlessingKind };
   mastery: Record<MasteryId, number>;
   challengeRanks: Record<'sprint' | 'triple' | 'focus', number>;
   healthLevel: number;

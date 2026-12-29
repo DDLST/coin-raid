@@ -1,3 +1,4 @@
+import { expireBlessing } from '../player/Blessing';
 import Phaser from 'phaser';
 import {
   GAME_CONFIG,
@@ -337,6 +338,8 @@ export class WorldSystem {
     const p = journey.progress[worldState.regionIndex];
     if (!p.cleared && p.coins >= REGIONS[worldState.regionIndex].coins && p.bossDead) {
       p.cleared = true;
+      expireBlessing(this.context, worldState.regionIndex);
+      this.context.saves.checkpoint();
       this.context.hud.announceClear(worldState.regionIndex);
       this.context.telemetry.record('biome_cleared', {});
       this.context.scenery.ensureVillageArt(worldState.regionIndex);
@@ -417,6 +420,7 @@ export class WorldSystem {
     this.context.actors.drawGates();
     this.context.actors.drawActors();
     this.context.hud.updateHUD();
+    if (!revive) this.context.saves.checkpoint();
   }
   freeNear(at: Point): Point {
     const { worldState } = this.context;

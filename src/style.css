@@ -1182,15 +1182,10 @@ button:disabled {
   }
   .menu-facts {
     padding: 7px;
-    width: 49%;
     gap: 4px;
     font-size: 9px;
   }
   .lore {
-    position: absolute;
-    right: 0;
-    top: 32px;
-    width: 48%;
     font-size: 9px;
     margin: 0;
     line-height: 1.5;

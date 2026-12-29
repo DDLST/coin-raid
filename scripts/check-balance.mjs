@@ -64,6 +64,63 @@ try {
     assert.equal(save.profile.skillPoints, 5);
     assert.equal(save.progress[0].revivalUsed, true);
   }
+  const { grantBlessing, expireBlessing } = await load('player/Blessing');
+  for (const kind of ['health', 'stamina']) {
+    const profile = newProfile();
+    const game = {
+      hero: { hp: 73, stamina: 52 },
+      journey: { profile, progress: REGIONS.map(() => ({ elapsed: 1 })), dirty: false },
+      worldState: { regionIndex: 0 },
+    };
+    const base = stats(profile);
+    const health = kind === 'health' ? 5 : 0;
+    const energy = kind === 'stamina' ? 5 : 0;
+    grantBlessing(game, kind);
+    grantBlessing(game, kind);
+    grantBlessing(game, kind === 'health' ? 'stamina' : 'health');
+    assert.equal(game.journey.dirty, true);
+    assert.deepEqual(game.hero, { hp: 73 + health, stamina: 52 + energy });
+    const boosted = stats(profile);
+    assert.equal(boosted.maxHP, base.maxHP + health);
+    assert.equal(boosted.maxStamina, base.maxStamina + energy);
+    assert.equal(boosted.damage, base.damage);
+    const restore = (blessing) =>
+      parseSave(
+        JSON.stringify({
+          version: 7,
+          manual: true,
+          area: 'biome',
+          region: 0,
+          progress: game.journey.progress,
+          profile: { ...profile, blessing },
+          hp: boosted.maxHP,
+          stamina: boosted.maxStamina,
+        }),
+      );
+    const saved = restore(profile.blessing);
+    assert.deepEqual(saved.profile.blessing, { region: 0, kind });
+    assert.equal(saved.hp, boosted.maxHP);
+    assert.equal(saved.stamina, boosted.maxStamina);
+    for (const value of [undefined, { region: 1, kind }, { region: 0, kind: 'damage' }]) {
+      const invalid = restore(value);
+      assert.equal(invalid.profile.blessing, undefined);
+      assert.equal(invalid.hp, base.maxHP);
+      assert.equal(invalid.stamina, base.maxStamina);
+    }
+    expireBlessing(game, 1);
+    assert.equal(profile.blessing.kind, kind);
+    game.hero.hp = boosted.maxHP;
+    game.hero.stamina = boosted.maxStamina;
+    game.journey.progress[0].cleared = true;
+    expireBlessing(game, 0);
+    grantBlessing(game, kind);
+    assert.equal(profile.blessing, undefined);
+    assert.deepEqual(game.hero, { hp: base.maxHP, stamina: base.maxStamina });
+    game.worldState.regionIndex = 1;
+    grantBlessing(game, kind);
+    assert.deepEqual(profile.blessing, { region: 1, kind });
+  }
+  console.log('VK: both blessings, stacking limits, expiration and save compatibility OK');
   console.log('VK: 8 bosses, 8 trials, 3 power ranks and save compatibility OK');
 } finally {
   await vite.close();

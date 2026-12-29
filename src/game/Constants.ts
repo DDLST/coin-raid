@@ -67,6 +67,7 @@ export const COUNTER_WINDOW = 1.15;
 // Герой: ресурсы, защита, движение и восстановление
 export const PLAYER_CONFIG = {
   baseHP: 100,
+  blessingGain: 5,
   baseStamina: 100,
   speed: 250,
   damage: 26,

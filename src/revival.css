@@ -3,7 +3,9 @@
   padding: 23px 30px 18px;
   width: min(460px, calc(100vw - 24px));
   max-width: none;
+  overflow-y: auto;
   max-height: calc(100% - 18px);
+  max-height: calc(100dvh - 18px - env(safe-area-inset-bottom) - env(safe-area-inset-top));
   color: #fff1d2;
   border: 1px solid #c5a66e;
   border-radius: 18px;
@@ -55,10 +57,16 @@
   text-wrap: balance;
 }
 .revive-actions {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(102px, 1fr);
   gap: 10px;
-  flex-wrap: wrap;
-  justify-content: center;
+}
+#revive-wait {
+  color: #c3ded4;
+  font-size: 14px;
+  min-height: 49px;
+  display: grid;
+  place-items: center;
 }
 #revival button {
   color: #f6e7c8;
@@ -75,10 +83,10 @@
 #revive-watch {
   background: linear-gradient(#9cecd4, #5dc8b3);
   box-shadow: inset 0 1px #d5ffea;
-  flex: 2 0 auto;
 }
 #revival #revive-watch {
   color: #082e2b;
+  padding-inline: 5px;
 }
 #revive-watch::before {
   content: '';
@@ -91,7 +99,6 @@
 #revive-camp {
   background: #ffffff07;
   border: 1px solid #e9cf938c;
-  flex: 1 0 auto;
 }
 #revival small {
   display: block;
@@ -103,9 +110,6 @@
 @media (max-width: 440px) {
   #revival {
     padding: 20px;
-  }
-  .revive-actions {
-    flex-direction: column;
   }
   #revive-info {
     font-size: 15px;
@@ -132,7 +136,8 @@
   #revival small {
     margin-top: 7px;
   }
-  #revival button {
+  #revival button,
+  #revive-wait {
     min-height: 44px;
   }
 }
@@ -140,4 +145,286 @@
   .soul-sigil {
     display: none;
   }
+}
+
+/* Keep the return control outside the scroll surface, including short WebViews. */
+#menu-overlay .modal.menu-modal {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+  max-height: calc(100dvh - 36px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+}
+#menu-body {
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #749387 #0b201d;
+  padding: 2px 4px;
+  scroll-padding-block: 6px;
+}
+#menu-overlay #menu-close {
+  position: static;
+  flex: none;
+  min-height: 44px;
+}
+#blessing {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #c8a76b66;
+  border-radius: 12px 4px;
+  margin: 10px 0;
+  background: radial-gradient(ellipse at 0% 0%, #96703f25, transparent 65%), #091d1aba;
+}
+#blessing > div:first-child {
+  flex: 1 1 215px;
+}
+#blessing-title {
+  color: #f7d796;
+  margin: 0 0 4px;
+  font: 600 19px/1.2 var(--display);
+}
+#blessing-note {
+  font-size: 13px;
+  line-height: 1.4;
+  color: #c1d8cc;
+  margin: 0;
+  text-wrap: pretty;
+}
+#blessing.granted {
+  background: linear-gradient(105deg, #27624b70, transparent);
+  border-color: #66d1a282;
+}
+#blessing.granted h3::before {
+  content: '✦ ';
+  color: #8bf1cd;
+}
+#blessing-actions {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  flex: 1 1 355px;
+  gap: 8px;
+}
+#blessing.waiting #blessing-actions {
+  visibility: hidden;
+}
+#blessing-actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border: 1px solid #89ddbe80;
+  border-radius: 9px 3px;
+  min-height: 56px;
+  color: #edfff4;
+  padding: 7px 3px;
+  background: linear-gradient(135deg, #225550, #153431);
+  text-align: left;
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 1.25;
+  touch-action: manipulation;
+}
+#blessing-actions #bless-health {
+  border-color: #e3b1849e;
+  background: linear-gradient(135deg, #623f32, #37281f);
+  color: #ffebce;
+}
+#blessing-actions svg {
+  width: 26px;
+  flex: none;
+}
+#blessing-actions small {
+  display: block;
+  font-size: 12px;
+  font-weight: 500;
+  color: #f4dbab;
+  margin-top: 4px;
+}
+#blessing-actions small::before {
+  content: '';
+  display: inline-block;
+  border-left: 6px solid currentColor;
+  border-block: 4px solid transparent;
+  margin-right: 5px;
+}
+#blessing-actions button:is(:hover, :focus-visible) {
+  filter: brightness(1.17);
+}
+#blessing-actions button:active {
+  filter: brightness(0.92);
+}
+.revival-setting {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  min-height: 44px;
+  color: #d7ebde;
+  font-size: 14px;
+  cursor: pointer;
+}
+#offer-revival {
+  width: 19px;
+  height: 19px;
+  accent-color: #8fe0bf;
+  flex: none;
+}
+@media (max-width: 520px) {
+  #blessing {
+    padding: 10px;
+    gap: 9px;
+  }
+  #blessing-actions button {
+    flex-direction: column;
+    text-align: center;
+    font-size: 13px;
+    gap: 3px;
+  }
+  #blessing-actions svg {
+    width: 21px;
+  }
+  #blessing-actions small {
+    margin-top: 3px;
+  }
+  #blessing-actions {
+    gap: 6px;
+  }
+  #revival .revive-actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+@media (max-width: 370px) {
+  #blessing-actions {
+    grid-template-columns: 1fr;
+  }
+  #blessing-actions button {
+    flex-direction: row;
+    gap: 8px;
+    min-height: 46px;
+    padding: 5px;
+  }
+  #blessing-actions button > span {
+    display: flex;
+    flex: 1;
+    justify-content: space-between;
+    align-items: center;
+    gap: 5px;
+  }
+  #blessing-actions small {
+    margin: 0;
+  }
+}
+@media (max-height: 460px), (max-width: 700px) {
+  #menu-overlay .modal.menu-modal {
+    max-height: calc(100dvh - 18px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  }
+}
+
+#menu-body #save-status {
+  font-size: 12px !important;
+  line-height: 1.4;
+}
+#menu-body .save-actions button {
+  min-height: 40px;
+}
+@media (max-height: 500px) and (orientation: landscape) {
+  #menu-overview {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    column-gap: 14px;
+    align-items: center;
+  }
+  #menu-overview .region-line,
+  #quest-text,
+  #blessing {
+    grid-column: 1/-1;
+  }
+  #menu-overview .menu-facts {
+    gap: 4px;
+  }
+  #menu-overview .menu-facts span,
+  #menu-overview .objective,
+  #menu-overview .lore {
+    font-size: 13px;
+    line-height: 1.35;
+  }
+  #menu-overview .region-line {
+    font-size: 18px;
+  }
+  #blessing {
+    padding: 7px 9px;
+    margin: 7px 0 2px;
+  }
+  #blessing-title {
+    font-size: 17px;
+  }
+  #blessing-actions button {
+    min-height: 48px;
+    padding-block: 5px;
+  }
+  #menu-overlay .menu-tabs {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    margin: 0 0 6px;
+    padding: 1px;
+  }
+  #menu-overlay .menu-tabs button {
+    font-size: 12px;
+    padding-inline: 1px;
+  }
+  #menu-body:has(#menu-overview:not([hidden])) .modal-heading {
+    margin-bottom: 4px;
+  }
+  #menu-body #menu-wallet {
+    font-size: 14px;
+    padding: 3px 9px;
+  }
+  #menu-body #blessing-note {
+    font-size: 12px;
+    line-height: 1.3;
+  }
+}
+@media (max-width: 510px) and (orientation: landscape) {
+  #menu-overlay .menu-tabs {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
+@media (max-height: 340px) and (max-width: 520px) {
+  #revival .soul-sigil {
+    display: none;
+  }
+}
+
+#menu-settings #save-slots {
+  grid-column: 1/-1;
+}
+#menu-settings #save-slots .save-note {
+  font-size: 13px !important;
+  line-height: 1.4;
+  margin: 8px 0 !important;
+}
+#menu-settings #save-slots button {
+  min-height: 42px;
+  font-size: 13px !important;
+  margin: 3px 3px 3px 0;
+  padding: 8px 11px;
+  max-width: 100%;
+}
+#menu-settings #save-slots .danger-button {
+  color: #ffd7c6;
+  border-color: #bb7368;
+}
+body.at-title .title-options #load-start {
+  min-height: 40px;
+  font-size: 14px !important;
+  text-align: center;
+}
+body.at-title .title-options #title-status {
+  margin: 6px 0;
+  min-height: 0;
+  font-size: 13px !important;
 }

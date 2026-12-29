@@ -5,7 +5,7 @@ import { GAME_VERSION } from './game/Constants';
 import { ForestAudio } from './game/audio/GameAudio';
 import { bindMetrikaSettings } from './game/core/Metrika';
 import { type StartAction } from './game/createGame';
-import { readManualSave } from './game/persistence/ManualSave';
+import { saves } from './game/persistence/SaveSlots';
 import { loadStartupArtwork } from './game/rendering/ArtworkAssets';
 
 let started = false;
@@ -18,7 +18,7 @@ function refreshStartButtons(): void {
   newButton.disabled = started;
   loadButton.disabled = started;
   try {
-    loadButton.hidden = !readManualSave();
+    loadButton.hidden = !saves.read();
   } catch {
     loadButton.hidden = true;
   }
@@ -83,6 +83,9 @@ document.getElementById('menu-version')!.textContent = isVK
   ? `Осколки души · v${GAME_VERSION}`
   : `RAID COIN · v${GAME_VERSION}`;
 bindMetrikaSettings();
+saves.changed = () => {
+  if (!started) titleStatus.textContent = saves.notice;
+};
 refreshStartButtons();
 newButton.addEventListener('click', () => void start('new'));
 loadButton.addEventListener('click', () => void start('continue'));

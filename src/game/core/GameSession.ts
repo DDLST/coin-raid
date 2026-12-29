@@ -26,6 +26,17 @@ export class GameSession {
     const { journey, worldState, visuals } = this.context;
     if (worldState.area === 'tutorial' && this.context.tutorial.practicing)
       this.context.tutorial.practiceElapsed += dt;
+    if (worldState.area === 'village' || worldState.area === 'biome') {
+      const area = journey.progress[worldState.regionIndex];
+      if (
+        area &&
+        !area.cleared &&
+        !area.bossDead &&
+        (!journey.profile.blessing || (this.context.rewards.revivalEnabled && !area.revivalUsed))
+      ) {
+        this.context.rewardAds.warm();
+      }
+    }
     journey.elapsed += dt;
     visuals.animationTime += dt;
     journey.dirty = true;

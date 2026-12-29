@@ -20,11 +20,13 @@ export function stats(p: Profile) {
   return {
     maxHP:
       PLAYER_CONFIG.baseHP +
+      (p.blessing?.kind === 'health' ? PLAYER_CONFIG.blessingGain : 0) +
       u.vitality * PLAYER_CONFIG.resourceUpgradeGain +
       p.healthLevel * ATTRIBUTE_GAIN +
       p.challengeRanks.focus * 4,
     maxStamina:
       PLAYER_CONFIG.baseStamina +
+      (p.blessing?.kind === 'stamina' ? PLAYER_CONFIG.blessingGain : 0) +
       u.focus * PLAYER_CONFIG.resourceUpgradeGain +
       p.enduranceLevel * ATTRIBUTE_GAIN +
       a.stamina,

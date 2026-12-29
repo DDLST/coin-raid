@@ -16,6 +16,7 @@ export type WeaponMotion = {
   skill?: SkillId | null;
   guard?: boolean;
   runPhase?: number;
+  side?: number;
   roll?: number;
   chain?: boolean;
 };
@@ -33,9 +34,20 @@ export function weaponPose(
   motion: WeaponMotion = {},
 ) {
   const w = WEAPONS.find((w) => w.id === id)!;
-  const side = Math.cos(face) < 0 ? -1 : 1;
+  const side = motion.side ?? (Math.cos(face) < 0 ? -1 : 1);
   const combo = motion.combo ?? 0;
-  const rest = w.style === 'spear' ? -1.25 : w.style === 'staff' ? -1.48 : side > 0 ? -0.95 : -2.19;
+  const rest =
+    w.style === 'spear'
+      ? side > 0
+        ? -1.25
+        : 1.25 - Math.PI
+      : w.style === 'staff'
+        ? side > 0
+          ? -1.48
+          : 1.48 - Math.PI
+        : side > 0
+          ? -0.95
+          : -2.19;
   const aim = nearestAngle(face, rest);
   const progress = time < 0 ? 0 : ease(time / Math.max(0.01, duration));
   let angle = rest;
@@ -119,7 +131,7 @@ export function weaponPose(
     w.style === 'spear' ||
     w.style === 'axe' ||
     (w.style === 'sword' && ((combo === 2 && time >= 0) || motion.guard === true));
-  const bob = motion.runPhase === undefined ? 0 : Math.sin(motion.runPhase) * 2.2;
+  const bob = motion.runPhase === undefined ? 0 : Math.sin(motion.runPhase) * 1.35;
   let handX = side * (both ? 12 : 15) + Math.cos(face) * extension + Math.cos(angle) * power * 3;
   let handY = -10 + Math.sin(face) * extension * 0.55 + Math.sin(angle) * power * 3 + bob;
   let otherX = -side * 13;

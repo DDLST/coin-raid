@@ -115,7 +115,7 @@ export class EconomySystem {
       this.context.audio.play('checkpoint');
       this.context.menu.toast(`СИЛА ВОССТАНОВЛЕНА · ${weaponFor(journey.profile).name}. Сражайся!`);
     }
-    this.context.world.checkProgress();
+    // Проверяем печать после всех наград в конце боя или кадра.
     this.context.hud.updateHUD();
     return paid;
   }
@@ -216,8 +216,8 @@ export class EconomySystem {
       this.context.element(`tab-${tab}`).classList.toggle('selected', tab === ui.shopTab);
     }
     this.context.element('storage-status').textContent = journey.storageAvailable
-      ? 'Покупки сохранятся только по кнопке «Сохранить прогресс» в меню.'
-      : 'Браузер запретил сохранение; покупки действуют в этой вкладке.';
+      ? 'После покупок нажми «Сохранить прогресс» в меню.'
+      : 'Проверь статус записи в меню.';
     this.context.element('shop-items').classList.toggle('growth-items', ui.shopTab === 'growth');
     this.context.element('shop-items').innerHTML = this.itemCards(ui.shopTab, ui.shopPage, true);
   }

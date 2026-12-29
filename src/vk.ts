@@ -2,7 +2,8 @@ import './style.css';
 import './grove.css';
 import './revival.css';
 import bridge from '@vkontakte/vk-bridge';
-import { blockGame } from './game/core/Platform';
+import { within } from './game/persistence/VkStorage';
+import { bindAccount, blockGame } from './game/core/Platform';
 
 const status = document.getElementById('title-status')!;
 const start = document.querySelector<HTMLButtonElement>('#primary-button')!;
@@ -52,7 +53,12 @@ async function connect() {
   } finally {
     clearTimeout(timer);
   }
-  status.textContent = '';
+  status.textContent = 'Проверяем сохранения…';
+  const launch = await within(bridge.send('VKWebAppGetLaunchParams'), 1500).catch(() => undefined);
+  bindAccount(params, launch);
+  const { saves } = await import('./game/persistence/SaveSlots');
+  await saves.start();
+  status.textContent = saves.notice;
   await import('./main');
   document.documentElement.dataset.vkBridge = 'ready';
 }

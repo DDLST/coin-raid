@@ -9,7 +9,6 @@ import hero from '../../assets/hero-atlas.webp?url';
 import interiors from '../../assets/interiors-atlas.webp?url';
 import residents from '../../assets/resident-atlas.webp?url';
 import roll from '../../assets/roll-atlas.webp?url';
-import stride from '../../assets/stride-atlas.webp?url';
 import village from '../../assets/village-atlas.webp?url';
 import meadow from '../../assets/grove/meadow.webp';
 import woodland from '../../assets/grove/woodland.webp';
@@ -21,7 +20,6 @@ const STARTUP_ATLASES = {
   woodland,
   ...Object.fromEntries(Object.entries(armorArt).map(([id, image]) => ['gear-' + id, image])),
   'hero-atlas': hero,
-  'stride-atlas': stride,
   'roll-atlas': roll,
   'armed-motion-atlas': armedMotion,
   'equipment-atlas': equipment,

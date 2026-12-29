@@ -1,39 +1,20 @@
-import bridge from '@vkontakte/vk-bridge';
 import { stats } from '../combat/CombatRules';
-import { blockGame, isVK } from '../core/Platform';
+import { isVK } from '../core/Platform';
 import type { GameScene } from '../GameScene';
 
 type Outcome = 'revived' | 'camp' | 'unavailable' | 'unconfirmed';
 
-// The check overlaps the fall animation. A late SDK response must not award a second life.
-async function rewardRequest(
-  method: 'VKWebAppCheckNativeAds' | 'VKWebAppShowNativeAds',
-  ms: number,
-) {
-  let timer: number | undefined;
-  try {
-    const result = await Promise.race([
-      bridge.send(method, { ad_format: 'reward' }),
-      new Promise<null>((resolve) => {
-        timer = window.setTimeout(() => resolve(null), ms);
-      }),
-    ]);
-    return result?.result === true;
-  } catch {
-    return false;
-  } finally {
-    clearTimeout(timer);
-  }
-}
-
-function choose(game: GameScene): Promise<Outcome> {
+function choose(game: GameScene, check: Promise<boolean>, valid: () => boolean): Promise<Outcome> {
+  const started = performance.now();
   const panel = game.element<HTMLDialogElement>('revival');
   const watch = game.element<HTMLButtonElement>('revive-watch');
+  const wait = game.element('revive-wait');
   const camp = game.element<HTMLButtonElement>('revive-camp');
   const info = game.element('revive-info');
   const events = new AbortController();
   const options = { signal: events.signal };
   return new Promise<Outcome>((resolve) => {
+    let retry: number | undefined;
     let showing = false;
     let ended = false;
     function finish(result: Outcome) {
@@ -42,16 +23,33 @@ function choose(game: GameScene): Promise<Outcome> {
       events.abort();
       game.events.off('shutdown', close);
       if (panel.open) panel.close();
-      if (showing) blockGame('advert', false);
+      clearTimeout(retry);
       resolve(result);
     }
     function close() {
       finish('camp');
     }
     game.events.once('shutdown', close);
+    wait.hidden = false;
+    watch.hidden = true;
     watch.disabled = camp.disabled = false;
     info.textContent =
       'Вернись в бой с 50% здоровья и защитой на 3 секунды. Осколки и здоровье врагов сохранятся.';
+    // Retry a fast no-fill once. A slow check already gave VK time to preload.
+    const checked = (ready: boolean, last: boolean) => {
+      if (ended) return;
+      if (!valid()) return close();
+      if (ready) {
+        watch.hidden = false;
+        wait.hidden = true;
+      } else if (last) finish('unavailable');
+      else
+        retry = window.setTimeout(() => {
+          if (ended || !valid()) return close();
+          void game.rewardAds.check(true).then((ok) => checked(ok, true));
+        }, 1100);
+    };
+    void check.then((ok) => checked(ok, performance.now() - started >= 4000));
     panel.addEventListener(
       'cancel',
       (e) => {
@@ -64,12 +62,12 @@ function choose(game: GameScene): Promise<Outcome> {
     watch.addEventListener(
       'click',
       async () => {
-        if (showing || ended || document.hidden || game.element('app').inert) return;
+        if (watch.hidden || showing || ended || document.hidden || game.element('app').inert)
+          return;
         showing = true;
         watch.disabled = camp.disabled = true;
         info.textContent = 'Ждём подтверждения просмотра от ВКонтакте…';
-        blockGame('advert', true);
-        const ok = await rewardRequest('VKWebAppShowNativeAds', 90000);
+        const ok = await game.rewardAds.show();
         finish(ok ? 'revived' : 'unconfirmed');
       },
       options,
@@ -84,10 +82,16 @@ function choose(game: GameScene): Promise<Outcome> {
 
 export function prepareRevival(game: GameScene): Promise<boolean> | undefined {
   const { worldState, journey } = game;
-  if (!isVK || worldState.area !== 'biome' || typeof HTMLDialogElement === 'undefined') return;
+  if (
+    !isVK ||
+    !game.rewards.revivalEnabled ||
+    worldState.area !== 'biome' ||
+    typeof HTMLDialogElement === 'undefined'
+  )
+    return;
   const area = journey.progress[worldState.regionIndex];
   if (!area || area.cleared || area.bossDead || area.revivalUsed) return;
-  return rewardRequest('VKWebAppCheckNativeAds', 1600);
+  return game.rewardAds.check(true);
 }
 
 export async function resolveDeath(game: GameScene, check: Promise<boolean>) {
@@ -100,14 +104,14 @@ export async function resolveDeath(game: GameScene, check: Promise<boolean>) {
     flow.state === 'dying' &&
     flow.revision === revision &&
     area === journey.progress[worldState.regionIndex];
-  const available = await check;
   if (!valid()) return;
-  const result = available ? await choose(game) : 'unavailable';
+  const result = await choose(game, check, valid);
   if (!valid()) return;
   game.controls.resetInput();
   game.telemetry.record('revival', { result });
   if (result !== 'revived' || area.revivalUsed) {
     game.world.respawn();
+    if (result === 'unavailable') game.menu.toast('Ролик недоступен. Ты у костра.');
     if (result === 'unconfirmed') game.menu.toast('Просмотр не подтверждён. Ты у костра.');
     return;
   }

@@ -1,35 +1,28 @@
-import {
-  GAME_CONFIG,
-  LEGACY_KEYS,
-  LESSONS,
-  PROFILE_KEY,
-  REGIONS,
-  TUTORIAL_CONFIG,
-} from '../Constants';
+import { GAME_CONFIG, LESSONS, REGIONS, TUTORIAL_CONFIG } from '../Constants';
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { INTERIOR_ATLAS_KEY, loadInteriorArtwork } from '../rendering/ArtworkAssets';
 import { trainingEnemyParameters } from '../story/TrainingEnemyRules';
 import { clampPoint } from '../world/Navigation';
 import { villagePosition } from '../world/WorldLayout';
-import { readManualSave } from './ManualSave';
-import { parseSave, type Snapshot } from './SaveSchema';
+import { saves, type Slot } from './SaveSlots';
+import { type Snapshot } from './SaveSchema';
 
-/** Ручная запись, загрузка и отображение состояния сохранения. */
+/** Меню, ручная запись и отдельные контрольные точки. */
 export class SaveSystem {
   private interiorLoadRevision: number | null = null;
 
   constructor(private readonly context: GameScene) {}
   initialize(): void {
-    const { journey } = this.context;
-    try {
-      for (const key of import.meta.env.MODE === 'vk' ? [] : LEGACY_KEYS) {
-        localStorage.removeItem(key);
-      }
-      journey.saved = readManualSave();
-    } catch {
-      journey.storageAvailable = false;
-    }
+    this.context.journey.saved = saves.read();
+    saves.changed = () => this.refreshSaveUI();
+  }
+  remove(slot: Slot): void {
+    if (!saves.read(slot)) return;
+    saves.save(slot, null);
+    this.context.journey.saved = saves.read();
+    this.refreshSaveUI();
+    this.context.menu.toast('Запись удалена из игры. ' + saves.notice);
   }
   refreshSaveUI(): void {
     const { journey, flow } = this.context;
@@ -38,13 +31,21 @@ export class SaveSystem {
     const startButton = this.context.element<HTMLButtonElement>('load-start');
     startButton.hidden = flow.state !== 'ready' || !journey.saved;
     startButton.disabled = loading || !journey.saved;
+    for (const slot of ['manual', 'auto'] as const) {
+      const date = saves.date(slot);
+      const restore = this.context.element<HTMLButtonElement>('restore-' + slot);
+      restore.textContent = (slot === 'manual' ? 'Ручное' : 'Авто') + ' · ' + date;
+      restore.hidden = !date;
+      restore.disabled = loading;
+      this.context.element('delete-' + slot).hidden = !date;
+    }
+    if (flow.state === 'ready' && !loading)
+      this.context.element('title-status').textContent = saves.notice;
     this.context.element('save-status').textContent = loading
       ? 'Подготовка интерьера…'
-      : !journey.storageAvailable
-        ? 'Браузер запретил сохранение.'
-        : journey.saved
-          ? `Ручное сохранение: ${new Date(journey.saved.savedAt).toLocaleString('ru-RU')}. Автосохранения нет.`
-          : 'Автосохранения нет. Нажми «Сохранить прогресс», чтобы вернуться к этой попытке.';
+      : (journey.saved
+          ? (saves.latest === 'auto' ? 'Авто' : 'Ручное') + ' · ' + saves.date(saves.latest) + '. '
+          : 'Автозапись после босса и в деревне. ') + saves.notice;
   }
   snapshot(): Snapshot {
     const { hero, worldState, journey, visuals } = this.context;
@@ -108,7 +109,7 @@ export class SaveSystem {
       migrated: false,
     };
   }
-  saveProgress(): void {
+  saveProgress(): boolean {
     const { journey } = this.context;
     if (
       this.context.flow.state !== 'menu' &&
@@ -116,42 +117,50 @@ export class SaveSystem {
       this.context.flow.state !== 'won' &&
       this.context.flow.state !== 'confirm'
     ) {
-      return;
+      return false;
     }
+    const attempted = this.write('manual');
+    journey.dirty = !journey.storageAvailable;
+    return attempted;
+  }
+  async finishSave() {
+    const { journey, flow } = this.context;
+    if (!this.saveProgress()) return false;
+    if (!journey.dirty) return true;
+    const revision = flow.revision;
+    const saved = await saves.confirmed();
+    return saved && flow.state === 'confirm' && revision === flow.revision;
+  }
+  checkpoint(): void {
+    const { hero, worldState } = this.context;
+    if (hero.hp <= 0 || (worldState.area !== 'village' && worldState.area !== 'biome')) return;
+    this.write('auto');
+  }
+  private write(slot: Slot) {
+    const { journey } = this.context;
     try {
-      const raw = JSON.stringify(this.snapshot());
-      localStorage.setItem(PROFILE_KEY, raw);
-      journey.saved = parseSave(raw);
-      journey.storageAvailable = true;
-      journey.dirty = false;
+      journey.storageAvailable = saves.save(slot, this.snapshot());
+      journey.saved = saves.read();
       this.refreshSaveUI();
-      this.context.menu.toast(
-        'Прогресс сохранён вручную: биом, позиция, вещи, испытания и сундуки.',
-      );
+      if (slot === 'manual')
+        this.context.menu.toast(
+          journey.storageAvailable ? 'Сохранено на устройстве. ' + saves.notice : saves.notice,
+        );
+      return true;
     } catch {
       journey.storageAvailable = false;
-      this.refreshSaveUI();
-      this.context.menu.toast('Сохранить не удалось: браузер запретил запись.');
+      this.context.menu.toast('Запись не удалась. Попробуй сохранить ещё раз.');
+      return false;
     }
   }
-  loadProgress(): void {
+  loadProgress(slot?: Slot): void {
     const { journey, flow, textures } = this.context;
-    if (this.interiorLoadRevision === flow.revision) {
-      return;
-    }
-    let saved: Snapshot | null = null;
-    try {
-      saved = readManualSave();
-      journey.storageAvailable = true;
-    } catch {
-      journey.storageAvailable = false;
-    }
+    if (this.interiorLoadRevision === flow.revision) return;
+    const saved = saves.read(slot);
     if (!saved) {
-      journey.saved = null;
+      journey.saved = saves.read();
       this.refreshSaveUI();
-      const message = journey.storageAvailable
-        ? 'Ручного сохранения нет или оно повреждено.'
-        : 'Браузер не разрешает прочитать сохранение.';
+      const message = 'Нет доступного сохранения.';
       if (this.context.flow.state === 'ready') {
         this.context.element('title-status').textContent = message;
       } else {
@@ -341,7 +350,7 @@ export class SaveSystem {
     this.context.menu.toast(
       saved.migrated
         ? 'Сохранение v6 перенесено в расширенный мир. Для записи обновления нажми «Сохранить прогресс».'
-        : 'Загружено ручное сохранение.',
+        : 'Прогресс восстановлен.',
     );
   }
 }

@@ -1,3 +1,5 @@
+import { RewardAds } from './core/RewardAds';
+import { RewardMenu } from './ui/RewardMenu';
 import { isVK, onPlatformPause } from './core/Platform';
 import Phaser from 'phaser';
 import { RouteGuide } from './world/RouteGuide';
@@ -47,6 +49,8 @@ export type StartAction = 'new' | 'continue';
 
 /** Связывает системы игры и задаёт порядок их обновления. */
 export class GameScene extends Phaser.Scene {
+  readonly rewardAds = new RewardAds();
+  readonly rewards = new RewardMenu(this);
   readonly session = new GameSession(this);
   readonly music = new AudioDirector(this);
   readonly bossAwakening = new BossAwakeningSystem(this);

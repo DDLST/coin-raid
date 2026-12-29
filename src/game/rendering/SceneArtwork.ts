@@ -13,7 +13,6 @@ import {
   createArmedMotionArtwork,
   createHeroArtwork,
   createRollArtwork,
-  createStrideArtwork,
 } from './textures/CharacterTextures';
 import { createGroveArtwork } from './textures/GroveTextures';
 import { createMysticArtwork } from './textures/EnemyTextures';
@@ -34,7 +33,7 @@ export function createSceneArtwork(scene: GameScene): void {
     createEquipmentArtwork(scene);
     createGroveArtwork(scene);
     createArmedMotionArtwork(scene);
-    createStrideArtwork(scene);
+
     createRollArtwork(scene);
     createResidentArtwork(scene);
     scene.textures.createCanvas(ARTWORK_READY_KEY, 1, 1)?.refresh();

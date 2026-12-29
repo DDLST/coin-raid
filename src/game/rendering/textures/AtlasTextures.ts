@@ -209,7 +209,7 @@ export function createEquipmentArtwork(scene: Phaser.Scene): void {
   const frames: [string, number, number, number, number][] = EQUIPMENT_ATLAS_FRAMES;
   for (const [key, x, y, width, height] of frames) {
     const equipment = !key.startsWith('arm-') && !key.startsWith('hand-');
-    const size = equipment ? 256 : 128;
+    const size = equipment ? 256 : 32;
     const t = scene.textures.createCanvas(equipment ? `held-${key}` : key, size, size);
     if (!t) {
       throw Error('Equipment texture unavailable');
@@ -231,7 +231,7 @@ export function createEquipmentArtwork(scene: Phaser.Scene): void {
         240,
       );
     } else {
-      c.drawImage(atlas, x * scaleX, y * scaleY, width * scaleX, height * scaleY, 0, 0, 128, 128);
+      c.drawImage(atlas, x * scaleX, y * scaleY, width * scaleX, height * scaleY, 0, 0, size, size);
     }
     t.refresh();
   }

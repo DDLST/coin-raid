@@ -52,50 +52,48 @@ export function createArmedMotionArtwork(scene: Phaser.Scene, selected = 'fox'):
   const frames = ARMED_MOTION_FRAMES;
   for (const skin of SKINS.filter((s) => s.id === selected)) {
     for (const [row, direction] of ['front', 'back', 'left', 'right'].entries()) {
-      for (let phase = 0; phase < 5; phase++) {
-        const key = `${skin.id}-armed-${direction}${phase ? `-step-${phase - 1}` : ''}`;
-        const t = scene.textures.createCanvas(key, 128, 128);
-        if (!t) {
-          throw Error('Armed body texture unavailable');
-        }
-        const c = t.getContext();
-        c.imageSmoothingEnabled = true;
-        c.imageSmoothingQuality = 'high';
-        if (skin.id === 'fox-moon') {
-          c.filter = 'grayscale(1) brightness(1.4)';
-        } else if (skin.id === 'fox-ash') {
-          c.filter = 'grayscale(.85) brightness(.75)';
-        } else if (skin.id === 'fox-ember') {
-          c.filter = 'saturate(1.5)';
-        }
-        const [x, y, width, height, spine] = frames[row][phase];
-        const scale = 116 / height;
-        c.drawImage(
-          atlas,
-          x * scaleX,
-          y * scaleY,
-          width * scaleX,
-          height * scaleY,
-          64 + (x - spine) * scale,
-          8,
-          width * scale,
-          116,
-        );
-        c.filter = 'none';
-        if (!['fox', 'fox-moon', 'fox-ash', 'fox-ember'].includes(skin.id)) {
-          c.globalCompositeOperation = 'source-atop';
-          c.globalAlpha = 0.27;
-          c.fillStyle = skin.scarf;
-          c.fillRect(0, 0, 128, 128);
-          c.globalAlpha = 1;
-          c.globalCompositeOperation = 'source-over';
-        }
-        t.refresh();
+      const key = `${skin.id}-armed-${direction}`;
+      const t = scene.textures.createCanvas(key, 128, 128);
+      if (!t) {
+        throw Error('Armed body texture unavailable');
       }
+      const c = t.getContext();
+      c.imageSmoothingEnabled = true;
+      c.imageSmoothingQuality = 'high';
+      if (skin.id === 'fox-moon') {
+        c.filter = 'grayscale(1) brightness(1.4)';
+      } else if (skin.id === 'fox-ash') {
+        c.filter = 'grayscale(.85) brightness(.75)';
+      } else if (skin.id === 'fox-ember') {
+        c.filter = 'saturate(1.5)';
+      }
+      const [x, y, width, height, spine] = frames[row][0];
+      const scale = 116 / height;
+      c.drawImage(
+        atlas,
+        x * scaleX,
+        y * scaleY,
+        width * scaleX,
+        height * scaleY,
+        64 + (x - spine) * scale,
+        8,
+        width * scale,
+        116,
+      );
+      c.filter = 'none';
+      if (!['fox', 'fox-moon', 'fox-ash', 'fox-ember'].includes(skin.id)) {
+        c.globalCompositeOperation = 'source-atop';
+        c.globalAlpha = 0.27;
+        c.fillStyle = skin.scarf;
+        c.fillRect(0, 0, 128, 128);
+        c.globalAlpha = 1;
+        c.globalCompositeOperation = 'source-over';
+      }
+      t.refresh();
     }
   }
   for (const skin of SKINS.filter((s) => s.id === selected)) {
-    const t = scene.textures.createCanvas(`${skin.id}-arm-upper`, 128, 128);
+    const t = scene.textures.createCanvas(`${skin.id}-arm-upper`, 32, 32);
     if (!t) {
       throw Error('Arm texture unavailable');
     }
@@ -113,16 +111,12 @@ export function createArmedMotionArtwork(scene: Phaser.Scene, selected = 'fox'):
       c.globalCompositeOperation = 'source-atop';
       c.globalAlpha = 0.27;
       c.fillStyle = skin.scarf;
-      c.fillRect(0, 0, 128, 128);
+      c.fillRect(0, 0, 32, 32);
       c.globalAlpha = 1;
       c.globalCompositeOperation = 'source-over';
     }
     t.refresh();
   }
-}
-
-export function createStrideArtwork(scene: Phaser.Scene, selected = 'fox'): void {
-  createMotionArtwork(scene, 'stride-atlas', 'step', selected);
 }
 
 export function createRollArtwork(scene: Phaser.Scene, selected = 'fox'): void {

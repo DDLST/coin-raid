@@ -1,4 +1,4 @@
-import { localKey } from '../core/Platform';
+import { saves } from '../persistence/SaveSlots';
 import { REGIONS, WEAPONS, TUTORIAL_CONFIG } from '../Constants';
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
@@ -6,7 +6,6 @@ import { type WeaponId } from '../progression/PlayerProgression';
 import { branchArt } from '../rendering/GroveArt';
 import { questEvent, TRIAL_SPARKS, type Quest } from './TrialRules';
 
-const LEGACY_KEY = localKey('raid-coin-challenge-weapons-v1');
 const UNIQUE = ['dawnblade', 'runicstaff'] as const;
 function uniqueReward(region: number, id: Quest['id']): (typeof UNIQUE)[number] | undefined {
   if (region === 0 && id === 'focus') return 'dawnblade';
@@ -28,16 +27,7 @@ export class QuestSystem {
   constructor(private readonly context: GameScene) {}
 
   restoreLegacyWeapons(): void {
-    const owned = this.context.journey.profile.weapons;
-    try {
-      const saved: unknown = JSON.parse(localStorage.getItem(LEGACY_KEY) ?? '[]');
-      if (Array.isArray(saved)) {
-        for (const id of UNIQUE) if (saved.includes(id) && !owned.includes(id)) owned.push(id);
-      }
-      localStorage.setItem(LEGACY_KEY, JSON.stringify(UNIQUE.filter((id) => owned.includes(id))));
-    } catch {
-      // Без доступа к хранилищу награда остаётся в текущем профиле.
-    }
+    saves.restoreWeapons(this.context.journey.profile.weapons);
   }
 
   private awardWeapon(id: WeaponId): void {

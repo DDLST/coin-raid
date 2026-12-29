@@ -317,6 +317,18 @@ export function parseSave(raw: string | null): Snapshot | null {
         PROLOGUE_WIDTH + (REGIONS.length - 1) * (1280 + ROAD_WIDTH) + 200,
       );
     }
+    // A blessing is tied to the first uncleared land, including a save in its village.
+    const blessing = obj(obj(d.profile).blessing);
+    if (
+      !legacy &&
+      area !== 'tutorial' &&
+      !(area === 'interior' && d.interiorReturn === 'tutorial') &&
+      validRegion(blessing.region) &&
+      blessing.region === progress.findIndex((p) => !p.cleared) &&
+      (blessing.kind === 'health' || blessing.kind === 'stamina')
+    ) {
+      profile.blessing = { region: blessing.region, kind: blessing.kind };
+    }
     const limits = stats(profile);
     return {
       version: 7,

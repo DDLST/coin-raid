@@ -1,5 +1,5 @@
 import Phaser from 'phaser';
-import { BRIEFING_CARDS, PROFILE_KEY, SKILL_KEYS } from '../Constants';
+import { BRIEFING_CARDS, SKILL_KEYS } from '../Constants';
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { MASTERY_BRANCHES, weaponFor } from '../progression/PlayerProgression';
@@ -16,6 +16,7 @@ export class InputController {
     ui.listeners = new AbortController();
     const signal = ui.listeners.signal;
     this.context.touch.bind(signal);
+    this.context.rewards.bind(signal);
     const click = (id: string, fn: () => void) =>
       this.context.element(id).addEventListener('click', fn, { signal });
     click('primary-button', () => this.context.menu.primaryAction());
@@ -130,20 +131,32 @@ export class InputController {
       this.context.telemetry.clear();
       this.context.menu.renderTelemetry();
     });
-    click('delete-save', () => {
-      try {
-        localStorage.removeItem(PROFILE_KEY);
-        journey.saved = null;
-        this.context.saves.refreshSaveUI();
-        this.context.menu.toast('Ручное сохранение удалено. Текущая игра продолжается.');
-      } catch {
-        this.context.menu.toast('Браузер не разрешает удалить сохранение.');
-      }
-    });
+    for (const slot of ['manual', 'auto'] as const) {
+      click('restore-' + slot, () => this.context.saves.loadProgress(slot));
+      const button = this.context.element('delete-' + slot);
+      const initial = button.textContent;
+      let timeout: number | undefined;
+      const reset = () => {
+        window.clearTimeout(timeout);
+        timeout = undefined;
+        button.textContent = initial;
+      };
+      click('delete-' + slot, () => {
+        if (timeout !== undefined) {
+          reset();
+          this.context.saves.remove(slot);
+          return;
+        }
+        button.textContent = 'Точно удалить?';
+        timeout = window.setTimeout(reset, 3000);
+      });
+      button.addEventListener('blur', reset, { signal });
+    }
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-menu-tab]')) {
       b.addEventListener(
         'click',
         () => {
+          this.context.element('menu-body').scrollTop = 0;
           ui.menuTab = b.dataset.menuTab as MenuTab;
           this.context.element('menu-' + ui.menuTab).scrollTop = 0;
           this.context.menu.renderMenu();
@@ -411,9 +424,8 @@ export class InputController {
     click('story-skip', () => this.context.story.finishStory());
     click('quit-button', () => this.context.menu.confirmExit('title'));
     click('confirm-cancel', () => this.context.menu.cancelExit());
-    click('confirm-save', () => {
-      this.context.saves.saveProgress();
-      if (!journey.dirty) {
+    click('confirm-save', async () => {
+      if (await this.context.saves.finishSave()) {
         this.context.menu.commitExit();
       }
     });

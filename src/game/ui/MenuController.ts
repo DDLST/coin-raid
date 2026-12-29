@@ -37,6 +37,7 @@ export class MenuController {
       if (ui.menuTab === 'quests') ui.menuTab = 'overview';
       this.context.flow.transitionTo(ui.menuReturn);
       this.context.element('menu-overlay').hidden = true;
+      this.context.rewards.render();
       this.context.controls.resetInput();
       if (ui.menuReturn === 'paused') {
         this.showPauseModal();
@@ -50,6 +51,7 @@ export class MenuController {
     ui.menuReturn = this.context.flow.state;
     const panel = this.context.element('menu-overlay').querySelector('.menu-modal');
     if (panel) panel.scrollTop = 0;
+    this.context.element('menu-body').scrollTop = 0;
     this.context.flow.transitionTo('menu');
     this.context.controls.resetInput();
     this.hideModal();
@@ -84,6 +86,7 @@ export class MenuController {
     for (const b of document.querySelectorAll<HTMLButtonElement>('[data-menu-tab]')) {
       b.classList.toggle('selected', b.dataset.menuTab === ui.menuTab);
     }
+    this.context.rewards.render();
     if (ui.menuTab === 'equipment') {
       this.renderEquipment();
     }
@@ -269,7 +272,7 @@ export class MenuController {
     this.showModal(
       'ПАУЗА',
       'Мир ждёт тебя.',
-      'Время остановлено. Tab открывает меню. Дерево и часы вверху открывают навыки и испытания. Для следующего запуска сохрани прогресс вручную.',
+      'Время остановлено. Tab открывает меню. Дерево и часы вверху открывают навыки и испытания. Автосохранение после босса и при входе в деревню.',
       'Снять паузу',
       false,
     );

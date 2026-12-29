@@ -181,7 +181,7 @@
           ><button id="modal-save" class="secondary-button" hidden>Сохранить прогресс</button>
           <p class="control-hint" hidden>WASD · мышь + ЛКМ · Пробел · Q · R · Tab · H</p>
           <p id="start-save-note" class="save-note" hidden>
-            Новая игра начинается с нуля. Сохранение - только по твоей кнопке.
+            Новая игра начинается с нуля. Ручная запись хранится отдельно.
           </p>
         </section>
       </div>
@@ -192,172 +192,223 @@
           aria-modal="true"
           aria-labelledby="menu-title"
         >
-          <div class="modal-heading">
-            <div>
-              <span id="menu-version" class="eyebrow">Осколки души</span>
-              <h2 id="menu-title">Путешествие</h2>
+          <div id="menu-body">
+            <div class="modal-heading">
+              <div>
+                <span id="menu-version" class="eyebrow">Осколки души</span>
+                <h2 id="menu-title">Путешествие</h2>
+              </div>
+              <strong id="menu-wallet">◈ 0</strong>
             </div>
-            <strong id="menu-wallet">◈ 0</strong>
-          </div>
-          <nav class="menu-tabs" aria-label="Разделы меню">
-            <button data-menu-tab="overview" class="selected">Герой</button
-            ><button data-menu-tab="equipment">Вещи</button
-            ><button data-menu-tab="skills">Навыки</button
-            ><button data-menu-tab="achievements">Достижения</button
-            ><button data-menu-tab="settings">Настройки</button>
-          </nav>
-          <section id="menu-overview" class="menu-content">
-            <div class="region-line">
-              <span id="region-number" class="eyebrow">БИОМ 1 / 8</span
-              ><strong id="region-name">Роща забытых</strong>
-            </div>
-            <p id="quest-text" class="objective">Собери свою силу.</p>
-            <div class="menu-facts">
-              <span id="coin-goal">Сила: 0 / 18</span><span id="weapon-label">Оружие разрушено</span
-              ><span id="flask-count">Фляги: 2</span><span id="weather-label">Ясно</span>
-            </div>
-            <p id="region-lore" class="lore"></p>
-          </section>
-          <section id="menu-equipment" class="menu-content" hidden>
-            <nav class="equipment-tabs">
-              <button data-equipment="weapons" class="selected">Оружие</button
-              ><button data-equipment="armors">Доспехи</button
-              ><button data-equipment="skins">Облики</button>
+            <nav class="menu-tabs" aria-label="Разделы меню">
+              <button data-menu-tab="overview" class="selected">Герой</button
+              ><button data-menu-tab="equipment">Вещи</button
+              ><button data-menu-tab="skills">Навыки</button
+              ><button data-menu-tab="achievements">Достижения</button
+              ><button data-menu-tab="settings">Настройки</button>
             </nav>
-            <div id="equipment-items" class="equipment-items"></div>
-            <div class="equipment-pager">
-              <button id="equipment-prev" aria-label="Предыдущие вещи">←</button
-              ><span id="equipment-page">1 / 1</span
-              ><button id="equipment-next" aria-label="Следующие вещи">→</button>
-            </div>
-            <p id="equipment-detail" class="detail"></p>
-            <p id="ultimate-info" class="detail"></p>
-          </section>
-          <section id="menu-skills" class="menu-content" hidden>
-            <div class="skill-top">
-              <div class="skill-switch" role="group" aria-label="Раздел навыков">
-                <button id="tree-tab" aria-controls="tree-panel">Мастерство</button>
-                <button id="moves-tab" aria-controls="moves-panel">Приёмы</button>
+            <section id="menu-overview" class="menu-content">
+              <div class="region-line">
+                <span id="region-number" class="eyebrow">БИОМ 1 / 8</span
+                ><strong id="region-name">Роща забытых</strong>
               </div>
-              <strong id="skill-points"></strong>
-            </div>
-            <div id="tree-panel">
-              <div class="skill-oak">
-                <svg
-                  class="tree-veins"
-                  aria-hidden="true"
-                  viewBox="0 0 800 340"
-                  preserveAspectRatio="none"
-                >
-                  <path
-                    d="M138 77 C288 77 277 170 400 170 S512 77 662 77 M138 263 C288 263 277 170 400 170 S512 263 662 263"
-                  />
-                  <path
-                    d="M138 77 C288 77 277 170 400 170 S512 77 662 77 M138 263 C288 263 277 170 400 170 S512 263 662 263"
-                  />
-                </svg>
-                <div class="oak-heart" aria-hidden="true"></div>
-                <div id="mastery-items" role="group" aria-label="Ветки мастерства"></div>
+              <p id="quest-text" class="objective">Собери свою силу.</p>
+              <div class="menu-facts">
+                <span id="coin-goal">Сила: 0 / 18</span
+                ><span id="weapon-label">Оружие разрушено</span
+                ><span id="flask-count">Фляги: 2</span><span id="weather-label">Ясно</span>
               </div>
-              <div class="branch-details">
-                <div aria-live="polite">
-                  <strong id="branch-name"></strong>
-                  <p id="branch-description"></p>
+              <p id="region-lore" class="lore"></p>
+              <section id="blessing" hidden aria-labelledby="blessing-title">
+                <div>
+                  <h3 id="blessing-title">Дар хранителя</h3>
+                  <p id="blessing-note" role="status"></p>
                 </div>
-                <button id="learn-mastery" type="button"></button>
+                <div id="blessing-actions" hidden>
+                  <button id="bless-health" type="button">
+                    <svg viewBox="0 0 32 32" aria-hidden="true">
+                      <path fill="#ef9576" d="M2 12 6 5h7l3 4 3-4h7l4 7-2 6-12 11L4 18Z" />
+                      <path fill="#af4941" d="M2 12 10 15l6 14L4 18Zm8 3 6-6 6 6-6 14Z" />
+                      <path fill="#ffd9a7" d="M2 12 6 5h7l-3 4Zm14 17 6-14 8-3-2 6Z" />
+                    </svg>
+                    <span
+                      ><span><b data-blessing-gain>+5</b> здоровья</span
+                      ><small>За рекламу</small></span
+                    >
+                  </button>
+                  <button id="bless-stamina" type="button">
+                    <svg viewBox="0 0 32 32" aria-hidden="true">
+                      <path fill="#79d8be" d="M4 25 6 13 16 5l14-3-4 11-5 2 3 1-4 5-6 1 2 2-7 2Z" />
+                      <path fill="#309e85" d="M4 25 30 2l-4 11-5 2 3 1-4 5-6 1 2 2-7 2Z" />
+                      <path d="M2 30 19 14l7-9" fill="none" stroke="#fff2c4" stroke-width="2" />
+                    </svg>
+                    <span
+                      ><span><b data-blessing-gain>+5</b> выносливости</span
+                      ><small>За рекламу</small></span
+                    >
+                  </button>
+                </div>
+              </section>
+            </section>
+            <section id="menu-equipment" class="menu-content" hidden>
+              <nav class="equipment-tabs">
+                <button data-equipment="weapons" class="selected">Оружие</button
+                ><button data-equipment="armors">Доспехи</button
+                ><button data-equipment="skins">Облики</button>
+              </nav>
+              <div id="equipment-items" class="equipment-items"></div>
+              <div class="equipment-pager">
+                <button id="equipment-prev" aria-label="Предыдущие вещи">←</button
+                ><span id="equipment-page">1 / 1</span
+                ><button id="equipment-next" aria-label="Следующие вещи">→</button>
               </div>
-              <p class="tree-hint">
-                Искры дают боссы и испытания. Мастерство действует до конца путешествия.
-              </p>
-            </div>
-            <div id="moves-panel" hidden>
-              <div class="skill-toolbar">
-                <p id="skill-weapon" class="objective"></p>
-                <button id="skill-reset" class="secondary-button" disabled>Вернуть искры</button>
+              <p id="equipment-detail" class="detail"></p>
+              <p id="ultimate-info" class="detail"></p>
+            </section>
+            <section id="menu-skills" class="menu-content" hidden>
+              <div class="skill-top">
+                <div class="skill-switch" role="group" aria-label="Раздел навыков">
+                  <button id="tree-tab" aria-controls="tree-panel">Мастерство</button>
+                  <button id="moves-tab" aria-controls="moves-panel">Приёмы</button>
+                </div>
+                <strong id="skill-points"></strong>
               </div>
-              <div id="skill-items" class="skill-items"></div>
-              <p id="skill-message" class="detail" role="status">
-                Смени оружие во «Вещах», чтобы увидеть его приёмы.
-              </p>
+              <div id="tree-panel">
+                <div class="skill-oak">
+                  <svg
+                    class="tree-veins"
+                    aria-hidden="true"
+                    viewBox="0 0 800 340"
+                    preserveAspectRatio="none"
+                  >
+                    <path
+                      d="M138 77 C288 77 277 170 400 170 S512 77 662 77 M138 263 C288 263 277 170 400 170 S512 263 662 263"
+                    />
+                    <path
+                      d="M138 77 C288 77 277 170 400 170 S512 77 662 77 M138 263 C288 263 277 170 400 170 S512 263 662 263"
+                    />
+                  </svg>
+                  <div class="oak-heart" aria-hidden="true"></div>
+                  <div id="mastery-items" role="group" aria-label="Ветки мастерства"></div>
+                </div>
+                <div class="branch-details">
+                  <div aria-live="polite">
+                    <strong id="branch-name"></strong>
+                    <p id="branch-description"></p>
+                  </div>
+                  <button id="learn-mastery" type="button"></button>
+                </div>
+                <p class="tree-hint">
+                  Искры дают боссы и испытания. Мастерство действует до конца путешествия.
+                </p>
+              </div>
+              <div id="moves-panel" hidden>
+                <div class="skill-toolbar">
+                  <p id="skill-weapon" class="objective"></p>
+                  <button id="skill-reset" class="secondary-button" disabled>Вернуть искры</button>
+                </div>
+                <div id="skill-items" class="skill-items"></div>
+                <p id="skill-message" class="detail" role="status">
+                  Смени оружие во «Вещах», чтобы увидеть его приёмы.
+                </p>
+              </div>
+            </section>
+            <section id="menu-quests" class="menu-content" hidden>
+              <button id="quest-retry" class="secondary-button" hidden>Повторить испытание</button>
+              <div id="quest-items" class="quest-items"></div>
+            </section>
+            <section id="menu-achievements" class="menu-content" hidden>
+              <p id="achievement-progress" class="objective"></p>
+              <progress
+                id="achievement-meter"
+                max="8"
+                value="0"
+                aria-label="Разорванные печати"
+              ></progress>
+              <div id="achievement-items" class="achievement-items"></div>
+              <div class="equipment-pager">
+                <button id="achievement-prev" aria-label="Предыдущие достижения">←</button
+                ><span id="achievement-page">1 / 4</span
+                ><button id="achievement-next" aria-label="Следующие достижения">→</button>
+              </div>
+            </section>
+            <section id="menu-settings" class="menu-content" hidden>
+              <div class="audio-settings">
+                <label
+                  >Общая громкость
+                  <input id="volume-master" type="range" min="0" max="100" value="65" /></label
+                ><label
+                  >Музыка биома
+                  <input id="volume-music" type="range" min="0" max="100" value="30" /></label
+                ><label
+                  >Звуки мира
+                  <input id="volume-effects" type="range" min="0" max="100" value="70" /></label
+                ><button id="mute-button" class="secondary-button">Выключить звук</button>
+                <p id="audio-track" class="detail"></p>
+              </div>
+              <label class="revival-setting">
+                <input type="checkbox" id="offer-revival" checked />
+                Предлагать возрождение за рекламу
+              </label>
+              <details class="touch-reference">
+                <summary>Управление</summary>
+                <p><b>Дерево · K</b> Открывает навыки. Выбери ветку, чтобы посмотреть стоимость.</p>
+                <p>
+                  <b>Красные часы · T</b> Открывают испытания и награды. Можно нажать и на карточку
+                  с таймером.
+                </p>
+                <p>
+                  В мире коснись нужной эмблемы справа вверху. С клавиатуры повторное нажатие той же
+                  клавиши закроет окно.
+                </p>
+                <p>
+                  Левым пальцем веди джойстик, правым удерживай «Атака». Для контрудара нажми
+                  «Парир.» перед ударом, затем «Атака». Двери и сундуки открываются кнопкой рядом с
+                  объектом.
+                </p>
+              </details>
+              <div class="settings-actions">
+                <button id="help-button" class="secondary-button">Управление · H</button
+                ><button id="fullscreen-button" class="secondary-button">Полный экран</button
+                ><button id="pause-button" class="secondary-button">Пауза · P</button
+                ><button id="new-button" class="secondary-button">Новая игра</button
+                ><button id="quit-button" class="secondary-button">Завершить игру</button>
+              </div>
+              <details class="telemetry-settings" id="save-slots">
+                <summary>Сохранения</summary>
+                <p class="save-note">
+                  Выбери запись для загрузки. Удаление действует на всех устройствах после
+                  синхронизации.
+                </p>
+                <button id="restore-manual" class="secondary-button" hidden></button>
+                <button id="restore-auto" class="secondary-button" hidden></button>
+                <button id="delete-manual" class="danger-button" hidden>Удалить ручное</button>
+                <button id="delete-auto" class="danger-button" hidden>Удалить автозапись</button>
+              </details>
+              <details class="telemetry-settings">
+                <summary>Журнал событий</summary>
+                <label
+                  ><input id="telemetry-enabled" type="checkbox" /> Записывать события
+                  локально</label
+                >
+                <button id="metrika-toggle" class="secondary-button" type="button" hidden></button>
+                <button id="telemetry-export" class="secondary-button" disabled>
+                  Скачать JSON
+                </button>
+                <button id="telemetry-clear" class="secondary-button" disabled>
+                  Очистить журнал
+                </button>
+                <p id="telemetry-status" class="save-note" role="status"></p>
+              </details>
+            </section>
+            <div class="save-actions">
+              <button id="save-button">Сохранить прогресс</button
+              ><button id="load-button" disabled>Загрузить</button>
             </div>
-          </section>
-          <section id="menu-quests" class="menu-content" hidden>
-            <button id="quest-retry" class="secondary-button" hidden>Повторить испытание</button>
-            <div id="quest-items" class="quest-items"></div>
-          </section>
-          <section id="menu-achievements" class="menu-content" hidden>
-            <p id="achievement-progress" class="objective"></p>
-            <progress
-              id="achievement-meter"
-              max="8"
-              value="0"
-              aria-label="Разорванные печати"
-            ></progress>
-            <div id="achievement-items" class="achievement-items"></div>
-            <div class="equipment-pager">
-              <button id="achievement-prev" aria-label="Предыдущие достижения">←</button
-              ><span id="achievement-page">1 / 4</span
-              ><button id="achievement-next" aria-label="Следующие достижения">→</button>
-            </div>
-          </section>
-          <section id="menu-settings" class="menu-content" hidden>
-            <div class="audio-settings">
-              <label
-                >Общая громкость
-                <input id="volume-master" type="range" min="0" max="100" value="65" /></label
-              ><label
-                >Музыка биома
-                <input id="volume-music" type="range" min="0" max="100" value="30" /></label
-              ><label
-                >Звуки мира
-                <input id="volume-effects" type="range" min="0" max="100" value="70" /></label
-              ><button id="mute-button" class="secondary-button">Выключить звук</button>
-              <p id="audio-track" class="detail"></p>
-            </div>
-            <details class="touch-reference">
-              <summary>Управление</summary>
-              <p><b>Дерево · K</b> Открывает навыки. Выбери ветку, чтобы посмотреть стоимость.</p>
-              <p>
-                <b>Красные часы · T</b> Открывают испытания и награды. Можно нажать и на карточку с
-                таймером.
-              </p>
-              <p>
-                В мире коснись нужной эмблемы справа вверху. С клавиатуры повторное нажатие той же
-                клавиши закроет окно.
-              </p>
-              <p>
-                Левым пальцем веди джойстик, правым удерживай «Атака». Для контрудара нажми «Парир.»
-                перед ударом, затем «Атака». Двери и сундуки открываются кнопкой рядом с объектом.
-              </p>
-            </details>
-            <div class="settings-actions">
-              <button id="help-button" class="secondary-button">Управление · H</button
-              ><button id="fullscreen-button" class="secondary-button">Полный экран</button
-              ><button id="pause-button" class="secondary-button">Пауза · P</button
-              ><button id="new-button" class="secondary-button">Новая игра</button
-              ><button id="quit-button" class="secondary-button">Завершить игру</button>
-            </div>
-            <button id="delete-save" class="danger-button">Удалить ручное сохранение</button>
-            <details class="telemetry-settings">
-              <summary>Журнал событий</summary>
-              <label
-                ><input id="telemetry-enabled" type="checkbox" /> Записывать события локально</label
-              >
-              <button id="metrika-toggle" class="secondary-button" type="button" hidden></button>
-              <button id="telemetry-export" class="secondary-button" disabled>Скачать JSON</button>
-              <button id="telemetry-clear" class="secondary-button" disabled>
-                Очистить журнал
-              </button>
-              <p id="telemetry-status" class="save-note" role="status"></p>
-            </details>
-          </section>
-          <div class="save-actions">
-            <button id="save-button">Сохранить прогресс</button
-            ><button id="load-button" disabled>Загрузить</button>
+            <p id="save-status" class="save-note" role="status">
+              Автосохранение после босса и в деревне.
+            </p>
           </div>
-          <p id="save-status" class="save-note" role="status">
-            Автосохранения нет. Перед закрытием сохрани прогресс.
-          </p>
           <button id="menu-close" class="primary-button">Вернуться в мир</button>
         </section>
       </div>
@@ -389,9 +440,7 @@
           </div>
           <p id="shop-message" class="shop-message" role="status"></p>
           <button id="shop-close" class="primary-button">Закрыть магазин</button>
-          <p id="storage-status" class="save-note">
-            Покупки сохранятся только по кнопке «Сохранить прогресс».
-          </p>
+          <p id="storage-status" class="save-note">После покупок нажми «Сохранить прогресс».</p>
         </section>
       </div>
       <div id="loot-overlay" class="overlay" hidden>
@@ -498,7 +547,8 @@
         <h2 id="revive-title" tabindex="-1" autofocus>Второй шанс</h2>
         <p id="revive-info" aria-live="polite"></p>
         <div class="revive-actions">
-          <button type="button" id="revive-watch">Воскреснуть за рекламу</button>
+          <span id="revive-wait" role="status">Проверяем доступность…</span>
+          <button type="button" id="revive-watch" hidden>Воскреснуть за рекламу</button>
           <button type="button" id="revive-camp">К костру</button>
         </div>
         <small>Один раз за попытку</small>

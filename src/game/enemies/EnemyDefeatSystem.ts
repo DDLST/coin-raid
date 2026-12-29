@@ -86,6 +86,8 @@ export class EnemyDefeatSystem {
           '#ffda86',
         );
       this.context.world.checkProgress();
+      if (!enemy.training && !journey.progress[enemy.region].cleared)
+        this.context.saves.checkpoint();
     }
   }
 }
