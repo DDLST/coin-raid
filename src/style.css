@@ -1807,17 +1807,34 @@ button:disabled {
 .counter-ready {
   position: fixed;
   left: 50%;
-  top: 94px;
+  top: max(86px, calc(env(safe-area-inset-top) + 74px));
   transform: translateX(-50%);
   z-index: 17;
-  padding: 11px 18px;
-  border-radius: 9px;
-  border: 1px solid #edcf85;
-  background: #382e15d9;
-  color: #ffe5a1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  width: max-content;
+  max-width: calc(100vw - 24px);
+  padding: 6px 7px 6px 14px;
+  border-radius: 10px;
+  border: 1px solid #e8c279;
+  background: linear-gradient(115deg, #16322ef7, #0a201efd);
+  box-shadow: 0 3px 12px #061a175c;
+  color: #ffe4a4;
   font-size: 15px;
+  line-height: 1.2;
   font-weight: 700;
+  white-space: nowrap;
   pointer-events: none;
+}
+.counter-ready kbd {
+  padding: 4px 8px;
+  border-radius: 6px;
+  color: #19261e;
+  background: linear-gradient(#ffe7af, #dfb470);
+  font: inherit;
+  font-size: 0.93em;
 }
 .training-panel {
   left: auto;
@@ -1982,9 +1999,10 @@ button:disabled {
     font-size: 11px;
   }
   .counter-ready {
-    top: 68px;
-    font-size: 12px;
-    padding: 8px 12px;
+    top: max(74px, calc(env(safe-area-inset-top) + 64px));
+    gap: 7px;
+    font-size: 13px;
+    padding: 4px 5px 4px 10px;
   }
 }
 #menu-settings {
@@ -2900,8 +2918,8 @@ body.touch-mode .training-panel.training-in-menu {
 }
 body.touch-mode #counter-ready {
   top: auto;
-  bottom: 218px;
-  font-size: 12px;
+  bottom: calc(218px + env(safe-area-inset-bottom));
+  font-size: 13px;
 }
 body.touch-mode #achievement-banner {
   top: auto;
@@ -2991,7 +3009,11 @@ body.touch-mode .shop-items {
     bottom: 18px;
     max-width: 40vw;
   }
-  body.touch-mode #counter-ready,
+  body.touch-mode #counter-ready {
+    bottom: max(75px, calc(env(safe-area-inset-bottom) + 64px));
+    /* Keep space for the joystick and attack buttons on short screens. */
+    left: clamp(calc(50% - 38px), calc(100vw - 284px - env(safe-area-inset-right)), 50%);
+  }
   body.touch-mode #achievement-banner {
     bottom: 75px;
     max-width: 40vw;

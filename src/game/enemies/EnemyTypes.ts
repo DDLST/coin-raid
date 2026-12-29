@@ -37,4 +37,5 @@ export type Enemy = {
   recoil: number;
   voiceLeft: number;
   bossPlan?: BossStrike[];
+  warningSpan?: number;
 };

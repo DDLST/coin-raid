@@ -19,6 +19,7 @@ import {
   type Point,
 } from '../world/Navigation';
 import { type EnemyKind } from '../world/WorldLayout';
+import { enemyChargeSpeed } from './EnemyAttackGeometry';
 import { enemyStats } from './EnemyStats';
 import { type Enemy } from './EnemyTypes';
 
@@ -202,18 +203,7 @@ export class EnemySystem {
         continue;
       }
       if (enemy.mode === 'charge') {
-        const speed =
-          (enemy.kind === 'boss'
-            ? enemy.phase2
-              ? 480
-              : 415
-            : enemy.kind === 'vampire'
-              ? 405
-              : enemy.kind === 'dragon'
-                ? 370
-                : 300) *
-          slow *
-          tempo;
+        const speed = enemyChargeSpeed(enemy.kind, enemy.phase2) * slow * tempo;
         const moved = moveCircle(
           enemy.sprite,
           enemy.aim.x * speed * dt,

@@ -1,5 +1,6 @@
 import { PLAYER_CONFIG } from '../Constants';
 import { isVK, localKey } from '../core/Platform';
+import { waitForReward } from '../core/RewardAds';
 import type { GameScene } from '../GameScene';
 import { grantBlessing } from '../player/Blessing';
 import type { BlessingKind } from '../progression/PlayerProgression';
@@ -127,7 +128,7 @@ export class RewardMenu {
     const revision = flow.revision;
     this.busy = true;
     this.status('Ждём подтверждения просмотра от ВКонтакте…');
-    const ok = await this.game.rewardAds.show();
+    const result = await waitForReward(this.game, 'bonus');
     this.busy = false;
     if (
       !this.visible() ||
@@ -136,8 +137,12 @@ export class RewardMenu {
       (!this.game.sys.isActive() && !this.game.sys.isPaused())
     )
       return;
-    telemetry.record('blessing', { kind, result: ok ? 'granted' : 'unconfirmed' });
-    if (!ok) {
+    telemetry.record('blessing', { kind, result });
+    if (result === 'skipped') {
+      this.game.menu.toggleMenu();
+      return;
+    }
+    if (result !== 'granted') {
       this.status('Просмотр не подтверждён. Можно попробовать позже.');
       return;
     }

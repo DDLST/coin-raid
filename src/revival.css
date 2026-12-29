@@ -1,3 +1,4 @@
+#ad-wait,
 #revival {
   margin: auto;
   padding: 23px 30px 18px;
@@ -19,6 +20,7 @@
   text-align: center;
   overscroll-behavior: contain;
 }
+#ad-wait::backdrop,
 #revival::backdrop {
   background: #030e12ad;
   backdrop-filter: blur(3px);
@@ -427,4 +429,41 @@ body.at-title .title-options #title-status {
   margin: 6px 0;
   min-height: 0;
   font-size: 13px !important;
+}
+
+#ad-wait {
+  width: min(390px, calc(100vw - 24px));
+  padding: clamp(14px, 5vh, 24px);
+}
+#ad-title {
+  margin: 0;
+  outline: none;
+  font:
+    600 clamp(21px, 5vw, 26px)/1.2 Georgia,
+    serif;
+}
+#ad-note {
+  margin: 12px 0 18px;
+  line-height: 1.35;
+  color: #dae9df;
+  text-wrap: balance;
+}
+#ad-skip {
+  width: 100%;
+  color: #092c2a;
+  background: linear-gradient(#9cecd4, #5dc8b3);
+  border-radius: 10px;
+  min-height: 48px;
+  padding: 10px;
+  font-weight: 650;
+  touch-action: manipulation;
+}
+
+#revival button,
+#blessing-actions button,
+#ad-skip {
+  -webkit-tap-highlight-color: transparent;
+}
+#ad-skip:active {
+  transform: translateY(1px);
 }

@@ -1,3 +1,4 @@
+import { combatCuts, monsterCuts, paintSprite, cutSprite, spriteSheet } from './SpriteFrames';
 import Phaser from 'phaser';
 import {
   COMBAT_TEXTURE_KEYS,
@@ -118,35 +119,17 @@ export function createAtlasArtwork(scene: Phaser.Scene): void {
 }
 
 export function createCreepyArtwork(scene: Phaser.Scene): void {
-  const atlas = scene.textures.get('creep-atlas').getSourceImage() as HTMLImageElement;
-  const width = atlas.width / 4;
-  const height = atlas.height / 2;
-  const keys = ENEMY_TEXTURE_KEYS;
-  for (const [i, key] of keys.entries()) {
-    if (scene.textures.exists(key)) {
-      scene.textures.remove(key);
-    }
-    const t = scene.textures.createCanvas(key, 128, 128);
-    if (!t) {
-      throw Error('Monster texture unavailable');
-    }
-    const c = t.getContext();
-    c.imageSmoothingEnabled = true;
-    c.imageSmoothingQuality = 'high';
-    c.drawImage(atlas, (i % 4) * width, Math.floor(i / 4) * height, width, height, 16, 0, 96, 128);
-    t.refresh();
-  }
+  const sheet = spriteSheet(scene, 'creep-atlas');
+  for (const key of ENEMY_TEXTURE_KEYS) paintSprite(scene, sheet, key, monsterCuts[key], 192, 5);
 }
 
 export function createDetailArtwork(scene: Phaser.Scene): void {
-  const atlas = scene.textures.get('details-atlas').getSourceImage() as HTMLImageElement;
-  const width = atlas.width / 4;
-  const height = atlas.height / 2;
+  const atlas = spriteSheet(scene, 'details-atlas');
+  for (const key of ['archer', 'alchemist', 'shade', 'gargoyle'])
+    paintSprite(scene, atlas, key, monsterCuts[key], 192, 5);
+  const width = atlas.width / 4,
+    height = atlas.height / 2;
   for (const [i, key] of [
-    'archer',
-    'alchemist',
-    'shade',
-    'gargoyle',
     'village-well',
     'village-wagon',
     'village-shrine',
@@ -156,42 +139,14 @@ export function createDetailArtwork(scene: Phaser.Scene): void {
     if (!t) {
       throw Error('Detail texture unavailable');
     }
-    t.getContext().drawImage(
-      atlas,
-      (i % 4) * width,
-      Math.floor(i / 4) * height,
-      width,
-      height,
-      16,
-      0,
-      96,
-      128,
-    );
+    t.getContext().drawImage(atlas, i * width, height, width, height, 16, 0, 96, 128);
     t.refresh();
   }
 }
 
 export function createCombatArtwork(scene: Phaser.Scene): void {
-  const atlas = scene.textures.get('combat-atlas').getSourceImage() as HTMLImageElement;
-  const rows = [0, 376, 746, 947, 1254].map((v) => (v * atlas.height) / 1254);
-  const cell = atlas.width / 4;
-  const keys = COMBAT_TEXTURE_KEYS;
-  for (const [i, key] of keys.entries()) {
-    if (scene.textures.exists(key)) {
-      scene.textures.remove(key);
-    }
-    const t = scene.textures.createCanvas(key, 128, 128);
-    if (!t) {
-      throw Error('Combat texture unavailable');
-    }
-    const row = Math.floor(i / 4);
-    const height = rows[row + 1] - rows[row];
-    const c = t.getContext();
-    c.imageSmoothingEnabled = true;
-    c.imageSmoothingQuality = 'high';
-    c.drawImage(atlas, (i % 4) * cell, rows[row], cell, height, 0, 0, 128, 128);
-    t.refresh();
-  }
+  const atlas = spriteSheet(scene, 'combat-atlas');
+  for (const key of COMBAT_TEXTURE_KEYS) paintSprite(scene, atlas, key, combatCuts[key], 128, 5);
   const spirit = scene.textures.createCanvas('shot-spirit', 128, 128);
   if (!spirit) {
     throw Error('Spirit texture unavailable');
@@ -203,36 +158,19 @@ export function createCombatArtwork(scene: Phaser.Scene): void {
 }
 
 export function createEquipmentArtwork(scene: Phaser.Scene): void {
-  const atlas = scene.textures.get('equipment-atlas').getSourceImage() as HTMLImageElement;
-  const scaleX = atlas.width / 1448;
-  const scaleY = atlas.height / 1086;
-  const frames: [string, number, number, number, number][] = EQUIPMENT_ATLAS_FRAMES;
-  for (const [key, x, y, width, height] of frames) {
+  const atlas = spriteSheet(scene, 'equipment-atlas');
+  for (const [key, x, y, right, bottom] of EQUIPMENT_ATLAS_FRAMES) {
     const equipment = !key.startsWith('arm-') && !key.startsWith('hand-');
-    const size = equipment ? 256 : 32;
-    const t = scene.textures.createCanvas(equipment ? `held-${key}` : key, size, size);
-    if (!t) {
-      throw Error('Equipment texture unavailable');
-    }
-    const c = t.getContext();
-    c.imageSmoothingEnabled = true;
-    c.imageSmoothingQuality = 'high';
     if (equipment) {
-      const scale = 240 / height;
-      c.drawImage(
-        atlas,
-        x * scaleX,
-        y * scaleY,
-        width * scaleX,
-        height * scaleY,
-        (256 - width * scale) / 2,
-        8,
-        width * scale,
-        240,
-      );
-    } else {
-      c.drawImage(atlas, x * scaleX, y * scaleY, width * scaleX, height * scaleY, 0, 0, size, size);
+      paintSprite(scene, atlas, 'held-' + key, [x, y, right, bottom], 256, 8);
+      continue;
     }
+    // Arms and gloves have their own pivots in HeroRenderer.
+    const t = scene.textures.createCanvas(key, 40, 40);
+    if (!t) throw Error('Arm texture unavailable');
+    const c = t.getContext();
+    c.imageSmoothingQuality = 'high';
+    c.drawImage(cutSprite(atlas, [x, y, right, bottom]), 4, 4, 32, 32);
     t.refresh();
   }
 }

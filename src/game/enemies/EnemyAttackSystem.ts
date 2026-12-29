@@ -10,7 +10,7 @@ import { slashConnects } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { clampPoint, clearLine, freePoint, moveCircle } from '../world/Navigation';
 import { type EnemyAttack, type EnemyKind } from '../world/WorldLayout';
-import { enemyAreaRadius, enemyMeleeReach } from './EnemyAttackGeometry';
+import { enemyAreaRadius, enemyMeleeReach, shotAngle, volleySize } from './EnemyAttackGeometry';
 import { enemyStats } from './EnemyStats';
 import { type Enemy } from './EnemyTypes';
 
@@ -72,6 +72,7 @@ export class EnemyAttackSystem {
       : (complex ? ENEMY_ATTACK_CONFIG.complexWindup : ENEMY_ATTACK_CONFIG.simpleWindup) *
         (enemy.phase2 ? ENEMY_ATTACK_CONFIG.rageWindupScale : 1) *
         (enemy.region === 2 ? THIRD_BIOME_WINDUP : 1);
+    enemy.warningSpan = enemy.clock;
   }
 
   recoverEnemy(enemy: Enemy, seconds = 1): void {
@@ -148,6 +149,7 @@ export class EnemyAttackSystem {
         enemy.aim = { x: dx / len, y: dy / len };
         enemy.mode = 'windup';
         enemy.clock = ENEMY_ATTACK_CONFIG.comboWindup;
+        enemy.warningSpan = enemy.clock;
         return;
       }
     } else if (enemy.move === 'slam') {
@@ -215,27 +217,9 @@ export class EnemyAttackSystem {
       enemy.move === 'nova' ||
       enemy.move === 'snipe'
     ) {
-      const count =
-        enemy.move === 'nova'
-          ? enemy.phase2
-            ? ENEMY_ATTACK_CONFIG.rageNovaShots
-            : ENEMY_ATTACK_CONFIG.novaShots
-          : enemy.move === 'snipe'
-            ? 1
-            : enemy.move === 'breath'
-              ? enemy.phase2
-                ? ENEMY_ATTACK_CONFIG.rageBreathShots
-                : ENEMY_ATTACK_CONFIG.breathShots
-              : ENEMY_ATTACK_CONFIG.fanShots;
+      const count = volleySize(enemy.move, enemy.phase2);
       for (let n = 0; n < count; n++) {
-        const shot =
-          enemy.move === 'nova'
-            ? angle + (n * Math.PI * 2) / count
-            : angle +
-              (n - (count - 1) / 2) *
-                (enemy.move === 'breath'
-                  ? ENEMY_ATTACK_CONFIG.breathSpread
-                  : ENEMY_ATTACK_CONFIG.fanSpread);
+        const shot = shotAngle(enemy.move, angle, n, count);
         const speed =
           enemy.move === 'snipe'
             ? ENEMY_ATTACK_CONFIG.snipeSpeed
@@ -290,6 +274,7 @@ export class EnemyAttackSystem {
       enemy.chain = 0;
       enemy.mode = 'windup';
       enemy.clock = ENEMY_ATTACK_CONFIG.blinkWindup;
+      enemy.warningSpan = enemy.clock;
       this.context.audio.play('dash');
       return;
     } else if (enemy.move === 'meteor') {

@@ -1,5 +1,6 @@
 import { type GameScene } from '../GameScene';
 import { updateGates } from './Ramparts';
+import { AttackWarnings } from './AttackWarnings';
 import { EnemyRenderer } from './EnemyRenderer';
 import { HeroRenderer } from './HeroRenderer';
 import { ResidentRenderer } from './ResidentRenderer';
@@ -7,11 +8,13 @@ import { WorldObjectRenderer } from './WorldObjectRenderer';
 
 /** Задаёт порядок отрисовки акторов и стен биома. */
 export class ActorRenderer {
+  private readonly warnings: AttackWarnings;
   private readonly hero: HeroRenderer;
   private readonly enemies: EnemyRenderer;
   private readonly residents: ResidentRenderer;
   private readonly objects: WorldObjectRenderer;
   constructor(private readonly context: GameScene) {
+    this.warnings = new AttackWarnings(context);
     this.hero = new HeroRenderer(context);
     this.enemies = new EnemyRenderer(context);
     this.residents = new ResidentRenderer(context);
@@ -28,8 +31,10 @@ export class ActorRenderer {
     visuals.attackImageCursor = 0;
     visuals.combatInk.clear();
     this.hero.drawOverlays(frame);
-    this.objects.drawHazards();
-    this.enemies.draw();
+    this.warnings.begin();
+    this.objects.drawHazards(this.warnings);
+    this.enemies.draw(this.warnings);
+    this.warnings.end();
     this.objects.drawProjectiles();
     this.objects.drawCollectibles();
     this.context.weather.drawWeather();

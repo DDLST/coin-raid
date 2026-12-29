@@ -253,11 +253,6 @@ export class PlayerController {
         hero.ultimate = Math.min(ULTIMATE_MAX, hero.ultimate + PLAYER_CONFIG.parryUltimateGain);
         this.context.audio.play('parry');
         this.context.effects.addEffect('ring', visuals.player, 0xffedab, 70);
-        this.context.menu.toast(
-          this.context.touch.enabled
-            ? 'Точное парирование! Нажми «Атака» по золотой метке.'
-            : 'Точное парирование! ЛКМ - контрудар по отмеченному врагу.',
-        );
         return;
       }
       amount *= PLAYER_CONFIG.blockDamageScale;

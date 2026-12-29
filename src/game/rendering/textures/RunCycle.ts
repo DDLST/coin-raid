@@ -1,10 +1,12 @@
 import type Phaser from 'phaser';
+import { BODY_SIZE, BODY_SCALE, BODY_PIVOT } from './CharacterTextures';
+import { spriteSheet } from './SpriteFrames';
 import { SKINS } from '../../Constants';
 
 export const RUN_FRAMES = 20;
 export const STRIDE = 80;
 const tau = 2 * Math.PI;
-const pixel = 128 / 92;
+const pixel = 1 / BODY_SCALE;
 type View = 'front' | 'back' | 'side';
 type Ctx = CanvasRenderingContext2D;
 type XY = [number, number];
@@ -65,7 +67,7 @@ const views = {
   },
 };
 
-function painting(c: Ctx, sheet: HTMLImageElement, poly: number[] | string) {
+function painting(c: Ctx, sheet: HTMLCanvasElement, poly: number[] | string) {
   c.save();
   if (typeof poly === 'string') c.clip(new Path2D(poly));
   else {
@@ -90,7 +92,7 @@ const boot =
 // Map the painted axis of each piece to the joint line. Overlap cuffs at the knee.
 function bone(
   c: Ctx,
-  sheet: HTMLImageElement,
+  sheet: HTMLCanvasElement,
   a: XY,
   b: XY,
   source: XY,
@@ -114,7 +116,7 @@ function bone(
 
 function leg(
   c: Ctx,
-  sheet: HTMLImageElement,
+  sheet: HTMLCanvasElement,
   view: View,
   phase: number,
   sign: number,
@@ -157,7 +159,7 @@ function leg(
   c.restore();
 }
 
-function paint(c: Ctx, sheet: HTMLImageElement, view: View, frame: number) {
+function paint(c: Ctx, sheet: HTMLCanvasElement, view: View, frame: number) {
   const v = views[view];
   const phase = frame / RUN_FRAMES;
   const bob = rise(phase);
@@ -189,25 +191,29 @@ function paint(c: Ctx, sheet: HTMLImageElement, view: View, frame: number) {
 export function prepareRun(scene: Phaser.Scene, id: string) {
   const key = id + '-gait';
   if (scene.textures.exists(key)) return;
-  const texture = scene.textures.createCanvas(key, 1280, 768);
+  // The tail swings beyond the old left edge. Keep a transparent gap
+  // between frames as well as the padding inside each visible frame.
+  const gap = 3;
+  const pitch = BODY_SIZE + 2 * gap;
+  const texture = scene.textures.createCanvas(key, 10 * pitch, 6 * pitch);
   if (!texture) throw Error('Run sheet unavailable');
   const c = texture.getContext();
-  const sheet = scene.textures.get('armed-motion-atlas').getSourceImage() as HTMLImageElement;
+  const sheet = spriteSheet(scene, 'armed-motion-atlas', true);
   c.imageSmoothingEnabled = true;
   c.imageSmoothingQuality = 'high';
   for (const [row, view] of (['front', 'back', 'side'] as const).entries()) {
     for (let i = 0; i < RUN_FRAMES; i++) {
-      const x = (i % 10) * 128,
-        y = (row * 2 + Math.floor(i / 10)) * 128;
+      const x = (i % 10) * pitch + gap,
+        y = (row * 2 + Math.floor(i / 10)) * pitch + gap;
       c.save();
       c.beginPath();
-      c.rect(x, y, 128, 128);
+      c.rect(x, y, BODY_SIZE, BODY_SIZE);
       c.clip();
-      c.translate(x + 64, y + 128 * 0.68);
+      c.translate(x + BODY_SIZE / 2, y + BODY_SIZE * BODY_PIVOT);
       c.scale(pixel, pixel);
       paint(c, sheet, view, i);
       c.restore();
-      texture.add(view + i, 0, x, y, 128, 128);
+      texture.add(view + i, 0, x, y, BODY_SIZE, BODY_SIZE);
     }
   }
   if (id !== 'fox') {

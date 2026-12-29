@@ -7,6 +7,8 @@ export class RenderState {
   playerShadow!: Phaser.GameObjects.Ellipse;
   sword!: Phaser.GameObjects.Image;
   armorSprite!: Phaser.GameObjects.Image;
+  warningImages: Phaser.GameObjects.Image[] = [];
+  warningInk!: Phaser.GameObjects.Graphics;
   combatInk!: Phaser.GameObjects.Graphics;
   weatherInk!: Phaser.GameObjects.Graphics;
   reaper!: Phaser.GameObjects.Image;

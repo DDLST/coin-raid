@@ -1,5 +1,6 @@
 import { stats } from '../combat/CombatRules';
 import { isVK } from '../core/Platform';
+import { waitForReward } from '../core/RewardAds';
 import type { GameScene } from '../GameScene';
 
 type Outcome = 'revived' | 'camp' | 'unavailable' | 'unconfirmed';
@@ -67,8 +68,8 @@ function choose(game: GameScene, check: Promise<boolean>, valid: () => boolean):
         showing = true;
         watch.disabled = camp.disabled = true;
         info.textContent = 'Ждём подтверждения просмотра от ВКонтакте…';
-        const ok = await game.rewardAds.show();
-        finish(ok ? 'revived' : 'unconfirmed');
+        const reward = await waitForReward(game, 'camp');
+        finish(reward === 'skipped' ? 'camp' : reward === 'granted' ? 'revived' : 'unconfirmed');
       },
       options,
     );

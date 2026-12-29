@@ -1,6 +1,7 @@
 import { METEOR_WARNING } from '../Constants';
 import { type GameScene } from '../GameScene';
 import { weaponFor } from '../progression/PlayerProgression';
+import type { AttackWarnings } from './AttackWarnings';
 import { setBiomeMood } from './Atmosphere';
 
 /** Изображения опасных зон, снарядов, наград и предметов мира. */
@@ -20,13 +21,29 @@ export class WorldObjectRenderer {
     }
   }
 
-  drawHazards(): void {
+  drawHazards(warnings: AttackWarnings): void {
     const { worldState, journey, visuals } = this.context;
     const t = visuals.animationTime;
     const g = visuals.combatInk;
     for (const h of worldState.hazards) {
+      if (h.warning > 0 && h.kind !== 'sigil' && !h.environment) {
+        if (h.left <= 0) continue;
+        warnings.hazard(h);
+        if (h.kind === 'meteor') {
+          const fraction = Math.min(1, h.warning / 1.8);
+          this.context.effects.drawCombatImage(
+            'fx-meteor',
+            h.x - fraction * 105,
+            h.y - fraction * 230,
+            66,
+            0.12,
+            0.72,
+          );
+        }
+        continue;
+      }
       if (h.kind === 'boss' && h.bossStrike) {
-        this.context.bosses.drawBossStrike(h.bossStrike, h.warning > 0, h.left);
+        this.context.bosses.drawBossImpact(h.bossStrike, h.left);
         continue;
       }
       const warning = h.warning > 0;

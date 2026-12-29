@@ -1,5 +1,5 @@
 import { BOSS_CONFIG, ENEMY_ATTACK_CONFIG } from '../Constants';
-import { enemyAreaRadius, enemyMeleeReach } from '../enemies/EnemyAttackGeometry';
+import type { AttackWarnings } from './AttackWarnings';
 import { enemyStats } from '../enemies/EnemyStats';
 import { type GameScene } from '../GameScene';
 
@@ -7,7 +7,7 @@ import { type GameScene } from '../GameScene';
 export class EnemyRenderer {
   constructor(private readonly context: GameScene) {}
 
-  draw(): void {
+  draw(warnings: AttackWarnings): void {
     const { worldState, visuals } = this.context;
     const t = visuals.animationTime;
     const g = visuals.combatInk;
@@ -42,8 +42,8 @@ export class EnemyRenderer {
               : kick * enemy.aim.x * 8 + bounce * 1.2,
         )
         .setScale(
-          (size / 128) * (roaring ? 1.035 : 1),
-          (size / 128) *
+          (size / enemy.sprite.width) * (roaring ? 1.035 : 1),
+          (size / enemy.sprite.height) *
             (1 + breathing + (anticipates ? -0.04 : 0) + kick * 0.025 + (roaring ? 0.025 : 0)),
         )
         .setDepth(20 + enemy.sprite.y * 0.01);
@@ -84,95 +84,23 @@ export class EnemyRenderer {
       } else {
         enemy.sprite.clearTint();
       }
-      if (enemy.kind === 'boss' && enemy.mode === 'windup') {
-        for (const attack of enemy.bossPlan ?? []) {
-          this.context.bosses.drawBossStrike(attack, true, 1);
-        }
-      } else if (enemy.mode === 'windup') {
-        const angle = Math.atan2(enemy.aim.y, enemy.aim.x);
-        if (
-          enemy.move === 'slam' ||
-          enemy.move === 'poison' ||
-          enemy.move === 'quake' ||
-          enemy.move === 'nova'
-        ) {
-          const radius = enemyAreaRadius(enemy.move);
-          g.lineStyle(2, 0xf78f81, 0.8);
-          g.fillStyle(0xe28d77, 0.1);
-          g.fillCircle(enemy.sprite.x, enemy.sprite.y, radius);
-          g.strokeCircle(enemy.sprite.x, enemy.sprite.y, radius);
-        } else if (enemy.move === 'curse') {
-          g.lineStyle(2, 0xc9a0e9, 0.85);
-          g.fillStyle(0x9d70bd, 0.12);
-          g.fillCircle(enemy.target.x, enemy.target.y, enemyAreaRadius(enemy.move));
-          g.strokeCircle(enemy.target.x, enemy.target.y, enemyAreaRadius(enemy.move));
-          g.lineBetween(enemy.sprite.x, enemy.sprite.y, enemy.target.x, enemy.target.y);
-        } else if (enemy.move === 'blink') {
-          g.lineStyle(2, 0xd991b8, 0.8);
-          g.fillStyle(0xb8698e, 0.12);
-          g.fillCircle(enemy.target.x, enemy.target.y, enemyAreaRadius(enemy.move));
-          g.strokeCircle(enemy.target.x, enemy.target.y, enemyAreaRadius(enemy.move));
-          g.lineBetween(enemy.sprite.x, enemy.sprite.y, enemy.target.x, enemy.target.y);
-        } else if (enemy.move === 'summon' || enemy.move === 'meteor') {
-          g.lineStyle(2, enemy.move === 'summon' ? 0xb9aad8 : 0xf2a98a, 0.8);
-          g.strokeCircle(enemy.sprite.x, enemy.sprite.y, 58);
-          for (let n = 0; n < 6; n++) {
-            const a = t * 1.5 + (n * Math.PI) / 3;
-            g.fillStyle(0xdbc8ea, 0.6);
-            g.fillCircle(enemy.sprite.x + Math.cos(a) * 58, enemy.sprite.y + Math.sin(a) * 58, 3);
-          }
-        } else if (enemy.move === 'fan' || enemy.move === 'breath') {
-          this.context.effects.cone(
-            g,
-            enemy.sprite,
-            angle,
-            ENEMY_ATTACK_CONFIG.conePreviewReach,
-            enemy.move === 'breath'
-              ? ENEMY_ATTACK_CONFIG.breathPreviewArc
-              : ENEMY_ATTACK_CONFIG.fanPreviewArc,
-            0xf0968c,
-            0.13,
-          );
-        } else if (enemy.move === 'slash' || enemy.move === 'combo') {
-          this.context.effects.cone(
-            g,
-            enemy.sprite,
-            angle,
-            enemyMeleeReach(enemy.kind),
-            ENEMY_ATTACK_CONFIG.slashArc,
-            0xf08c85,
-            0.15,
-          );
-        } else {
-          g.lineStyle(3, 0xf0968c, 0.65);
-          g.lineBetween(
-            enemy.sprite.x,
-            enemy.sprite.y,
-            enemy.sprite.x + enemy.aim.x * ENEMY_ATTACK_CONFIG.conePreviewReach,
-            enemy.sprite.y + enemy.aim.y * ENEMY_ATTACK_CONFIG.conePreviewReach,
-          );
-          g.strokeCircle(enemy.sprite.x, enemy.sprite.y, enemy.radius + 8);
-        }
-      }
+      if (anticipates) warnings.windup(enemy);
       if (
         enemy.hp < enemy.maxHP &&
         enemy.kind !== 'boss' &&
         enemy.region === worldState.regionIndex
       ) {
+        const top = enemy.sprite.y - size * 0.54 - 6;
         g.fillStyle(0x102a22, 0.8);
-        g.fillRect(enemy.sprite.x - 22, enemy.sprite.y - enemy.radius - 28, 44, 4);
+        g.fillRect(enemy.sprite.x - 22, top, 44, 4);
         g.fillStyle(0xcc9e9a, 0.9);
-        g.fillRect(
-          enemy.sprite.x - 22,
-          enemy.sprite.y - enemy.radius - 28,
-          (44 * enemy.hp) / enemy.maxHP,
-          4,
-        );
+        g.fillRect(enemy.sprite.x - 22, top, (44 * enemy.hp) / enemy.maxHP, 4);
       }
       if (enemy.kind === 'boss') {
-        g.lineStyle(2, 0xd9bda5, 0.55);
-        g.strokeCircle(enemy.sprite.x, enemy.sprite.y, enemy.radius + 14);
-        const y = enemy.sprite.y - 58;
+        // Keep the ring on the ground and the crown above the entire head.
+        visuals.warningInk.lineStyle(2, 0xd9bda5, 0.55);
+        visuals.warningInk.strokeCircle(enemy.sprite.x, enemy.sprite.y, enemy.radius + 14);
+        const y = enemy.sprite.y - size * 0.54;
         g.lineStyle(2, 0xdfc7a2, 0.8);
         g.beginPath();
         g.moveTo(enemy.sprite.x - 13, y);

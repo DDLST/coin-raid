@@ -13,7 +13,17 @@ import {
 import { type GameScene } from '../GameScene';
 import { weaponFor } from '../progression/PlayerProgression';
 import { type Point } from '../world/Navigation';
-import { createArmedMotionArtwork, createRollArtwork } from './textures/CharacterTextures';
+import {
+  ARM_SCALE,
+  ARM_PIVOT,
+  HAND_PIVOT,
+  BODY_PIVOT,
+  BODY_SIZE,
+  BODY_SCALE,
+  createArmedMotionArtwork,
+  createRollArtwork,
+} from './textures/CharacterTextures';
+import { ARMOR_SCALE } from './textures/GroveTextures';
 import { footAt, prepareRun, rise, RUN_FRAMES, STRIDE } from './textures/RunCycle';
 import { armElbow, weaponPose, weaponTexture } from './WeaponAnimation';
 
@@ -83,7 +93,11 @@ export class HeroRenderer {
       image
         .setVisible(true)
         .setPosition(from.x - Math.cos(angle) * inset, from.y - Math.sin(angle) * inset)
-        .setDisplaySize(width, length + inset + (image === parts.upper ? 1.1 : 2.2))
+        .setOrigin(0.5, ARM_PIVOT)
+        .setDisplaySize(
+          width * ARM_SCALE,
+          (length + inset + (image === parts.upper ? 1.1 : 2.2)) * ARM_SCALE,
+        )
         .setRotation(angle - Math.PI / 2)
         .setDepth(depth)
         .setAlpha(alpha);
@@ -98,7 +112,7 @@ export class HeroRenderer {
       .setTexture('pauldron-' + armor)
       .setVisible(armor !== 'travel')
       .setFlipX(outward > 0)
-      .setDisplaySize(cap, cap)
+      .setDisplaySize(cap * ARMOR_SCALE, cap * ARMOR_SCALE)
       .setPosition(shoulder.x + outward * 0.23, shoulder.y + (elbow.y - shoulder.y) * 0.22)
       .setRotation(-outward * 0.034 + visuals.player.rotation)
       .setDepth(depth + 0.025)
@@ -107,9 +121,9 @@ export class HeroRenderer {
     parts.hand
       .setVisible(true)
       .setTexture(open ? 'hand-open' : index === 0 ? 'hand-grip' : 'hand-palm')
-      .setOrigin(0.5, 0.36)
+      .setOrigin(0.5, HAND_PIVOT)
       .setPosition(grip.x, grip.y)
-      .setDisplaySize(open ? 10.5 : 8.8, 12)
+      .setDisplaySize((open ? 10.5 : 8.8) * ARM_SCALE, 12 * ARM_SCALE)
       .setFlipX(index === 1)
       .setRotation(cuff)
       .setDepth(depth + (index === 0 || (!open && depth > visuals.player.depth) ? 0.28 : 0.04))
@@ -221,8 +235,8 @@ export class HeroRenderer {
     );
     if (hero.dodgeLeft > 0) {
       const [x, y] = ROLL_GRIPS[direction][rollPhase];
-      pose.handX = ((x - 64) * 92) / 128;
-      pose.handY = ((y - 128 * 0.68) * 92) / 128;
+      pose.handX = (x - 64) * BODY_SCALE;
+      pose.handY = (y - 128 * 0.68) * BODY_SCALE;
       pose.rotation =
         facing + Math.PI / 2 + Math.sin((1 - hero.dodgeLeft / DODGE_TIME) * Math.PI * 2) * 0.4;
     }
@@ -257,14 +271,14 @@ export class HeroRenderer {
         : 0);
     visuals.player
       .setTexture(key, running ? (profile ? 'side' : direction) + step : undefined)
-      .setOrigin(0.5, 0.68 + (lift - (running ? bounce : 0)) / 92)
+      .setOrigin(0.5, BODY_PIVOT + (lift - (running ? bounce : 0)) / (BODY_SIZE * BODY_SCALE))
       .setFlipX(running && direction === 'left')
       .setAngle(
         (held ? pose.lean : 0) + (running && relaxed ? (profile ? side * 3.4 : swingArm * 1.3) : 0),
       )
       .setScale(
-        92 / 128,
-        (92 / 128) * (moving || hero.dodgeLeft > 0 ? 1 : 1 + Math.sin(t * 2.5) * 0.004),
+        BODY_SCALE,
+        BODY_SCALE * (moving || hero.dodgeLeft > 0 ? 1 : 1 + Math.sin(t * 2.5) * 0.004),
       )
       .setDepth(20 + visuals.player.y * 0.01);
     visuals.playerShadow
@@ -322,7 +336,7 @@ export class HeroRenderer {
         `armor-${armor}-${roll && rollPhase > 0 && rollPhase < 3 ? 'back' : profile ? 'side' : direction}`,
       )
       .setPosition(torso.x, torso.y)
-      .setDisplaySize(roll ? 21 : width, roll ? 17 : height)
+      .setDisplaySize((roll ? 21 : width) * ARMOR_SCALE, (roll ? 17 : height) * ARMOR_SCALE)
       .setFlipX(direction === 'left')
       .setAngle(roll ? side * [12, 83, 160, 15][rollPhase] : visuals.player.angle)
       .setAlpha(visuals.player.alpha)
@@ -425,9 +439,9 @@ export class HeroRenderer {
           .setVisible(true)
           .setTexture('hand-grip')
           .setFlipX(false)
-          .setOrigin(0.5, 0.36)
+          .setOrigin(0.5, HAND_PIVOT)
           .setPosition(hand.x, hand.y)
-          .setDisplaySize(10, 15)
+          .setDisplaySize(10 * ARM_SCALE, 15 * ARM_SCALE)
           .setRotation(rotation)
           .setDepth(weaponDepth + 0.08)
           .setAlpha(visuals.player.alpha);

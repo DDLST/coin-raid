@@ -1,3 +1,4 @@
+import type { GameScene } from '../GameScene';
 import bridge from '@vkontakte/vk-bridge';
 import { blockGame, isVK } from './Platform';
 
@@ -63,22 +64,66 @@ export class RewardAds {
     return this.pending;
   }
 
-  // Show only in response to a click, with a single consumer of the confirmed result.
-  async show(): Promise<boolean> {
-    if (!isVK || this.showing || document.hidden || !this.readyUntil) return false;
+  // Cancelling releases gameplay immediately. VK may still resolve the original
+  // request later, so keep the single-show lock until it settles or times out.
+  async show(signal?: AbortSignal): Promise<boolean> {
+    if (!isVK || this.showing || document.hidden || !this.readyUntil || signal?.aborted)
+      return false;
     const fresh = this.ready;
     this.showing = true;
     this.readyUntil = 0;
     blockGame('advert', true);
-    try {
-      // The player may leave the menu open for a long time.
-      if (!fresh && !(await request('VKWebAppCheckNativeAds', CHECK_MS))) return false;
-      if (document.hidden) return false;
-      return await request('VKWebAppShowNativeAds', SHOW_MS);
-    } finally {
+    const pending = this.play(fresh, signal).finally(() => {
       this.showing = false;
       this.retryAt = performance.now() + 2500;
+    });
+    let cancel: () => void;
+    const skipped = new Promise<boolean>((resolve) => {
+      cancel = () => resolve(false);
+      if (signal?.aborted) cancel();
+      else signal?.addEventListener('abort', cancel, { once: true });
+    });
+    try {
+      const ok = await Promise.race([pending, skipped]);
+      return ok && !signal?.aborted;
+    } finally {
+      signal?.removeEventListener('abort', cancel!);
       blockGame('advert', false);
     }
+  }
+  private async play(fresh: boolean, signal?: AbortSignal) {
+    if (!fresh && !(await request('VKWebAppCheckNativeAds', CHECK_MS))) return false;
+    if (document.hidden || signal?.aborted) return false;
+    return request('VKWebAppShowNativeAds', SHOW_MS);
+  }
+}
+
+// The dialog lives outside the inert game. Only VK can close its native player.
+export async function waitForReward(game: GameScene, source: 'camp' | 'bonus') {
+  const panel = game.element<HTMLDialogElement>('ad-wait');
+  if (panel.open || !panel.showModal) return 'unconfirmed';
+  const skip = game.element<HTMLButtonElement>('ad-skip');
+  const controller = new AbortController();
+  const cancel = (event?: Event) => {
+    event?.preventDefault();
+    controller.abort();
+  };
+  const shutdown = () => controller.abort();
+  skip.textContent = source === 'camp' ? 'К костру без воскрешения' : 'Продолжить без бонуса';
+  skip.addEventListener('click', cancel);
+  panel.addEventListener('cancel', cancel);
+  game.events.once('shutdown', shutdown);
+  try {
+    panel.showModal();
+    const ok = await game.rewardAds.show(controller.signal);
+    if (controller.signal.aborted) return 'skipped';
+    return ok ? 'granted' : 'unconfirmed';
+  } catch {
+    return 'unconfirmed';
+  } finally {
+    game.events.off('shutdown', shutdown);
+    skip.removeEventListener('click', cancel);
+    panel.removeEventListener('cancel', cancel);
+    if (panel.open) panel.close();
   }
 }

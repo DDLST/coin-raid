@@ -20,6 +20,7 @@ export class TutorialSystem {
   }
   private cueIndex = -2;
   private exitCue = false;
+  private counterCue = false;
   private highlighted: Element[] = [];
   private lessonKeys: NodeListOf<HTMLElement> | null = null;
 
@@ -84,11 +85,13 @@ export class TutorialSystem {
       training &&
       worldState.area === 'interior' &&
       journey.lessonIndex === TUTORIAL_CONFIG.finalLesson;
-    if (this.cueIndex !== cueIndex || this.exitCue !== exitCue) {
+    const counterCue =
+      cueIndex === TUTORIAL_CONFIG.parryLesson && this.context.hero.counterLeft > 0;
+    if (this.cueIndex !== cueIndex || this.exitCue !== exitCue || this.counterCue !== counterCue) {
       for (const element of this.highlighted) {
         element.classList.remove('teaching-highlight');
       }
-      const selector = LESSON_CUES[cueIndex]?.selector;
+      const selector = counterCue ? '#touch-attack' : LESSON_CUES[cueIndex]?.selector;
       this.highlighted = selector ? Array.from(document.querySelectorAll(selector)) : [];
       if (exitCue) {
         this.highlighted.push(this.context.element('interact-button'));
@@ -98,6 +101,7 @@ export class TutorialSystem {
       }
       this.cueIndex = cueIndex;
       this.exitCue = exitCue;
+      this.counterCue = counterCue;
     }
     const panel = this.context.element('training-panel');
     if (panel.hidden === training) {
@@ -230,14 +234,14 @@ export class TutorialSystem {
       'Передвинь джойстик вправо до светящегося круга.',
       'Собери три осколка, чтобы вернуть клинок. В каждом биоме его нужно восстанавливать.',
       'Подойди к скелету. Удерживай «Атака» для трёх ударов. Прицел автоматический.',
-      'Дождись красной метки, нажми «Парир.» перед ударом, затем «Атака» по золотой метке.',
+      'Перед ударом скелета нажми «Парир.». Когда появится «Контрудар», нажми «Атака».',
       'Выбери направление и нажми «Уклонение». Перекат тратит силы и защищает от удара.',
       'Нажми «Фляга», чтобы восстановить здоровье.',
       'Нажми «Ульта». В бою заряд дают попадания и осколки.',
       'Открой ☰ → Вещи. Здесь меняют броню и оружие. Ручная запись в меню не заменяет автосохранение.',
       'Подойди к сундуку, нажми «Открыть сундук» и дождись случайной награды.',
       'Войди в кузницу и открой «Оружие» рядом с Бруном. Броню продают в мастерской.',
-      'Победи двух скелетов. Следи за красными метками. В биоме собери нужное число осколков, чтобы вызвать босса.',
+      'Победи двух скелетов. Следи за подсветкой на земле. В биоме собери нужное число осколков, чтобы вызвать босса.',
     ];
     const hint =
       worldState.area === 'interior' && worldState.interiorRole !== 'smith'

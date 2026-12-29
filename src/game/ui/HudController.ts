@@ -187,11 +187,14 @@ export class HudController {
     sparks.textContent = String(journey.profile.skillPoints);
     sparks.hidden = journey.profile.skillPoints === 0;
     this.context.menu.syncGuide();
-    this.context.element('counter-ready').textContent = this.context.touch.enabled
-      ? 'Атака · Контрудар по золотой метке'
-      : 'ЛКМ · Контрудар по золотой метке';
-    this.context.element('counter-ready').hidden =
-      hero.counterLeft <= 0 || this.context.flow.state !== 'playing';
+    const counter = this.context.element('counter-ready');
+    const canCounter = hero.counterLeft > 0 && this.context.flow.state === 'playing';
+    if (canCounter) {
+      const key = this.context.element('counter-key');
+      const label = this.context.touch.enabled ? 'Атака' : 'ЛКМ';
+      if (key.textContent !== label) key.textContent = label;
+    }
+    counter.hidden = !canCounter;
     this.context.element('guide-skills').textContent =
       SKILL_TREE.filter(
         (s) =>

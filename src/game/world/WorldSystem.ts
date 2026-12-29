@@ -158,6 +158,8 @@ export class WorldSystem {
     for (const image of visuals.attackImages) {
       image.setVisible(false);
     }
+    visuals.warningInk.clear();
+    for (const image of visuals.warningImages) image.setVisible(false);
     this.context.village.clearInterior();
     hero.counterTarget = -1;
     hero.counterLeft = 0;

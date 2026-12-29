@@ -2,6 +2,13 @@ import type Phaser from 'phaser';
 import { ARMORS } from '../../Constants';
 import { texture, ellipse } from './TexturePrimitives';
 
+// Allow filtering around the edge when these pieces rotate independently.
+export const ARMOR_SCALE = 64 / 60;
+function insetArmor(c: CanvasRenderingContext2D) {
+  c.translate(2, 2);
+  c.scale(1 / ARMOR_SCALE, 1 / ARMOR_SCALE);
+}
+
 /** Нагрудник и мантия используют материал предмета из лавки. Контур оставляет открытыми голову, лапы и пояс. */
 export function createGroveArtwork(scene: Phaser.Scene): void {
   const sheet = scene.textures.get('woodland').getSourceImage() as HTMLImageElement;
@@ -44,13 +51,15 @@ export function createGroveArtwork(scene: Phaser.Scene): void {
       travel: [43, 69, 80, 85],
     }[item.id];
     texture(scene, 'pauldron-' + item.id, (c) => {
+      insetArmor(c);
       c.imageSmoothingQuality = 'high';
-      const outline = new Path2D('M0 0H45 Q61 10 60 33 Q60 52 34 57 L0 64Z');
+      const outline = new Path2D('M2 19 Q6 2 30 1 Q55 1 60 29 Q62 50 34 57 L9 62 Q0 50 2 19Z');
       c.clip(outline);
       c.drawImage(art, x, y, w, h, 0, 0, 64, 64);
     });
     for (const pose of ['front', 'back', 'side']) {
       texture(scene, 'armor-' + item.id + '-' + pose, (c) => {
+        insetArmor(c);
         c.imageSmoothingQuality = 'high';
         const side = pose === 'side';
         const outline = new Path2D(

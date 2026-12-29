@@ -10,6 +10,10 @@ import {
 } from './textures/AtlasTextures';
 import { createArtwork } from './textures/BaseTextures';
 import {
+  BODY_PIVOT,
+  BODY_SCALE,
+  ARM_PIVOT,
+  HAND_PIVOT,
   createArmedMotionArtwork,
   createHeroArtwork,
   createRollArtwork,
@@ -44,14 +48,14 @@ export function createSceneArtwork(scene: GameScene): void {
   scene.visuals.playerShadow = scene.add.ellipse(140, 550, 35, 14, 0x09291b, 0.34).setDepth(8);
   scene.visuals.player = scene.add
     .image(140, 550, 'fox')
-    .setOrigin(0.5, 0.68)
-    .setDisplaySize(92, 92)
+    .setOrigin(0.5, BODY_PIVOT)
+    .setScale(BODY_SCALE)
     .setDepth(20);
   scene.visuals.arms = Array.from({ length: 2 }, () => ({
     shoulder: scene.add.image(0, 0, 'pauldron-iron').setVisible(false),
-    upper: scene.add.image(0, 0, 'arm-upper').setOrigin(0.5, 0).setVisible(false),
-    forearm: scene.add.image(0, 0, 'arm-bracer').setOrigin(0.5, 0).setVisible(false),
-    hand: scene.add.image(0, 0, 'hand-grip').setOrigin(0.5, 0.35).setVisible(false),
+    upper: scene.add.image(0, 0, 'arm-upper').setOrigin(0.5, ARM_PIVOT).setVisible(false),
+    forearm: scene.add.image(0, 0, 'arm-bracer').setOrigin(0.5, ARM_PIVOT).setVisible(false),
+    hand: scene.add.image(0, 0, 'hand-grip').setOrigin(0.5, HAND_PIVOT).setVisible(false),
   }));
   scene.visuals.sword = scene.add
     .image(0, 0, weaponTexture('sword'))
@@ -64,6 +68,7 @@ export function createSceneArtwork(scene: GameScene): void {
     .setDisplaySize(72, 72)
     .setVisible(false)
     .setDepth(22);
+  scene.visuals.warningInk = scene.add.graphics().setDepth(19);
   scene.visuals.combatInk = scene.add.graphics().setDepth(500);
   scene.visuals.reaperInk = scene.add.graphics().setDepth(740);
   scene.visuals.reaper = scene.add

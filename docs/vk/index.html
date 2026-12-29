@@ -10,8 +10,8 @@
       content="Осколки души. Лис, духовное оружие, туман, нежить и костры. Сюжетная браузерная игра с клавиатурой, мышью и сенсорным управлением."
     />
     <title>Осколки души</title>
-    <script type="module" crossorigin src="./assets/index-B9dzuPZm.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-o-IO8SYY.css">
+    <script type="module" crossorigin src="./assets/index-g8a59tdJ.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-KxFzDc_O.css">
   </head>
   <body class="at-title">
     <main id="app">
@@ -96,9 +96,7 @@
             <span><b>P · F</b>Пауза · полный экран</span>
           </div>
           <p id="guide-skills" class="guide-skills"></p>
-          <p class="guide-tip">
-            Красная метка предупреждает об атаке. Ударяй во время восстановления врага.
-          </p>
+          <p class="guide-tip">Выйди из подсвеченной зоны. Ударь, пока враг восстанавливается.</p>
         </aside>
       </div>
       <div id="touch-controls" hidden role="group" aria-label="Сенсорное управление">
@@ -119,7 +117,9 @@
           </div>
         </div>
       </div>
-      <div id="counter-ready" class="counter-ready" hidden>ЛКМ · Контрудар по золотой метке</div>
+      <div id="counter-ready" class="counter-ready" role="status" hidden>
+        Контрудар <kbd id="counter-key">ЛКМ</kbd>
+      </div>
       <div id="boss-countdown" class="boss-countdown" aria-live="polite" hidden></div>
       <div id="liberation" role="status" hidden><small></small><strong></strong><span></span></div>
       <div id="toast" class="toast" role="status"></div>
@@ -556,6 +556,11 @@
         <small>Один раз за попытку</small>
       </dialog>
     </main>
+    <dialog id="ad-wait" aria-labelledby="ad-title" aria-describedby="ad-note">
+      <h2 id="ad-title" tabindex="-1" autofocus>Ждём ответа от VK…</h2>
+      <p id="ad-note">Можно продолжить игру сразу. Для награды дождись подтверждения просмотра.</p>
+      <button id="ad-skip" type="button">Продолжить без бонуса</button>
+    </dialog>
   </body>
 </html>
 
