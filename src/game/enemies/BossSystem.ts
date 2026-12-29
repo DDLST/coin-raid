@@ -44,7 +44,7 @@ export class BossSystem {
     if (left > 0 && left <= GAME_CONFIG.bossWarningCoins && left !== ui.bossDigit) {
       ui.bossDigit = left;
       ui.bossDigitLeft = GAME_CONFIG.bossDigitDuration;
-      notice.innerHTML = `<span class="blood-digit">${left}</span><small>ПЕЧАТЬ ПРОБУЖДАЕТСЯ</small>`;
+      notice.innerHTML = `<span class="seal-digit">${left}</span><small>ПЕЧАТЬ ПРОБУЖДАЕТСЯ</small>`;
       notice.hidden = false;
       this.context.audio.play('heartbeat');
     }
@@ -60,6 +60,7 @@ export class BossSystem {
     boss.aim = { x: dx / d, y: dy / d };
     boss.mode = 'windup';
     boss.hasHit = false;
+    boss.warningSpan = boss.phase2 ? BOSS_CONFIG.rageWindup : BOSS_CONFIG.windup;
     boss.clock = boss.phase2 ? BOSS_CONFIG.rageWindup : BOSS_CONFIG.windup;
   }
   executeBossAttack(boss: Enemy): void {
@@ -92,11 +93,12 @@ export class BossSystem {
     boss.mode = 'recover';
     boss.clock = BOSS_CONFIG.recovery + Math.max(...pattern.map((p) => p.delay), 0);
   }
-  drawBossImpact(attack: BossStrike, left: number): void {
+  drawBossImpact(attack: BossStrike, left: number, lifetime: number, magic?: number): void {
     const { visuals } = this.context;
     const g = visuals.combatInk;
     const color =
-      attack.visual === 'shot-fire' || attack.visual === 'fx-meteor'
+      magic ??
+      (attack.visual === 'shot-fire' || attack.visual === 'fx-meteor'
         ? 0xfca976
         : attack.visual === 'shot-ice'
           ? 0xa4d4ef
@@ -104,9 +106,11 @@ export class BossSystem {
             ? 0xd992bb
             : attack.physical
               ? 0xe8d4b0
-              : 0xc5a9e2;
+              : 0xc5a9e2);
     const alpha = Math.min(0.34, left * 0.65);
-    const pulse = 1 + Math.sin(visuals.animationTime * 10) * 0.03;
+    const tail = Math.max(0, Math.min(1, left / lifetime));
+    const pulse = 1.19 - 0.56 * tail * tail;
+    const rim = 0.86 * Math.min(1, tail * 2.2);
     if (attack.shape === 'line') {
       const c = Math.cos(attack.angle);
       const s = Math.sin(attack.angle);
@@ -122,12 +126,12 @@ export class BossSystem {
       );
       g.fillStyle(color, alpha);
       g.fillPoints(points, true);
-      g.lineStyle(3, color, 0.8);
+      g.lineStyle(1 + tail * 2, color, rim);
       g.strokePoints(points, true);
-      g.lineStyle(attack.width * 0.35, color, alpha);
+      g.lineStyle(attack.width * (0.15 + 0.7 * tail), color, alpha);
       g.lineBetween(attack.x - c * l, attack.y - s * l, attack.x + c * l, attack.y + s * l);
       for (let n = 0; n < 3; n++) {
-        const x = (n - 1) * attack.length * 0.3;
+        const x = (n - 1) * attack.length * (0.45 - 0.27 * tail);
         this.context.effects.drawCombatImage(
           attack.visual,
           attack.x + c * x,
@@ -140,11 +144,11 @@ export class BossSystem {
     } else if (attack.shape === 'ring') {
       g.lineStyle(attack.radius - attack.inner, color, alpha);
       g.strokeCircle(attack.x, attack.y, (attack.radius + attack.inner) / 2);
-      g.lineStyle(3, color, 0.8);
+      g.lineStyle(1 + tail * 2, color, rim);
       g.strokeCircle(attack.x, attack.y, attack.radius);
       g.strokeCircle(attack.x, attack.y, attack.inner);
       for (let n = 0; n < 8; n++) {
-        const a = (n * Math.PI) / 4;
+        const a = (n * Math.PI) / 4 + (1 - tail) * 0.45;
         const r = (attack.radius + attack.inner) / 2;
         this.context.effects.drawCombatImage(
           attack.visual,
@@ -158,32 +162,15 @@ export class BossSystem {
     } else {
       g.fillStyle(color, alpha);
       g.fillCircle(attack.x, attack.y, attack.radius);
-      g.lineStyle(3, color, 0.8);
+      g.lineStyle(1 + tail * 2, color, rim);
       g.strokeCircle(attack.x, attack.y, attack.radius);
       this.context.effects.drawCombatImage(
         attack.visual,
         attack.x,
         attack.y,
         attack.radius * 1.6 * pulse,
-        visuals.animationTime * 0.2,
+        attack.visual === 'shot-bone' ? -Math.PI / 2 : (1 - tail) * 0.72,
         Math.min(0.9, left * 1.6),
-      );
-    }
-  }
-  updatePhase(boss: Enemy): void {
-    if (
-      boss.kind === 'boss' &&
-      !boss.phase2 &&
-      boss.hp <= boss.maxHP * BOSS_CONFIG.rageHealthRatio
-    ) {
-      boss.phase2 = true;
-      this.context.telemetry.record('phase_changed', { stage: 'boss_enraged' });
-      boss.voiceLeft = BOSS_CONFIG.rageVoiceDuration;
-      this.context.audio.play('roar');
-      boss.clock = Math.min(boss.clock, BOSS_CONFIG.rageClockLimit);
-      this.context.enemyAttacks.summonMinions(boss, BOSS_CONFIG.rageMinions);
-      this.context.menu.toast(
-        `${REGIONS[boss.region].bossName}: вторая фаза. Ускоренные приёмы и призванная нежить.`,
       );
     }
   }

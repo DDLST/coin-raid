@@ -17,6 +17,7 @@ import { GameStateSystem } from './core/GameStateSystem';
 import { JourneyState } from './core/JourneyState';
 import { Telemetry } from './core/Telemetry';
 import { EconomySystem } from './economy/EconomySystem';
+import { LegendarySystem } from './enemies/LegendarySystem';
 import { BossSystem } from './enemies/BossSystem';
 import { EnemyAttackSystem } from './enemies/EnemyAttackSystem';
 import { EnemyDefeatSystem } from './enemies/EnemyDefeatSystem';
@@ -79,6 +80,7 @@ export class GameScene extends Phaser.Scene {
   readonly hazards = new HazardSystem(this);
   readonly effects = new CombatEffectRenderer(this);
   readonly enemies = new EnemySystem(this);
+  readonly legends = new LegendarySystem(this);
   readonly bosses = new BossSystem(this);
   readonly world = new WorldSystem(this);
   readonly routeGuide = new RouteGuide(this);

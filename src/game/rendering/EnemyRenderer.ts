@@ -1,10 +1,14 @@
-import { BOSS_CONFIG, ENEMY_ATTACK_CONFIG } from '../Constants';
+import { EnemyMotion } from './EnemyMotion';
+import { drawWard } from './LegendaryRenderer';
+import type { Enemy } from '../enemies/EnemyTypes';
+import { LEGENDS } from '../enemies/LegendaryPatterns';
 import type { AttackWarnings } from './AttackWarnings';
 import { enemyStats } from '../enemies/EnemyStats';
 import { type GameScene } from '../GameScene';
 
 /** Видимость и позы врагов, предупреждения их атак и полосы здоровья. */
 export class EnemyRenderer {
+  private readonly motions = new WeakMap<Enemy, EnemyMotion>();
   constructor(private readonly context: GameScene) {}
 
   draw(warnings: AttackWarnings): void {
@@ -16,6 +20,7 @@ export class EnemyRenderer {
         enemy.region === worldState.regionIndex &&
         (worldState.area === 'biome' || worldState.area === 'tutorial') &&
         (worldState.area === 'tutorial') === enemy.training;
+      if (!visible || enemy.dead) this.motions.get(enemy)?.hide(enemy);
       if (!visible) {
         enemy.sprite.setVisible(false);
         enemy.shadow.setVisible(false);
@@ -25,40 +30,31 @@ export class EnemyRenderer {
         continue;
       }
       enemy.sprite.setVisible(true);
-      const walk = enemy.mode === 'chase' || enemy.mode === 'charge';
-      const bounce = walk ? Math.sin(t * (enemy.mode === 'charge' ? 25 : 13) + enemy.id) : 0;
       const size = enemyStats(enemy.kind, enemy.region).size;
       const anticipates = enemy.mode === 'windup';
-      const kick =
-        enemy.recoil / (enemy.kind === 'boss' ? BOSS_CONFIG.recoil : ENEMY_ATTACK_CONFIG.recoil);
-      const breathing = Math.sin(t * 2.2 + enemy.id) * 0.006;
-      const roaring = enemy.voiceLeft > 0;
-      enemy.sprite
-        .setAngle(
-          anticipates
-            ? -enemy.aim.x * 7
-            : enemy.mode === 'charge'
-              ? enemy.aim.x * 9
-              : kick * enemy.aim.x * 8 + bounce * 1.2,
-        )
-        .setScale(
-          (size / enemy.sprite.width) * (roaring ? 1.035 : 1),
-          (size / enemy.sprite.height) *
-            (1 + breathing + (anticipates ? -0.04 : 0) + kick * 0.025 + (roaring ? 0.025 : 0)),
-        )
-        .setDepth(20 + enemy.sprite.y * 0.01);
-      const mouth = {
-        x: enemy.sprite.x + enemy.aim.x * (enemy.radius * 0.52),
-        y: enemy.sprite.y - enemy.radius * 0.52,
-      };
-      if (roaring) {
-        g.fillStyle(0x120c1e, 0.8);
-        g.fillEllipse(mouth.x, mouth.y, 12, 6 + Math.sin(t * 16) * 2);
-        for (let n = 0; n < 2; n++) {
-          const r = 15 + (((1.2 - enemy.voiceLeft) * 42 + n * 15) % 40);
-          g.lineStyle(2, 0xbfc4ce, (1 - r / 60) * 0.3);
-          g.strokeEllipse(mouth.x, mouth.y, r, r * 0.42);
-        }
+      let motion = this.motions.get(enemy);
+      if (!motion) {
+        motion = new EnemyMotion(this.context, enemy);
+        this.motions.set(enemy, motion);
+      }
+      const tint =
+        enemy.flash > 0 ? 0xdfffe1 : enemy.stun > 0 ? 0x99d1e4 : anticipates ? 0xf1beb6 : 0xffffff;
+      const pose = motion.pose(enemy, t, size, tint, visuals.player);
+      const { x, y, hit: kick, charge } = pose;
+      const mouth = { x: x + enemy.aim.x * enemy.radius * 0.52, y: y - enemy.radius * 0.52 };
+      if (enemy.legend) drawWard(this.context, enemy, pose);
+      if (enemy.kind === 'boss' && !enemy.legend && (anticipates || kick > 0)) {
+        const theme = LEGENDS[enemy.region];
+        const angle = Math.atan2(enemy.aim.y, enemy.aim.x);
+        const start = enemy.aim.x * 38;
+        this.context.effects.drawCombatImage(
+          theme.sigil,
+          x + start,
+          y - 25,
+          34 + pose.attack * 44 + kick * 31,
+          angle,
+          pose.attack * 0.81 + kick * 0.98,
+        );
       }
       if (
         ['fan', 'breath', 'nova', 'snipe', 'summon'].includes(enemy.move) &&
@@ -74,42 +70,37 @@ export class EnemyRenderer {
           anticipates ? 0.5 : kick * 0.7,
         );
       }
-      enemy.shadow.setPosition(enemy.sprite.x, enemy.sprite.y + enemy.radius).setVisible(true);
-      if (enemy.flash > 0) {
-        enemy.sprite.setTint(0xdfffe1);
-      } else if (enemy.stun > 0) {
-        enemy.sprite.setTint(0x99d1e4);
-      } else if (enemy.mode === 'windup') {
-        enemy.sprite.setTint(0xf1beb6);
-      } else {
-        enemy.sprite.clearTint();
-      }
+      enemy.shadow
+        .setPosition(enemy.sprite.x, enemy.sprite.y + size * 0.394)
+        .setVisible(true)
+        .setScale(1 + charge * 0.26)
+        .setAlpha(0.32 - 0.17 * charge);
       if (anticipates) warnings.windup(enemy);
       if (
         enemy.hp < enemy.maxHP &&
         enemy.kind !== 'boss' &&
         enemy.region === worldState.regionIndex
       ) {
-        const top = enemy.sprite.y - size * 0.54 - 6;
+        const top = y - size * 0.54 - 6;
         g.fillStyle(0x102a22, 0.8);
         g.fillRect(enemy.sprite.x - 22, top, 44, 4);
         g.fillStyle(0xcc9e9a, 0.9);
         g.fillRect(enemy.sprite.x - 22, top, (44 * enemy.hp) / enemy.maxHP, 4);
       }
-      if (enemy.kind === 'boss') {
+      if (enemy.kind === 'boss' && !enemy.legend) {
         // Keep the ring on the ground and the crown above the entire head.
         visuals.warningInk.lineStyle(2, 0xd9bda5, 0.55);
         visuals.warningInk.strokeCircle(enemy.sprite.x, enemy.sprite.y, enemy.radius + 14);
-        const y = enemy.sprite.y - size * 0.54;
+        const top = y - size * 0.54;
         g.lineStyle(2, 0xdfc7a2, 0.8);
         g.beginPath();
-        g.moveTo(enemy.sprite.x - 13, y);
-        g.lineTo(enemy.sprite.x - 12, y - 10);
-        g.lineTo(enemy.sprite.x - 5, y - 5);
-        g.lineTo(enemy.sprite.x, y - 15);
-        g.lineTo(enemy.sprite.x + 5, y - 5);
-        g.lineTo(enemy.sprite.x + 12, y - 10);
-        g.lineTo(enemy.sprite.x + 13, y);
+        g.moveTo(x - 13, top);
+        g.lineTo(x - 12, top - 10);
+        g.lineTo(x - 5, top - 5);
+        g.lineTo(x, top - 15);
+        g.lineTo(x + 5, top - 5);
+        g.lineTo(x + 12, top - 10);
+        g.lineTo(x + 13, top);
         g.strokePath();
       }
     }

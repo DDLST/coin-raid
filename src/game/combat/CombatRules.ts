@@ -11,7 +11,7 @@ import { armorFor, type Profile, weaponFor } from '../progression/PlayerProgress
 import { type SkillId } from '../progression/Skills';
 import { type Point } from '../world/Navigation';
 
-// Единый множитель действует на обычные удары, приёмы, кровотечение и абсолютные атаки.
+// Единый множитель действует на обычные удары, приёмы, урон от метки и абсолютные атаки.
 
 export function stats(p: Profile) {
   const u = p.upgrades;

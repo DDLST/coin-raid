@@ -17,7 +17,7 @@ export type Quest = {
 export const BIOME_TRIALS = [
   ['focus', 'Тишина рощи'],
   ['sprint', 'Эхо руин'],
-  ['triple', 'Кровавая луна'],
+  ['triple', 'Серебряная луна'],
   ['focus', 'Сквозь пепел'],
   ['sprint', 'Белый вихрь'],
   ['triple', 'Гул катакомб'],

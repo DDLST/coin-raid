@@ -69,7 +69,7 @@ export class ForestAudio {
     this.suspendedByHost = value;
     if (!this.context) return;
     if (value) {
-      this.recorded?.update(0, false, this.region, this.mode);
+      // Останавливаем аудиочасы вместе с обеими сторонами перехода.
       void this.context.suspend().catch(() => {});
     } else {
       void this.context.resume().catch(() => {});
@@ -159,7 +159,7 @@ export class ForestAudio {
   update(dt: number, playing: boolean, weather: WeatherKind, mode: MusicMode = 'explore'): void {
     this.stepLeft = Math.max(0, this.stepLeft - dt);
     const c = this.context;
-    if (!c || c.state !== 'running') {
+    if (!c || this.suspendedByHost || c.state !== 'running') {
       return;
     }
     if (this.paused !== !playing || this.weather !== weather) {
@@ -179,7 +179,11 @@ export class ForestAudio {
     }
     const synthMode =
       mode === 'rage' ? 'boss' : mode === 'village' || mode === 'story' ? 'explore' : mode;
-    this.recorded?.update(dt, playing && !this.settings.muted, this.region, mode);
+    this.recorded?.update(
+      playing && !this.settings.muted && this.settings.music > 0,
+      this.region,
+      mode,
+    );
     if (this.mode !== synthMode) {
       this.mode = synthMode;
       this.nextNote = c.currentTime + 0.06;
@@ -196,9 +200,12 @@ export class ForestAudio {
         this.play('howl');
       }
     }
-    if (this.recorded && !this.recorded.failed) {
+    if (this.settings.music === 0 || (this.recorded && !this.recorded.failed)) {
+      // При ошибке загрузки синтез не должен проигрывать все пропущенные такты.
+      this.nextNote = c.currentTime + 0.06;
       return;
     }
+    this.nextNote = Math.max(this.nextNote, c.currentTime);
     const index = this.region % 5;
     const roots = AUDIO_ROOT_NOTES;
     const root = roots[index];
@@ -472,7 +479,8 @@ export class ForestAudio {
     if (!running || this.stepLeft > 0 || !this.context || this.paused || this.settings.muted) {
       return;
     }
-    this.stepLeft = 0.23;
+    // Foot contact sets the cadence. Suppress duplicate taps on rapid restarts.
+    this.stepLeft = 0.085;
     const params = {
       grass: [1500, 0.035],
       stone: [3200, 0.05],

@@ -92,6 +92,7 @@ export class ProjectileSystem {
         const target = worldState.enemies.find(
           (enemy) =>
             !enemy.dead &&
+            !(enemy.legend && enemy.region === 7) &&
             enemy.region === projectile.region &&
             !projectile.hits.has(enemy.id) &&
             Math.hypot(enemy.sprite.x - projectile.x, enemy.sprite.y - projectile.y) <
@@ -101,7 +102,7 @@ export class ProjectileSystem {
           projectile.hits.add(target.id);
           this.context.combat.hitEnemy(target, projectile.damage, PROJECTILE_CONFIG.hitKnockback);
           if (projectile.blast > 0) {
-            this.context.effects.particles(projectile.x, projectile.y, 12, projectile.color);
+            this.context.effects.particles(projectile.x, projectile.y, 12, 0x9eeeff);
             for (const enemy of worldState.enemies) {
               if (
                 enemy !== target &&

@@ -154,6 +154,7 @@ export class TouchController {
 
   sync(): void {
     document.body.classList.toggle('touch-mode', this.enabled);
+    document.body.classList.toggle('inside-house', this.context.worldState.area === 'interior');
     const visible = this.enabled && this.context.flow.playing;
     this.context.element('touch-controls').hidden = !visible;
     if (!visible) this.reset();

@@ -52,16 +52,26 @@ export class TutorialSystem {
     this.context.menu.syncGuide();
     this.context.hud.updateHUD();
   }
+  private get shouldLeaveRoom(): boolean {
+    const { worldState, journey } = this.context;
+    return (
+      worldState.area === 'interior' &&
+      (worldState.interiorRole !== 'smith' || LESSONS[journey.lessonIndex]?.event !== 'smith_shop')
+    );
+  }
   teachingPoint(): Point | null {
     const { worldState, journey, visuals } = this.context;
+    if (this.shouldLeaveRoom) {
+      const room = worldState.houses.find(
+        (h) => h.village === worldState.villageIndex && h.role === worldState.interiorRole,
+      );
+      return room ? { x: room.x, y: room.y + 120 } : null;
+    }
     if (this.practicing && worldState.area === 'tutorial') return TUTORIAL_CONFIG.practiceGoal;
     if (journey.lessonIndex === 8)
       return worldState.chests.find((c) => c.quest === 'training' && !c.opened) ?? null;
     const h = worldState.houses.find((h) => h.village === -1 && h.role === 'smith')!;
     const npc = worldState.villagers.find((n) => n.village === -1 && n.role === 'smith')!.sprite;
-    if (worldState.area === 'interior' && journey.lessonIndex === TUTORIAL_CONFIG.finalLesson) {
-      return { x: h.x, y: h.y + 120 };
-    }
     return lessonPoint(
       journey.lessonIndex,
       visuals.player,
@@ -78,24 +88,22 @@ export class TutorialSystem {
     this.context.routeGuide.draw(training ? this.teachingPoint() : null);
   }
   updateTeachingUI(): void {
-    const { worldState, journey, ui } = this.context;
+    const { journey, ui } = this.context;
     const training = this.trainingArea() && !journey.tutorialFinished;
     const cueIndex = training ? Math.min(journey.lessonIndex, LESSON_CUES.length - 1) : -1;
-    const exitCue =
-      training &&
-      worldState.area === 'interior' &&
-      journey.lessonIndex === TUTORIAL_CONFIG.finalLesson;
+    const exitCue = training && this.shouldLeaveRoom;
     const counterCue =
       cueIndex === TUTORIAL_CONFIG.parryLesson && this.context.hero.counterLeft > 0;
     if (this.cueIndex !== cueIndex || this.exitCue !== exitCue || this.counterCue !== counterCue) {
       for (const element of this.highlighted) {
         element.classList.remove('teaching-highlight');
       }
-      const selector = counterCue ? '#touch-attack' : LESSON_CUES[cueIndex]?.selector;
+      const selector = exitCue
+        ? '#interact-button'
+        : counterCue
+          ? '#touch-attack'
+          : LESSON_CUES[cueIndex]?.selector;
       this.highlighted = selector ? Array.from(document.querySelectorAll(selector)) : [];
-      if (exitCue) {
-        this.highlighted.push(this.context.element('interact-button'));
-      }
       for (const element of this.highlighted) {
         element.classList.add('teaching-highlight');
       }
@@ -118,6 +126,18 @@ export class TutorialSystem {
         );
       }
     }
+  }
+  /** Кнопка E общая у двери, сундука и прилавка. Подсвечиваем только действие текущего урока. */
+  highlightInteraction(button: HTMLElement, leaving: boolean): void {
+    if (!this.highlighted.includes(button)) return;
+    const { worldState, ui, journey } = this.context;
+    const needed =
+      worldState.area === 'interior'
+        ? this.shouldLeaveRoom === leaving
+        : LESSONS[journey.lessonIndex]?.event === 'smith_shop'
+          ? worldState.houses[ui.nearestHouse]?.role === 'smith'
+          : ui.nearestChest >= 0;
+    button.classList.toggle('teaching-highlight', needed);
   }
   beginTutorial(): void {
     const { hero, worldState, journey, ui, visuals } = this.context;
@@ -240,30 +260,35 @@ export class TutorialSystem {
       'Нажми «Ульта». В бою заряд дают попадания и осколки.',
       'Открой ☰ → Вещи. Здесь меняют броню и оружие. Ручная запись в меню не заменяет автосохранение.',
       'Подойди к сундуку, нажми «Открыть сундук» и дождись случайной награды.',
-      'Войди в кузницу и открой «Оружие» рядом с Бруном. Броню продают в мастерской.',
+      'Войди в кузницу и открой «Оружие».',
       'Победи двух скелетов. Следи за подсветкой на земле. В биоме собери нужное число осколков, чтобы вызвать босса.',
     ];
-    const hint =
-      worldState.area === 'interior' && worldState.interiorRole !== 'smith'
-        ? 'Выйди через дверь внизу и следуй по золотым стрелкам.'
+    const inside = worldState.area === 'interior';
+    const exit = this.shouldLeaveRoom;
+    this.context
+      .element('training-panel')
+      .classList.toggle('shop-lesson', lesson.event === 'smith_shop' || inside);
+    const hint = exit
+      ? 'Выйди через дверь внизу. Иди по стрелкам.'
+      : inside
+        ? this.context.touch.enabled
+          ? 'Нажми «Оружие» у кузнеца. Покупка не нужна.'
+          : 'Подойди к кузнецу и нажми E. Покупка не нужна.'
         : this.context.touch.enabled
           ? (mobileHints[journey.lessonIndex] ?? lesson.hint)
           : lesson.hint;
     this.context.element('lesson-title').textContent =
       `${journey.lessonIndex + 1}/${LESSONS.length} · ${lesson.title}`;
     this.context.element('lesson-hint').textContent =
-      `${worldState.area === 'interior' && journey.lessonIndex === TUTORIAL_CONFIG.finalLesson ? 'Сначала выйди через дверь внизу. ' : ''}${hint} ${lesson.target > 1 ? `(${journey.lessonProgress}/${lesson.target})` : ''}`;
+      `${hint} ${!exit && lesson.target > 1 ? `(${journey.lessonProgress}/${lesson.target})` : ''}`;
     const cue = LESSON_CUES[Math.min(journey.lessonIndex, LESSON_CUES.length - 1)];
     const keys = this.context.element('lesson-keys');
-    keys.innerHTML = (
-      worldState.area === 'interior' && journey.lessonIndex === TUTORIAL_CONFIG.finalLesson
-        ? ['E']
-        : cue.keys
-    )
+    keys.innerHTML = (exit ? ['E'] : cue.keys)
       .map((key) => `<kbd data-key="${key}">${key}</kbd>`)
       .join('');
     this.lessonKeys = keys.querySelectorAll<HTMLElement>('[data-key]');
-    this.context.element('lesson-target').textContent = journey.lessonIndex === 0 ? '' : cue.label;
+    this.context.element('lesson-target').textContent =
+      inside || journey.lessonIndex === 0 ? '' : cue.label;
     this.updateTeachingUI();
   }
   private finishTutorial(): void {

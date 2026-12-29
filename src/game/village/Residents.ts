@@ -1,4 +1,11 @@
-import { PEOPLE, RESIDENT_NAMES, SPECIES, VILLAGE_STOCK, VILLAGE_TRADITIONS } from '../Constants';
+import {
+  HOUSE_NAMES,
+  PEOPLE,
+  RESIDENT_NAMES,
+  SPECIES,
+  VILLAGE_STOCK,
+  VILLAGE_TRADITIONS,
+} from '../Constants';
 import { type WeaponId } from '../progression/PlayerProgression';
 import { type Role } from '../story/StoryProgress';
 
@@ -18,6 +25,6 @@ export function resident(village: number, role: Role) {
   };
 }
 export const houseName = (village: number, role: Role): string =>
-  `${role === 'smith' ? 'Кузница' : role === 'armorer' ? 'Мастерская' : role === 'healer' ? 'Дом настоек' : 'Лавка'} · ${resident(village, role).name}`;
+  `${HOUSE_NAMES[role]} · ${resident(village, role).name}`;
 export const villageTradition = (village: number): string =>
   VILLAGE_TRADITIONS[Math.max(0, Math.min(7, village + 1))];

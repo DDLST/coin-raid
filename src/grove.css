@@ -110,9 +110,6 @@
 .game-hud .tiny-status #boss-timer.timer-urgent {
   color: #ffac8f;
 }
-.game-hud #boss-timer::after {
-  display: none;
-}
 #trial-button,
 #mastery-button {
   position: relative;
@@ -1739,5 +1736,77 @@ body.touch-mode #mastery-count {
   body.at-title :is(.primary-button, .secondary-button, .save-note, #title-status) {
     margin-inline: auto;
     text-align: center;
+  }
+}
+
+/* На низких экранах действие занимает место между джойстиком и правым блоком. */
+body.touch-mode #interact-button {
+  font-size: 13px;
+  line-height: 1.25;
+  padding: 5px 10px;
+  max-width: 100%;
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  body.touch-mode #training-panel.shop-lesson:not(.training-in-menu) {
+    left: max(8px, env(safe-area-inset-left));
+    top: max(54px, calc(env(safe-area-inset-top) + 48px));
+    width: min(30vw, 154px);
+    padding: 6px 8px;
+    transform: none;
+  }
+  body.touch-mode #interaction {
+    left: calc(max(12px, env(safe-area-inset-left)) + 122px);
+    right: calc(max(10px, env(safe-area-inset-right)) + 198px);
+    bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
+    transform: none;
+    text-align: center;
+    max-width: none;
+    margin-inline: auto;
+    width: fit-content;
+  }
+}
+@media (max-width: 455px) and (orientation: landscape) {
+  body.touch-mode #training-panel.shop-lesson:not(.training-in-menu) {
+    width: min(34vw, 150px);
+    padding: 2px 5px;
+  }
+  body.touch-mode #training-panel.shop-lesson p {
+    margin: 0;
+    line-height: 1.15;
+  }
+  body.touch-mode #training-panel.shop-lesson #lesson-title {
+    display: none;
+  }
+}
+@media (orientation: portrait) and (max-height: 685px),
+  (orientation: landscape) and (max-width: 455px) {
+  body.touch-mode #interaction {
+    left: max(12px, env(safe-area-inset-left));
+    right: auto;
+    bottom: calc(max(20px, env(safe-area-inset-bottom) + 12px) + clamp(108px, 22vw, 146px) + 12px);
+    width: clamp(108px, 22vw, 146px);
+    transform: none;
+  }
+  body.touch-mode #interact-button {
+    padding-inline: 4px;
+    width: 100%;
+  }
+}
+
+/* В тесном помещении на маленьком экране освобождаем центр для героя и торговца. */
+@media (orientation: landscape) and (max-width: 514px) {
+  body.touch-mode.inside-house .touch-actions {
+    display: none;
+  }
+  body.touch-mode.inside-house #interaction {
+    left: auto;
+    right: max(10px, env(safe-area-inset-right));
+    bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
+    width: min(32vw, 142px);
+    transform: none;
+  }
+  body.touch-mode.inside-house #interact-button {
+    width: 100%;
+    padding-inline: 4px;
   }
 }

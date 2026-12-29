@@ -1,8 +1,20 @@
 import { INTERACT_DISTANCE, WORLD_HEIGHT, WORLD_WIDTH } from '../Constants';
 import { type GameScene } from '../GameScene';
 import { INTERIOR_ATLAS_KEY, loadInteriorArtwork } from '../rendering/ArtworkAssets';
-import { houseName } from './Residents';
 import { type House, housePoint, interiorArt } from './VillageLayout';
+
+const entrances = {
+  smith: 'Войти в кузницу',
+  armorer: 'Войти в мастерскую',
+  healer: 'Войти в дом настоек',
+  trader: 'Войти в лавку',
+};
+const services = {
+  smith: 'Оружие',
+  armorer: 'Доспехи',
+  healer: 'Лечение и прокачка',
+  trader: 'Усиления и облики',
+};
 
 /** Дома, магазины и взаимодействия. */
 export class VillageSystem {
@@ -34,6 +46,9 @@ export class VillageSystem {
           return;
         }
         const d = Math.hypot(visuals.player.x - h.door.x, visuals.player.y - h.door.y);
+        // Блик усиливается по мере приближения к двери, не сдвигая саму надпись.
+        const near = Math.min(1, Math.max(0, (INTERACT_DISTANCE + 60 - d) / 90));
+        h.glint.setAlpha(near * near * (3 - 2 * near));
         if (d < nearest) {
           nearest = d;
           ui.nearestHouse = i;
@@ -65,22 +80,31 @@ export class VillageSystem {
         // Если подгрузка у двери не удалась, явный вход повторит запрос.
       });
     }
-    this.context.element('interaction').hidden =
-      ui.nearestNPC < 0 && ui.nearestChest < 0 && ui.nearestHouse < 0 && !leaving;
-    this.context.element('interact-button').textContent = leaving
-      ? 'E · Выйти на улицу'
+    const interaction = this.context.element('interaction');
+    const hidden = ui.nearestNPC < 0 && ui.nearestChest < 0 && !house && !leaving;
+    if (interaction.hidden !== hidden) interaction.hidden = hidden;
+    if (hidden) return;
+
+    const loading =
+      house &&
+      this.pendingEntrance?.house === house &&
+      this.pendingEntrance.revision === this.context.flow.revision;
+    const action = leaving
+      ? 'Выйти на улицу'
       : ui.nearestNPC >= 0
-        ? `E · ${{ smith: 'Оружие', armorer: 'Доспехи', healer: 'Лечение и прокачка', trader: 'Усиления и облики' }[worldState.villagers[ui.nearestNPC].role]}`
+        ? services[worldState.villagers[ui.nearestNPC].role]
         : house
-          ? this.pendingEntrance?.house === house &&
-            this.pendingEntrance.revision === this.context.flow.revision
-            ? 'Подготовка интерьера…'
-            : `E · Войти: ${houseName(worldState.villageIndex, house.role)}`
-          : 'E · Открыть сундук';
-    if (this.context.touch.enabled) {
-      const b = this.context.element('interact-button');
-      b.textContent = b.textContent?.replace(/^E · /, '') ?? '';
-    }
+          ? entrances[house.role]
+          : 'Открыть сундук';
+    const caption = loading
+      ? 'Подготовка интерьера…'
+      : this.context.touch.enabled
+        ? action
+        : `E · ${action}`;
+    const button = this.context.element('interact-button');
+    if (button.textContent !== caption) button.textContent = caption;
+    if (this.context.tutorial.trainingArea())
+      this.context.tutorial.highlightInteraction(button, leaving);
   }
   private requestEntrance(house: House): void {
     const { flow, visuals, worldState } = this.context;
@@ -113,7 +137,7 @@ export class VillageSystem {
       },
       () => {
         if (finish()) {
-          this.context.menu.toast('Интерьер не загрузился. Нажми E для повторной попытки.');
+          this.context.menu.toast('Интерьер не загрузился. Попробуй войти ещё раз.');
         }
       },
     );
@@ -146,6 +170,7 @@ export class VillageSystem {
     }
     this.context.controls.resetInput();
     this.context.world.configureCamera();
+    if (this.context.tutorial.trainingArea()) this.context.tutorial.renderLesson();
     this.context.actors.drawActors();
     this.context.hud.updateHUD();
     journey.dirty = true;
@@ -166,6 +191,7 @@ export class VillageSystem {
     for (const h of worldState.houses) {
       h.roof.setVisible(true);
       h.label.setVisible(true);
+      h.glint.setAlpha(0);
     }
     worldState.villagers.forEach((n) => {
       n.sprite.setVisible(false);

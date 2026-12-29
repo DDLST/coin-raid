@@ -2484,7 +2484,7 @@ button:disabled {
     padding: 4px 8px;
   }
 }
-/* v10: title illustration and a brief blood countdown; gameplay stays unobstructed. */
+/* v10: title illustration and a brief seal countdown; gameplay stays unobstructed. */
 body.at-title #overlay {
   display: flex;
   align-items: center;
@@ -2644,27 +2644,14 @@ body.at-title #toast {
   }
 }
 #boss-timer {
-  color: #e4a5a1;
+  color: #ffc977;
   position: relative;
   padding: 5px 10px;
-  background: linear-gradient(105deg, #4b181dce, #220e15ae);
-  border: 1px solid #8b3b4270;
+  background: linear-gradient(105deg, #3e2b0fce, #0c1c34ae);
+  border: 1px solid #eeb84c70;
   border-radius: 5px;
-  box-shadow: inset 0 0 15px #51091088;
+  box-shadow: inset 0 0 15px #52360f88;
   font-weight: 700;
-}
-#boss-timer::after {
-  content: '';
-  position: absolute;
-  bottom: -4px;
-  left: 12px;
-  width: 3px;
-  height: 7px;
-  background: #82343b;
-  border-radius: 0 0 4px 4px;
-  box-shadow:
-    13px -3px #82343b,
-    39px -1px #652830;
 }
 #boss-timer.timer-safe {
   color: #b2bdb1;
@@ -2672,12 +2659,9 @@ body.at-title #toast {
   border-color: #52645566;
   box-shadow: none;
 }
-#boss-timer.timer-safe::after {
-  display: none;
-}
 #boss-timer.timer-urgent {
-  color: #ffd0c6;
-  animation: blood-clock 1s ease-in-out infinite;
+  color: #ffe8a4;
+  animation: seal-clock 1s ease-in-out infinite;
 }
 .boss-countdown {
   position: fixed;
@@ -2688,39 +2672,42 @@ body.at-title #toast {
   pointer-events: none;
   text-align: center;
 }
-.blood-digit {
+.seal-digit {
   display: block;
   position: relative;
   font:
     900 clamp(76px, 12vw, 146px)/1 Georgia,
     serif;
-  color: #c5464d;
+  color: #ffda83;
   text-shadow:
-    0 3px #400810,
-    0 0 32px #a0122460;
-  animation: blood-count 0.78s ease-out forwards;
+    0 3px #382204,
+    0 0 32px #e8c46c90;
+  animation: seal-count 0.78s ease-out forwards;
 }
-.blood-digit::after {
+.seal-digit::after {
   content: '';
   position: absolute;
-  left: 43%;
-  bottom: 1px;
-  width: 5px;
-  height: 18px;
-  background: #942631;
-  border-radius: 0 0 9px 9px;
+  inset: 8% 0;
+  margin: auto;
+  height: 0.86em;
+  width: 0.86em;
+  border: 2px solid #ffdd8780;
+  transform: rotate(45deg);
   box-shadow:
-    20px -6px #942631,
-    -13px -9px #74202b;
+    inset 0 0 16px #72e4d860,
+    0 0 16px #ffde8160;
 }
 .boss-countdown small {
   display: block;
-  color: #dca1a0;
+  color: #ffefba;
+  text-shadow:
+    0 1px 4px #05121a,
+    0 0 8px #05121a;
   font-size: 13px;
   letter-spacing: 0.18em;
-  animation: blood-count 0.78s ease-out forwards;
+  animation: seal-count 0.78s ease-out forwards;
 }
-@keyframes blood-count {
+@keyframes seal-count {
   0% {
     opacity: 0;
     transform: scale(1.25) translateY(-7px);
@@ -2737,11 +2724,11 @@ body.at-title #toast {
     transform: scale(0.9) translateY(9px);
   }
 }
-@keyframes blood-clock {
+@keyframes seal-clock {
   50% {
     box-shadow:
-      0 0 16px #a8263255,
-      inset 0 0 13px #6f172a88;
+      0 0 16px #ffa72e55,
+      inset 0 0 13px #92602288;
   }
 }
 @media (max-width: 850px) {

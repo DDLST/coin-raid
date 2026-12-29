@@ -37,7 +37,16 @@ const emblems: Record<Exclude<EnemyKind, 'boss'>, Motif> = {
   shade: 'shade',
   gargoyle: 'stone',
 };
-const guardians: Motif[] = ['steel', 'thorn', 'moon', 'fire', 'frost', 'eye', 'storm', 'dragon'];
+export const guardians: Motif[] = [
+  'steel',
+  'thorn',
+  'moon',
+  'fire',
+  'frost',
+  'eye',
+  'storm',
+  'dragon',
+];
 const tau = 2 * Math.PI;
 const progress = (left: number, span: number) => Math.max(0, Math.min(1, 1 - left / span));
 
@@ -130,11 +139,11 @@ export class AttackWarnings {
     g.fillStyle(0xfff5da, 0.91);
     g.fillCircle(x + r * Math.cos(end), y + r * Math.sin(end), 2.35);
   }
-  private strike(s: BossStrike, region: number, seconds: number) {
+  private strike(s: BossStrike, region: number, seconds: number, span?: number) {
     // A shared clock makes staggered hits brighten in their actual order.
     const amount = progress(
       seconds,
-      (BOSS_CONFIG.windup + BOSS_CONFIG.warning) / BOSS_CONFIG.tempo,
+      span ?? (BOSS_CONFIG.windup + BOSS_CONFIG.warning) / BOSS_CONFIG.tempo,
     );
     const motif = guardians[region];
     if (s.shape !== 'line') {
@@ -159,7 +168,7 @@ export class AttackWarnings {
     const { x, y, radius: r, warning } = h;
     switch (h.kind) {
       case 'boss':
-        if (h.bossStrike) this.strike(h.bossStrike, h.region, warning);
+        if (h.bossStrike) this.strike(h.bossStrike, h.region, warning, h.legendSpan);
         break;
       case 'poison':
         this.disk('venom', x, y, r, progress(warning, A.complexWindup + A.poisonWarning));

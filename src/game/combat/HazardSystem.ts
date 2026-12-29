@@ -15,6 +15,7 @@ export type Hazard = Point & {
   environment?: boolean;
   bossStrike?: BossStrike;
   ownerId?: number;
+  legendSpan?: number;
 };
 
 /** Время предупреждений, попадания опасных зон и урон окружения. */
@@ -26,10 +27,11 @@ export class HazardSystem {
     for (const enemy of worldState.enemies) {
       if (
         !enemy.dead &&
+        !enemy.legend &&
         enemy.region === worldState.regionIndex &&
         Math.hypot(enemy.sprite.x - at.x, enemy.sprite.y - at.y) < radius + enemy.radius
       ) {
-        enemy.hp = Math.max(0, enemy.hp - damage);
+        this.context.legends.damage(enemy, damage);
         enemy.flash = HAZARD_CONFIG.enemyHitFlash;
         enemy.stun = Math.max(
           enemy.stun,
@@ -76,7 +78,7 @@ export class HazardSystem {
               !attack.physical,
               owner,
             );
-            if (owner.region === 2 && before > hero.hp) {
+            if (owner.region === 2 && !owner.legend && before > hero.hp) {
               owner.hp = Math.min(
                 owner.maxHP,
                 owner.hp + (before - hero.hp) * HAZARD_CONFIG.vampireBossHealing,

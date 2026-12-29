@@ -273,3 +273,61 @@ export function warningTexture(
   texture.refresh();
   return key;
 }
+
+// A hollow, illuminated ward. The guardian remains legible through its centre.
+export function wardTexture(scene: Phaser.Scene, motif: Motif) {
+  const key = 'ward-' + motif;
+  if (scene.textures.exists(key)) return key;
+  const size = 352,
+    p = paintFor(motif);
+  const texture = scene.textures.createCanvas(key, size, size)!;
+  const c = texture.getContext();
+  c.translate(size / 2, size / 2);
+  const lens = c.createRadialGradient(0, 0, 30, 0, 0, 174);
+  for (const [r, color] of [
+    [0, p.edge + '04'],
+    [0.56, p.edge + '15'],
+    [0.72, p.edge + '43'],
+    [0.8, p.light + '90'],
+    [0.807, p.base + '71'],
+    [1, p.base + '00'],
+  ] as const)
+    lens.addColorStop(r, color);
+  c.fillStyle = lens;
+  c.fillRect(-176, -176, 352, 352);
+  c.lineJoin = 'round';
+  for (const r of [130, 144, 148]) {
+    c.beginPath();
+    c.arc(0, 0, r, 0, tau);
+    stroke(c, p.light + 'c6', r === 144 ? 2.4 : 1);
+  }
+  for (let i = 0; i < 12; i++) {
+    c.save();
+    c.rotate((i * tau) / 12);
+    c.beginPath();
+    c.moveTo(-19, -142);
+    c.lineTo(0, -164);
+    c.lineTo(19, -142);
+    c.lineTo(0, -120);
+    c.closePath();
+    c.fillStyle = p.base + 'ed';
+    c.fill();
+    rim(c, p);
+    stamp(c, p, 0, -142, 21);
+    c.beginPath();
+    c.moveTo(0, -115);
+    c.quadraticCurveTo(33, -94, 57.5, -99.6);
+    stroke(c, p.edge + 'b8', 1.5);
+    c.rotate(tau / 24);
+    c.fillStyle = p.light;
+    diamond(c, 0, -139, 6);
+    for (let n = -3; n <= 3; n++) {
+      c.rotate(n * 0.035);
+      c.fillRect(-0.8, -156, 1.6, 5 - Math.abs(n) * 0.8);
+      c.rotate(-n * 0.035);
+    }
+    c.restore();
+  }
+  texture.refresh();
+  return key;
+}

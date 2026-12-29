@@ -1,3 +1,4 @@
+import { type Legend, LEGENDS, castTime, lastImpact } from '../enemies/LegendaryPatterns';
 import {
   DEFAULT_AUDIO,
   ENEMY_KINDS,
@@ -34,6 +35,7 @@ export type SavedEnemy = Point & {
   region: number;
   hp: number;
   phase2: boolean;
+  legend?: Legend;
   variant: number;
   training: boolean;
 };
@@ -183,12 +185,38 @@ export function parseSave(raw: string | null): Snapshot | null {
         if (hp <= 0) {
           continue;
         }
+        let legend: Legend | undefined;
+        if (e.kind === 'boss' && e.phase2 === true && !legacy && e.legend) {
+          const data = obj(e.legend);
+          const elapsed = number(data.elapsed, LEGENDS[e.region].duration);
+          let wave = 0;
+          while (
+            castTime(e.region, wave) <= elapsed &&
+            castTime(e.region, wave) + LEGENDS[e.region].warning <= lastImpact(e.region)
+          )
+            wave++;
+          const casts: Legend['casts'] = [];
+          if (Array.isArray(data.casts))
+            for (const raw of data.casts.slice(-2)) {
+              const c = obj(raw);
+              if (
+                typeof c.wave === 'number' &&
+                Number.isInteger(c.wave) &&
+                c.wave >= Math.max(0, wave - 2) &&
+                c.wave < wave &&
+                !casts.some((v) => v.wave === c.wave)
+              )
+                casts.push({ ...point(raw), wave: c.wave });
+            }
+          legend = { elapsed, wave, casts };
+        }
         enemies.push({
           ...(e.training === true ? point(e) : positioned(e, e.region)),
           kind: e.kind as EnemyKind,
           region: e.region,
           hp,
           phase2: e.phase2 === true,
+          legend,
           variant: Math.floor(number(e.variant, 20)),
           training: e.training === true,
         });

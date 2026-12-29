@@ -132,8 +132,8 @@ export class EnemySystem {
       moveIndex: variant,
       training: false,
       chain: 0,
-      bleed: 0,
-      bleedTick: 1,
+      markLeft: 0,
+      markTick: 1,
       recoil: 0,
       voiceLeft: 0,
     };
@@ -157,17 +157,18 @@ export class EnemySystem {
       enemy.stun = Math.max(0, enemy.stun - dt);
       enemy.flash = Math.max(0, enemy.flash - dt);
       enemy.nextPath -= dt;
-      if (enemy.bleed > 0) {
-        enemy.bleed -= dt;
-        enemy.bleedTick -= dt;
-        if (enemy.bleedTick <= 0) {
-          enemy.bleedTick = COMBAT_CONFIG.bleedInterval;
-          enemy.hp = Math.max(
-            0,
-            enemy.hp - stats(journey.profile).damage * COMBAT_CONFIG.bleedDamageScale,
+      if (this.context.legends.update(enemy, dt)) continue;
+      if (enemy.markLeft > 0) {
+        enemy.markLeft -= dt;
+        enemy.markTick -= dt;
+        if (enemy.markTick <= 0) {
+          enemy.markTick = COMBAT_CONFIG.markInterval;
+          this.context.legends.damage(
+            enemy,
+            stats(journey.profile).damage * COMBAT_CONFIG.markDamageScale,
           );
           enemy.flash = 0.1;
-          this.context.effects.particles(enemy.sprite.x, enemy.sprite.y, 3, 0xe3a287);
+          this.context.effects.particles(enemy.sprite.x, enemy.sprite.y, 3, 0xc3abff);
           if (enemy.hp === 0) {
             this.context.defeats.killEnemy(enemy);
           }
@@ -176,10 +177,10 @@ export class EnemySystem {
       if (enemy.dead) {
         continue;
       }
-      if (enemy.stun > 0) {
+      if (enemy.legend || enemy.stun > 0) {
         continue;
       }
-      // Оглушение, кровотечение и эффекты продолжают идти в реальном игровом времени.
+      // Оглушение, урон от метки и эффекты продолжают идти в реальном игровом времени.
       const tempo = enemy.kind === 'boss' ? BOSS_CONFIG.tempo : 1;
       enemy.clock -= dt * tempo;
       const bounds = this.enemyBounds(enemy);
@@ -195,7 +196,7 @@ export class EnemySystem {
         continue;
       }
       const slow = this.context.weather.groundSpeed(enemy.sprite, false);
-      this.context.bosses.updatePhase(enemy);
+
       if (enemy.mode === 'windup') {
         if (enemy.clock <= 0) {
           this.context.enemyAttacks.executeEnemyAttack(enemy);

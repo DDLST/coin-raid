@@ -14,13 +14,11 @@ export const weaponTexture = (id: WeaponId) => `held-${id}`;
 export type WeaponMotion = {
   combo?: number;
   skill?: SkillId | null;
-  guard?: boolean;
-  runPhase?: number;
+  brace?: number;
+  pulses?: number;
   side?: number;
-  roll?: number;
-  chain?: boolean;
+  profile?: boolean;
 };
-// Grip centres on the existing four painted roll frames (128px character textures).
 
 export function weaponPose(
   id: WeaponId,
@@ -36,139 +34,89 @@ export function weaponPose(
   const w = WEAPONS.find((w) => w.id === id)!;
   const side = motion.side ?? (Math.cos(face) < 0 ? -1 : 1);
   const combo = motion.combo ?? 0;
-  const rest =
-    w.style === 'spear'
-      ? side > 0
-        ? -1.25
-        : 1.25 - Math.PI
-      : w.style === 'staff'
-        ? side > 0
-          ? -1.48
-          : 1.48 - Math.PI
-        : side > 0
-          ? -0.95
-          : -2.19;
+  const offset = w.style === 'spear' ? 0.36 : w.style === 'staff' ? 0.17 : 0.66;
+  const rest = -Math.PI / 2 + side * offset;
   const aim = nearestAngle(face, rest);
-  const progress = time < 0 ? 0 : ease(time / Math.max(0.01, duration));
-  let angle = rest;
-  let extension = 0;
-  let power = 0;
-  let lean = 0;
-  let prepared = aim - arc - 0.4;
-  let end = aim + arc;
+  const progress = ease(time / duration);
+  const wind = ease(time / Math.max(0.001, windup));
+  const recovery = ease((time - activeEnd) / Math.max(0.001, duration - activeEnd));
+  const travel = Math.min(1, Math.max(0, (time - windup) / Math.max(0.001, activeEnd - windup)));
+  const power = Math.sin(Math.PI * progress);
+  const ready = wind * (1 - recovery);
   const thrust = w.style === 'spear' || motion.skill === 'sword_lunge';
-  if (w.style === 'sword') {
-    if (combo === 1) {
-      prepared = aim + arc;
-      end = aim - arc;
-    }
-    if (combo === 2) {
-      prepared = aim - 1.65;
-      end = aim + 0.55;
-    }
-    if (motion.chain) {
-      const reverse = combo % 2 === 1;
-      prepared = aim + (reverse ? arc : -arc);
-      end = aim + (reverse ? -arc : arc);
-    }
-  }
-  if (w.style === 'axe') {
-    const cleave = combo === 1 || motion.skill === 'axe_cleave' || motion.skill === 'axe_fault';
-    prepared = aim - (cleave ? 1.8 : 1.55);
-    end = aim + (heavy ? Math.PI * 2 : cleave ? 0.42 : arc);
-  }
-  const thrustAim = aim + (w.style === 'spear' ? [0, 0.1, -0.1][combo] : 0);
-  if (thrust) {
-    prepared = thrustAim;
-  }
-  if (time >= 0) {
-    power = Math.sin(progress * Math.PI);
-    if (time < windup) {
-      angle = rest + (prepared - rest) * ease(time / Math.max(0.01, windup));
-      if (thrust) {
-        extension = -3 * ease(time / Math.max(0.01, windup));
-      }
-    } else if (time <= activeEnd) {
-      const t = ease((time - windup) / Math.max(0.01, activeEnd - windup));
-      angle = thrust ? thrustAim : prepared + (end - prepared) * t;
-      extension = thrust
-        ? -3 + Math.sin(t * Math.PI) * (combo === 2 || heavy ? 16 : 12)
-        : combo === 2
-          ? power * 4
-          : 0;
-    } else {
-      const finish = thrust ? thrustAim : end;
-      const target = nearestAngle(rest, finish);
-      angle =
-        finish +
-        (target - finish) * ease((time - activeEnd) / Math.max(0.01, duration - activeEnd));
-      if (thrust) {
-        extension = -3 * (1 - ease((time - activeEnd) / Math.max(0.01, duration - activeEnd)));
-      }
-    }
-    if (w.style === 'staff') {
-      const casting = aim + [-0.35, 0.3, -0.1][combo];
-      angle =
-        time < windup
-          ? rest + (casting - rest) * ease(time / Math.max(0.01, windup))
-          : time <= activeEnd
-            ? casting +
-              Math.sin(((time - windup) / Math.max(0.01, activeEnd - windup)) * Math.PI) * 0.16
-            : casting +
-              (nearestAngle(rest, casting) - casting) *
-                ease((time - activeEnd) / Math.max(0.01, duration - activeEnd));
+  const casting = w.style === 'staff' && time >= 0;
+  const guard = ease(motion.brace ?? 0);
+  const pulses = motion.pulses ?? 1;
+  let angle = rest;
+  let lean = side * power * (w.style === 'axe' ? 6 : thrust ? 4 : combo === 1 ? -3 : 4);
+  let extension = 0;
+  if (guard) {
+    angle = rest + (nearestAngle(aim - side * 1.13, rest) - rest) * guard;
+    lean = -side * 2.7 * guard;
+  } else if (time >= 0) {
+    let from = aim - side * (arc + 0.34),
+      to = aim + side * arc;
+    let swing = ease(travel);
+    if (thrust) {
+      from = to = aim + (w.style === 'spear' ? [0, 0.1, -0.1][combo] : 0);
+      extension = -3.6 * ready + Math.sin(swing * Math.PI) * (combo === 2 || heavy ? 16 : 13);
+    } else if (casting) {
+      from = to = aim + side * [-0.35, 0.3, -0.1][combo];
       extension = power * (combo === 2 ? 7 : 4);
+    } else if (w.style === 'axe') {
+      const cleave = combo === 1 || motion.skill === 'axe_cleave' || motion.skill === 'axe_fault';
+      from = aim - side * (cleave ? 1.8 : 1.55);
+      to = aim + side * (heavy ? Math.PI * 2 : cleave ? 0.42 : arc);
+    } else if (pulses > 1) {
+      // One uninterrupted curve across all pulses, including recovery
+      // from the actual end of an even-numbered series.
+      from = aim - side * arc;
+      to = aim + side * arc;
+      swing = 0.5 - 0.5 * Math.cos(Math.PI * travel * pulses);
+    } else if (combo === 1) {
+      from = aim + side * arc;
+      to = aim - side * arc;
+    } else if (combo === 2) {
+      from = aim - side * 1.65;
+      to = aim + side * 0.55;
+      extension = 4 * power;
     }
-    lean = side * power * (w.style === 'axe' ? 7 : thrust ? 4 : combo === 1 ? -4 : 5);
+    const start = nearestAngle(from, rest);
+    const strike = start + (to - from) * swing;
+    angle =
+      time < windup
+        ? rest + (start - rest) * wind
+        : strike + (nearestAngle(rest, strike) - strike) * recovery;
+    if (casting) angle += side * Math.sin(Math.PI * travel) * 0.16;
   }
-  if (motion.guard) {
-    angle = aim - 1.0;
-    power = 0.35;
-    extension = 0;
-    lean = side * -3;
-  }
-  const both =
-    w.style === 'spear' ||
-    w.style === 'axe' ||
-    (w.style === 'sword' && ((combo === 2 && time >= 0) || motion.guard === true));
-  const bob = motion.runPhase === undefined ? 0 : Math.sin(motion.runPhase) * 1.35;
-  let handX = side * (both ? 12 : 15) + Math.cos(face) * extension + Math.cos(angle) * power * 3;
-  let handY = -10 + Math.sin(face) * extension * 0.55 + Math.sin(angle) * power * 3 + bob;
-  let otherX = -side * 13;
-  let otherY = -4 - bob;
-  let otherAngle = 0.12 * side;
-  const separation = w.style === 'spear' ? -12 : w.style === 'axe' ? -8 : -6;
-  if (both) {
-    otherX = handX + Math.cos(angle) * separation;
-    otherY = handY + Math.sin(angle) * separation;
-    otherAngle = angle + Math.PI / 2;
-  } else if (w.style === 'staff' && time >= 0) {
-    otherX = -side * 10 + Math.cos(face) * power * 8;
-    otherY = -13 + Math.sin(face) * power * 7;
-    otherAngle = face + Math.PI / 2;
-  }
-  if (motion.roll !== undefined) {
-    const turn = motion.roll * Math.PI * 2;
-    angle = face + Math.sin(turn) * 0.4;
-    handX = side * (6 + Math.cos(turn) * 3);
-    handY = -7 - Math.sin(turn) * 4;
-    otherX = handX - Math.cos(angle) * 5;
-    otherY = handY - Math.sin(angle) * 5;
-    otherAngle = angle + Math.PI / 2;
-    lean = 0;
-  }
+  const twoHanded = w.style === 'spear' || w.style === 'axe';
+  const assist = twoHanded ? 1 : w.style === 'sword' ? Math.max(guard, combo === 2 ? ready : 0) : 0;
+  const reach = guard ? 0.8 * guard : power;
+  const handX =
+    side * (motion.profile ? 12.4 : 15.5) -
+    side * assist * (motion.profile ? 1.3 : 8.5) +
+    Math.cos(face) * extension +
+    Math.cos(angle) * reach * 3;
+  const handY =
+    -10.8 -
+    2.6 * assist +
+    Math.sin(face) * extension * 0.63 +
+    Math.sin(angle) * reach * 3 -
+    3 * guard;
   return {
     handX,
     handY,
-    otherX,
-    otherY,
-    otherAngle,
-    rotation: angle + Math.PI / 2,
+    otherX: -side * 10 + Math.cos(face) * power * 8,
+    otherY: -13 + Math.sin(face) * power * 7,
+    otherAngle: face + Math.PI / 2,
     angle,
+    rotation: angle + Math.PI / 2,
     lean,
-    both,
-    casting: w.style === 'staff' && time >= 0,
-    behind: Math.sin(face) < -0.25 && time < 0 && motion.roll === undefined,
+    assist,
+    both: assist > 0,
+    casting,
+    ready,
+    behind: Math.sin(face) < -0.25,
   };
 }
 

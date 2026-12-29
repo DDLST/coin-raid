@@ -1,6 +1,7 @@
 import {
   BOSS_NAMES,
   GAME_CONFIG,
+  HOUSE_NAMES,
   LESSONS,
   REGIONS,
   SKILL_TREE,
@@ -11,7 +12,7 @@ import {
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { weaponFor } from '../progression/PlayerProgression';
-import { houseName } from '../village/Residents';
+import { LEGENDS } from '../enemies/LegendaryPatterns';
 import { type EnemyAttack } from '../world/WorldLayout';
 
 /** Жизненные показатели, цель, сведения о боссе и направляющая стрелка. */
@@ -70,6 +71,10 @@ export class HudController {
       ? `Оружие ◈ ${Math.min(p.coins, r.awaken)}/${r.awaken}`
       : `Сила биома ◈ ${Math.min(p.coins, r.coins)}/${r.coins}`;
 
+    const boss = worldState.enemies.find(
+      (e) => e.kind === 'boss' && e.region === worldState.regionIndex && !e.dead,
+    );
+    const house = HOUSE_NAMES[worldState.interiorRole ?? 'smith'];
     const coinsLeft = Math.max(0, r.coins - p.coins);
 
     this.context
@@ -93,14 +98,18 @@ export class HudController {
       : p.bossDead
         ? 'Хозяин повержен'
         : p.spawned
-          ? 'ФАЗА 2 · БОСС'
+          ? boss?.legend
+            ? 'Щит'
+            : boss?.phase2
+              ? 'Ярость'
+              : 'Хранитель'
           : hero.armed
             ? 'Пробуди босса'
             : 'Собери осколки';
 
     const objective =
       worldState.area === 'interior'
-        ? `Внутри: ${houseName(worldState.villageIndex, worldState.interiorRole ?? 'smith')}. E у торговца — магазин, E у двери — выход.`
+        ? `${house}. ${this.context.touch.enabled ? 'Подойди к торговцу для покупки или к двери для выхода.' : 'Нажми E у торговца для покупки или у двери для выхода.'}`
         : worldState.area === 'village'
           ? 'Деревня безопасна. Войди в дверь дома на E. Tab — вещи и сохранение, K — навыки, T — испытания. Выход в следующий биом справа.'
           : worldState.area === 'tutorial'
@@ -114,19 +123,30 @@ export class HudController {
                 : p.bossDead
                   ? `Собери силу биома: ${p.coins} / ${r.coins}.`
                   : p.spawned
-                    ? 'ФАЗА 2: победи хозяина биома.'
+                    ? boss?.legend
+                      ? 'Щит не пробить. Уходи с отмеченных мест до удара.'
+                      : 'Победи хранителя земли.'
                     : `Накопи ${r.coins} силы биома, чтобы пробудить босса. Собрано: ${Math.min(p.coins, r.coins)}/${r.coins}.`;
 
     this.context.element('quest-text').textContent = objective;
     this.context.element('guide-objective').textContent = objective;
     this.context.element('guide-objective').hidden = this.context.tutorial.trainingArea();
 
-    const boss = worldState.enemies.find(
-      (e) => e.kind === 'boss' && e.region === worldState.regionIndex && !e.dead,
-    );
-
     this.context.element('boss-hud').hidden = !boss || worldState.area !== 'biome';
 
+    const alert = this.context.element('legend');
+    alert.hidden = !boss?.legend;
+    if (boss?.legend) {
+      const { name, duration, color } = LEGENDS[boss.region];
+      const left = Math.max(0, duration - boss.legend.elapsed);
+      alert.style.setProperty('--magic', '#' + color.toString(16).padStart(6, '0'));
+      alert.style.setProperty('--remaining', String(left / duration));
+      const title = this.context.element('legend-title');
+      const timer = this.context.element('legend-clock');
+      if (title.textContent !== name) title.textContent = name;
+      const time = Math.ceil(left) + ' с';
+      if (timer.textContent !== time) timer.textContent = time;
+    }
     if (boss) {
       const names: Record<EnemyAttack, string> = {
         ...BOSS_NAMES,
@@ -156,18 +176,27 @@ export class HudController {
     if (worldState.area !== 'biome') {
       this.context.element('boss-hud').hidden = true;
       this.context.element('boss-timer').textContent =
-        worldState.area === 'tutorial' ? 'Обучение' : 'Безопасная деревня';
+        worldState.area === 'tutorial'
+          ? 'Обучение'
+          : worldState.area === 'interior' && this.context.touch.enabled
+            ? house
+            : 'Безопасная деревня';
       this.context.element('compact-souls').textContent =
         worldState.area === 'tutorial'
           ? `Урок ${journey.lessonIndex + 1}/${LESSONS.length}`
-          : 'Подготовка к пути';
+          : worldState.area === 'interior'
+            ? 'В помещении'
+            : 'Подготовка к пути';
       this.context.element('region-number').textContent =
         worldState.area === 'tutorial' ? 'ПРЕДБИОМ' : 'ПОСЕЛЕНИЕ';
-      this.context.element('region-name').textContent = VILLAGE_NAMES[worldState.villageIndex + 1];
+      this.context.element('region-name').textContent =
+        worldState.area === 'interior' ? house : VILLAGE_NAMES[worldState.villageIndex + 1];
       this.context.element('quest-text').textContent =
         worldState.area === 'tutorial'
           ? (LESSONS[journey.lessonIndex]?.hint ?? 'Обучение завершено')
-          : 'Купи снаряжение и иди на восток. Семью держат за восемью печатями.';
+          : worldState.area === 'interior'
+            ? objective
+            : 'Купи снаряжение и иди на восток. Семью держат за восемью печатями.';
       this.context.element('region-lore').textContent =
         'Кузнец · бронница · лекарь · странник. Смерть вернёт тебя к последней посещённой деревне.';
       this.context.element('coin-goal').textContent = 'Цель: спасти семью';

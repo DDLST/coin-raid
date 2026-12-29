@@ -1,4 +1,6 @@
-import { METEOR_WARNING } from '../Constants';
+import { drawArrival } from './LegendaryRenderer';
+import { LEGENDS, impactLifetime } from '../enemies/LegendaryPatterns';
+import { BOSS_CONFIG, METEOR_WARNING } from '../Constants';
 import { type GameScene } from '../GameScene';
 import { weaponFor } from '../progression/PlayerProgression';
 import type { AttackWarnings } from './AttackWarnings';
@@ -26,9 +28,10 @@ export class WorldObjectRenderer {
     const t = visuals.animationTime;
     const g = visuals.combatInk;
     for (const h of worldState.hazards) {
+      if (h.left <= 0) continue;
       if (h.warning > 0 && h.kind !== 'sigil' && !h.environment) {
-        if (h.left <= 0) continue;
         warnings.hazard(h);
+        if (h.legendSpan && h.bossStrike) drawArrival(this.context, h);
         if (h.kind === 'meteor') {
           const fraction = Math.min(1, h.warning / 1.8);
           this.context.effects.drawCombatImage(
@@ -43,7 +46,12 @@ export class WorldObjectRenderer {
         continue;
       }
       if (h.kind === 'boss' && h.bossStrike) {
-        this.context.bosses.drawBossImpact(h.bossStrike, h.left);
+        this.context.bosses.drawBossImpact(
+          h.bossStrike,
+          h.left,
+          h.legendSpan ? impactLifetime : BOSS_CONFIG.hazardLifetime,
+          h.legendSpan ? LEGENDS[h.region].color : undefined,
+        );
         continue;
       }
       const warning = h.warning > 0;

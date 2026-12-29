@@ -39,6 +39,7 @@ export class PlayerController {
         const enemies = worldState.enemies.filter(
           (e) =>
             !e.dead &&
+            !e.legend &&
             e.region === worldState.regionIndex &&
             e.training === this.context.tutorial.trainingArea() &&
             Math.hypot(e.sprite.x - visuals.player.x, e.sprite.y - visuals.player.y) <= range &&
@@ -129,31 +130,25 @@ export class PlayerController {
       this.context.world.playerBounds(),
     );
     visuals.player.setPosition(moved.x, moved.y);
-    hero.strideDistance += Math.hypot(moved.x - before.x, moved.y - before.y);
+    const beforeStride = hero.strideDistance;
+    if (hero.dodgeLeft <= 0)
+      hero.strideDistance += Math.hypot(moved.x - before.x, moved.y - before.y);
     hero.velocity =
       dt > 0 ? { x: (moved.x - before.x) / dt, y: (moved.y - before.y) / dt } : { x: 0, y: 0 };
-    this.context.audio.footstep(
-      this.context.weather.groundSpeed(visuals.player, true) < 1
-        ? 'water'
-        : worldState.area === 'interior'
-          ? 'stone'
-          : REGIONS[worldState.regionIndex].ground,
-      Math.hypot(hero.velocity.x, hero.velocity.y) > 15 && hero.dodgeLeft <= 0,
-    );
-    if (hero.dodgeLeft > 0 && Math.floor(visuals.animationTime * 45) % 3 === 0) {
-      const ghost = this.context.add
-        .image(visuals.player.x, visuals.player.y, visuals.player.texture.key)
-        .setOrigin(0.5, 0.68)
-        .setDisplaySize(92, 92)
-        .setAlpha(0.2)
-        .setDepth(9);
-      this.context.tweens.add({
-        targets: ghost,
-        alpha: 0,
-        duration: 150,
-        onComplete: () => ghost.destroy(),
-      });
-    }
+    // The two boots plant half a stride apart. Camera motion, knockback,
+    // rolling and pushing into a wall must not trigger extra footsteps.
+    const stepLength = PLAYER_CONFIG.stride / 2;
+    const footDown =
+      Math.floor(hero.strideDistance / stepLength) > Math.floor(beforeStride / stepLength);
+    if (footDown)
+      this.context.audio.footstep(
+        this.context.weather.groundSpeed(visuals.player, true) < 1
+          ? 'water'
+          : worldState.area === 'interior'
+            ? 'stone'
+            : REGIONS[worldState.regionIndex].ground,
+        Math.hypot(hero.velocity.x, hero.velocity.y) > 15,
+      );
   }
   dodge(): void {
     const { hero, journey } = this.context;
@@ -290,8 +285,9 @@ export class PlayerController {
     );
     visuals.player.setPosition(moved.x, moved.y);
     this.context.cameras.main.shake(100, 0.0035);
-    this.context.effects.particles(visuals.player.x, visuals.player.y, 7, 0xd99591);
-    this.context.effects.popup(visuals.player.x, visuals.player.y - 38, `-${damage}`, '#f0b0aa');
+    this.context.effects.addEffect('ring', visuals.player, 0x8ce7ff, 34);
+    this.context.effects.particles(visuals.player.x, visuals.player.y, 7, 0xffe9a8);
+    this.context.effects.popup(visuals.player.x, visuals.player.y - 38, `-${damage}`, '#ffeca7');
     this.context.hud.updateHUD();
     if (hero.hp <= 0) {
       journey.deaths++;

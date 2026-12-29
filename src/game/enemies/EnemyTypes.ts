@@ -1,3 +1,4 @@
+import type { Legend } from './LegendaryPatterns';
 import Phaser from 'phaser';
 import { type Point } from '../world/Navigation';
 import { type EnemyAttack, type EnemyKind } from '../world/WorldLayout';
@@ -27,13 +28,14 @@ export type Enemy = {
   stun: number;
   flash: number;
   phase2: boolean;
+  legend?: Legend;
   dead: boolean;
   move: EnemyAttack;
   moveIndex: number;
   training: boolean;
   chain: number;
-  bleed: number;
-  bleedTick: number;
+  markLeft: number;
+  markTick: number;
   recoil: number;
   voiceLeft: number;
   bossPlan?: BossStrike[];

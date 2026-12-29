@@ -10,8 +10,8 @@
       content="Осколки души. Лис, духовное оружие, туман, нежить и костры. Сюжетная браузерная игра с клавиатурой, мышью и сенсорным управлением."
     />
     <title>Осколки души</title>
-    <script type="module" crossorigin src="./assets/index-g8a59tdJ.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-KxFzDc_O.css">
+    <script type="module" crossorigin src="./assets/index-DkC39UFO.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-C1Fo7otQ.css">
   </head>
   <body class="at-title">
     <main id="app">
@@ -74,6 +74,19 @@
       <section id="boss-hud" class="boss-hud" hidden>
         <div><strong id="boss-name">Босс</strong><span id="boss-hp-text"></span></div>
         <div class="bar boss"><div id="boss-hp-fill"></div></div>
+        <div id="legend" hidden>
+          <svg class="ward" viewBox="0 0 40 50" aria-label="Щит хранителя">
+            <path
+              fill="#200e1e"
+              stroke="currentColor"
+              stroke-width="2"
+              d="M20 3 Q29 10 37 9 L35 25 Q33 36 20 46 Q7 36 5 25 L3 9 Q11 10 20 3Z"
+            />
+            <path fill="currentColor" d="M20 9 L24 19 32 15 24 26 20 38 16 26 8 15 16 19Z" />
+          </svg>
+          <div><strong>Переживите атаку</strong><small id="legend-title"></small></div>
+          <b id="legend-clock" role="timer"></b>
+        </div>
       </section>
       <div id="guide-dock" hidden>
         <button id="guide-toggle" type="button" aria-controls="guide" aria-expanded="false">

@@ -15,14 +15,24 @@ export class CombatEffectRenderer {
       this.liveParticles++;
       const a = Math.random() * Math.PI * 2;
       const d = 15 + Math.random() * 50;
-      const dot = this.context.add.circle(x, y, 2 + Math.random() * 2, color, 0.9).setDepth(600);
+      // Faceted motes, with a four-point glint on every third fragment.
+      const size = 2.6 + Math.random() * 2.25;
+      const dot = (
+        i % 3 === 0
+          ? this.context.add.image(x, y, 'spark').setDisplaySize(size * 5.5, size * 5.5)
+          : this.context.add.rectangle(x, y, size, size * 1.34, color, 0.94)
+      )
+        .setRotation(a + Math.PI / 4)
+        .setDepth(600);
       this.temporary.add(dot);
       this.context.tweens.add({
         targets: dot,
         x: x + Math.cos(a) * d,
         y: y + Math.sin(a) * d,
         alpha: 0,
-        scale: 0.2,
+        scaleX: dot.scaleX * 0.18,
+        scaleY: dot.scaleY * 0.18,
+        rotation: a + Math.PI * 1.25,
         duration: 250 + Math.random() * 220,
         onComplete: () => {
           this.temporary.delete(dot);

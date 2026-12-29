@@ -26,7 +26,9 @@ export class AudioDirector {
         );
       this.combatLeft = threat ? GAME_CONFIG.combatMusicHold : Math.max(0, this.combatLeft - dt);
     }
-    this.context.audio.update(dt, flow.playing || flow.cinematic, worldState.weather, this.mode());
+    const audible =
+      flow.playing || flow.cinematic || flow.state === 'shop' || flow.state === 'loot';
+    this.context.audio.update(dt, audible, worldState.weather, this.mode());
   }
 
   private mode(): MusicMode {

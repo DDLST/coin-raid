@@ -48,6 +48,7 @@ export class EnemySpawnSystem {
     if (worldState.area !== 'biome' || progress.bossDead) {
       return;
     }
+    if (worldState.enemies.some((e) => e.region === index && e.legend)) return;
     this.waveClock -= dt;
     const active = worldState.enemies.filter(
       (enemy) => enemy.region === index && !enemy.dead && enemy.kind !== 'boss',
@@ -108,7 +109,7 @@ export class EnemySpawnSystem {
     this.context.bosses.resetBossCountdown();
     this.context.audio.play('boss');
     this.context.audio.play('scream');
-    this.context.menu.toast('ФАЗА 2');
+    this.context.menu.toast('Хранитель пробудился');
     this.context.cameras.main.shake(180, 0.0025);
     this.context.hud.updateHUD();
   }

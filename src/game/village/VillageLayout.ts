@@ -4,7 +4,7 @@ import { INTERIOR_ATLAS_KEY } from '../rendering/ArtworkAssets';
 import { type Role } from '../story/StoryProgress';
 import { type Bounds, type Point, type Terrain } from '../world/Navigation';
 import { villagePosition } from '../world/WorldLayout';
-import { houseName } from './Residents';
+import { warmLight } from './ShopSign';
 
 export type House = {
   village: number;
@@ -13,7 +13,8 @@ export type House = {
   y: number;
   door: Point;
   roof: Phaser.GameObjects.Image;
-  label: Phaser.GameObjects.Text;
+  label: Phaser.GameObjects.Image;
+  glint: Phaser.GameObjects.Image;
 };
 
 export function housePoint(village: number, role: Role): Point {
@@ -39,23 +40,14 @@ export function interiorObstacles(h: Point): Terrain[] {
 export function interiorArt(scene: Phaser.Scene, h: House): Phaser.GameObjects.Container {
   const group = scene.add.container(h.x, h.y).setDepth(13);
   group.add(scene.add.image(0, 0, INTERIOR_ATLAS_KEY, h.role).setDisplaySize(350, 350));
-  const title = scene.add
-    .text(0, -183, houseName(h.village, h.role), {
-      fontFamily: 'system-ui',
-      fontSize: '17px',
-      fontStyle: 'bold',
-      color: '#f5dfb2',
-      backgroundColor: '#172b25',
-      padding: { x: 10, y: 6 },
-    })
-    .setOrigin(0.5);
-  group.add(title);
   if (h.role === 'smith') {
-    const glow = scene.add.ellipse(-94, -95, 65, 52, 0xff9c43, 0.13);
+    const glow = warmLight(scene, -106, -89).setDisplaySize(114, 80).setAlpha(0.18);
     group.add(glow);
+    glow.once('destroy', () => scene.tweens.killTweensOf(glow));
     scene.tweens.add({
       targets: glow,
-      alpha: 0.28,
+      alpha: 0.6,
+      ease: 'Sine.easeInOut',
       yoyo: true,
       repeat: -1,
       duration: 460,

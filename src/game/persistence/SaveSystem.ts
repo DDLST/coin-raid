@@ -79,6 +79,7 @@ export class SaveSystem {
           y: e.sprite.y,
           hp: e.hp,
           phase2: e.phase2,
+          legend: e.legend ? { ...e.legend, casts: e.legend.casts.slice() } : undefined,
           variant: e.variant,
           training: e.training,
         })),
@@ -295,6 +296,7 @@ export class SaveSystem {
         Object.assign(enemy, trainingEnemyParameters(journey.lessonIndex, true));
       }
       enemy.hp = Math.min(enemy.maxHP, e.hp);
+      if (e.legend) this.context.legends.restore(enemy, e.legend);
     }
     for (const c of saved.coins) {
       this.context.economy.spawnCoin(c.region, false, c);

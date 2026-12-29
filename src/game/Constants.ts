@@ -70,6 +70,7 @@ export const PLAYER_CONFIG = {
   blessingGain: 5,
   baseStamina: 100,
   speed: 250,
+  stride: 88,
   damage: 26,
   resourceUpgradeGain: 15,
   speedUpgradeScale: 0.06,
@@ -174,9 +175,9 @@ export const COMBAT_CONFIG = {
   pickupScoreMultiplier: 100,
   pickupCharge: 3,
   maxPickupCharge: 12,
-  bleedDuration: 3,
-  bleedInterval: 1,
-  bleedDamageScale: 0.18,
+  markDuration: 3,
+  markInterval: 1,
+  markDamageScale: 0.18,
 } as const;
 
 // Страницы карточек и уведомления
@@ -256,9 +257,9 @@ export const BOSS_NAMES: Record<BossAttack, string> = {
   'tomb-cage': 'Гробовая клетка',
   'grave-hands': 'Руки из могил',
   'funeral-march': 'Похоронный марш',
-  'blood-eclipse': 'Кровавое затмение',
+  'blood-eclipse': 'Лунное затмение',
   'mirror-hunt': 'Охота отражений',
-  'blood-tethers': 'Кровавые нити',
+  'blood-tethers': 'Нити тумана',
   'ritual-star': 'Звезда костяного ритуала',
   'soul-spiral': 'Спираль душ',
   'pyre-procession': 'Шествие погребальных огней',
@@ -359,7 +360,7 @@ export const REGIONS: Region[] = [
     },
   },
   {
-    name: 'Топи кровавой луны',
+    name: 'Топи серебряной луны',
     coins: 40,
     awaken: 12,
     roster: [
@@ -375,7 +376,7 @@ export const REGIONS: Region[] = [
     bossHP: 1040,
     bossMoves: BOSS_MOVES[2],
     fog: 0x9b83b5,
-    lore: 'Лунный туман питает вампиров. Перед прыжком они оставляют метку; кровавые чары летят веером.',
+    lore: 'Лунный туман питает вампиров. Перед прыжком они оставляют метку. Лунные чары летят веером.',
     ground: 'water',
     palette: {
       ground: '#3b5664',
@@ -993,7 +994,8 @@ export const SKILL_TREE = [
     points: 1,
     price: 45,
     cooldown: 4,
-    description: 'Вертикальный удар с кровотечением. Узкий прицел, 36 выносливости.',
+    description:
+      'Узкий вертикальный удар. Магическая метка наносит урон раз в секунду. 36 выносливости.',
   },
   {
     id: 'axe_leap',
@@ -1076,7 +1078,7 @@ export const ACHIEVEMENTS = [
   },
   {
     id: 'boss_2',
-    name: 'Победитель кровавой луны',
+    name: 'Победитель серебряной луны',
     icon: '☾',
     description: 'Победи Госпожу тумана. Ещё одна цепь твоей семьи разорвана.',
     boss: 2,
@@ -1331,7 +1333,7 @@ export const LESSONS = [
   {
     event: 'smith_shop',
     title: 'Лавка кузнеца',
-    hint: 'Войди в кузницу. Подойди к Бруну и нажми E, чтобы открыть оружейную лавку. Покупать оружие для урока не нужно.',
+    hint: 'Войди в кузницу. Подойди к кузнецу и нажми E, чтобы открыть оружейную лавку. Покупать оружие для урока не нужно.',
     target: 1,
   },
   {
@@ -1526,7 +1528,7 @@ export const VILLAGE_TRADITIONS = [
   'Лесные мастера начинают с меча. Копьё откроется после первой печати.',
   'Караульная деревня кует мечи и длинные копья для защиты дороги.',
   'Каменщики работают с мечами и секирами: тяжёлый удар раскалывает панцирь.',
-  'На переправе ценят меч и посох: здесь учат держаться вне кровавых чар.',
+  'На переправе ценят меч и посох: здесь учат держаться вне лунных чар.',
   'Северные мастера предпочитают копьё и секиру. Начальный меч остаётся доступен.',
   'Хранители памяти работают с посохами и клинками, не будят павших зря.',
   'Звездочёты берегут длинные копья и посохи для боя среди молний.',
@@ -1546,10 +1548,10 @@ export const VILLAGE_STOCK: WeaponId[][] = [
 
 // Названия зданий
 export const HOUSE_NAMES: Record<Role, string> = {
-  smith: 'Кузница Бруна',
-  armorer: 'Мастерская Мары',
-  healer: 'Дом настоек Ивы',
-  trader: 'Лавка Лисандра',
+  smith: 'Кузница',
+  armorer: 'Мастерская',
+  healer: 'Дом настоек',
+  trader: 'Лавка',
 };
 
 // Сетка поиска пути и схемы препятствий
@@ -1643,30 +1645,31 @@ export const WEAPON_SIZE = Object.fromEntries(
   WEAPONS.map((w) => [w.id, WEAPON_ART[w.id].size]),
 ) as Record<WeaponId, number>;
 
+// Центры кистей на четырёх рисунках переката. Учитывается исходная сетка 128 × 128.
 export const ROLL_GRIPS: Record<string, readonly (readonly [number, number])[]> = {
   front: [
-    [89, 98],
-    [64, 112],
-    [78, 92],
-    [123, 115],
+    [86, 97],
+    [60, 107],
+    [43, 80],
+    [52, 109],
   ],
   back: [
-    [105, 118],
-    [84, 64],
-    [27, 85],
-    [122, 117],
+    [101, 60],
+    [71, 73],
+    [62, 55],
+    [111, 107],
   ],
   left: [
-    [78, 96],
-    [80, 89],
-    [79, 60],
-    [100, 99],
+    [55, 52],
+    [61, 95],
+    [53, 64],
+    [88, 103],
   ],
   right: [
-    [93, 54],
-    [54, 92],
-    [24, 69],
-    [102, 100],
+    [95, 46],
+    [48, 88],
+    [52, 63],
+    [94, 96],
   ],
 };
 
@@ -2004,7 +2007,6 @@ export const BOSS_CONFIG = {
   tempo: 1.12,
   rageHealthRatio: 0.5,
   rageVoiceDuration: 0.9,
-  rageClockLimit: 0.5,
   rageMinions: 2,
   windup: 1.1,
   rageWindup: 0.88,

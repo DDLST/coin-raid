@@ -1,15 +1,13 @@
 import type Phaser from 'phaser';
-import { BODY_SIZE, BODY_SCALE, BODY_PIVOT } from './CharacterTextures';
+import { BODY_SIZE, BODY_SCALE, BODY_PIVOT, createPose } from './CharacterTextures';
 import { spriteSheet } from './SpriteFrames';
-import { SKINS } from '../../Constants';
+import { SKINS, PLAYER_CONFIG } from '../../Constants';
 
-export const RUN_FRAMES = 20;
-export const STRIDE = 80;
+export const STRIDE = PLAYER_CONFIG.stride;
 const tau = 2 * Math.PI;
 const pixel = 1 / BODY_SCALE;
-type View = 'front' | 'back' | 'side';
+export type View = 'front' | 'back' | 'side';
 type Ctx = CanvasRenderingContext2D;
-type XY = [number, number];
 
 // Distances in world coordinates. Contact occupies 38% of one stride.
 // During stance the boot travels backwards as fast as the character moves.
@@ -20,18 +18,22 @@ export function footAt(phase: number) {
   if (u < contact) return { x: reach - u * STRIDE, lift: 0, pitch: 0 };
   const t = (u - contact) / (1 - contact);
   const wave = Math.sin(Math.PI * t);
+  // Match ground speed at lift-off and touchdown. Two short easing
+  // intervals turn the ankle around without snapping the knee straight.
+  const turn = Math.min(t, 1 - t);
+  const carry = STRIDE * (1 - contact) * turn * (1 - 2 * turn) ** 6;
   return {
-    x: -reach * Math.cos(Math.PI * t) - 3.2 * Math.sin(t * tau),
-    lift: wave * (12 + 4 * Math.cos(Math.PI * t)),
-    pitch: wave * (0.35 + 0.61 * Math.cos(Math.PI * t)),
+    x: -reach * Math.cos(Math.PI * t) + (t < 0.5 ? -carry : carry),
+    lift: wave * wave * (10 + 3.6 * Math.cos(Math.PI * t)),
+    pitch: wave * wave * (0.24 + 0.56 * Math.cos(Math.PI * t)),
   };
 }
 
-export const rise = (phase: number) => 1.65 * (1 - Math.cos((phase - 0.18) * tau * 2));
+export const rise = (phase: number) => 0.93 * (1 - Math.cos((phase - 0.19) * tau * 2));
 
 // Coordinates refer to the design resolution of the original painted atlas.
 // Crop the coat along its actual hem, leaving the hip joints underneath.
-const views = {
+export const views = {
   front: {
     cx: 151,
     top: 9,
@@ -89,153 +91,51 @@ const shin =
 const boot =
   'M167 1062 C167 1045 192 1043 198 1057 Q205 1061 215 1061 L234 1060 L234 1090 L164 1090 Z';
 
-// Map the painted axis of each piece to the joint line. Overlap cuffs at the knee.
-function bone(
-  c: Ctx,
-  sheet: HTMLCanvasElement,
-  a: XY,
-  b: XY,
-  source: XY,
-  end: XY,
-  outline: string,
-  width: number,
-) {
-  c.save();
-  c.translate(...a);
-  const dx = b[0] - a[0],
-    dy = b[1] - a[1];
-  const sx = end[0] - source[0],
-    sy = end[1] - source[1];
-  c.rotate(Math.atan2(dy, dx) - Math.PI / 2);
-  c.scale(width, Math.hypot(dx, dy) / Math.hypot(sx, sy));
-  c.rotate(Math.PI / 2 - Math.atan2(sy, sx));
-  c.translate(-source[0], -source[1]);
-  painting(c, sheet, outline);
-  c.restore();
-}
-
-function leg(
-  c: Ctx,
-  sheet: HTMLCanvasElement,
-  view: View,
-  phase: number,
-  sign: number,
-  bob: number,
-) {
-  const f = footAt(phase);
-  const side = view === 'side';
-  const depth = view === 'back' ? -1 : 1;
-  const hip: XY = [sign * (side ? 2 : 6.7), -5 - bob];
-  const ankle: XY = side
-    ? [f.x + sign * 1.8, 19 - f.lift]
-    : [sign * (9.8 - 0.13 * f.lift), 17.6 + depth * f.x * 0.23 - f.lift * 0.67];
-  const dx = ankle[0] - hip[0],
-    dy = ankle[1] - hip[1];
-  const d = Math.max(1, Math.hypot(dx, dy));
-  const bend = Math.sqrt(Math.max(0, 15.6 ** 2 - (d * d) / 4));
-  const knee: XY = side
-    ? [hip[0] + dx / 2 + (dy / d) * bend, hip[1] + dy / 2 - (dx / d) * bend]
-    : [sign * (8 + 0.13 * f.lift), hip[1] + dy * 0.5 - f.lift * 0.12 * depth];
-  const width = side ? 0.282 : 0.296 + 0.001 * depth * f.x;
-  c.save();
-  if (side ? sign < 0 : depth * f.x < 0) c.filter = 'brightness(0.72)';
-  bone(c, sheet, hip, knee, [132, 191], [125, 213], thigh, width * 1.08);
-  bone(c, sheet, knee, ankle, [182, 1016], [183, 1060], shin, width);
-  c.translate(...ankle);
-  const shinAngle = Math.atan2(knee[0] - ankle[0], ankle[1] - knee[1]);
-  const pitch = f.pitch + 0.34 * Math.max(0, shinAngle) * Math.min(1, f.lift / 12);
-  c.rotate(side ? pitch : sign * (0.04 + f.pitch * 0.16));
-  c.scale(side ? 0.29 : sign * width, 0.31);
-  if (side) {
-    c.translate(-183, -1060);
-    painting(c, sheet, boot);
-  } else if (view === 'front') {
-    c.translate(-188, -260);
-    painting(c, sheet, 'M169 260 C169 241 195 240 201 254 Q207 261 222 260 L222 283 L166 283 Z');
-  } else {
-    c.translate(-174, -534);
-    painting(c, sheet, 'M156 535 C157 515 187 514 191 533 L195 556 L154 556 Z');
-  }
-  c.restore();
-}
-
-function paint(c: Ctx, sheet: HTMLCanvasElement, view: View, frame: number) {
-  const v = views[view];
-  const phase = frame / RUN_FRAMES;
-  const bob = rise(phase);
-  const tail = () => {
-    c.save();
-    c.translate(0, -55 - bob);
-    c.scale(v.scale, v.scale);
-    c.translate(-v.cx, -v.top);
-    const [x, y] = v.root;
-    c.translate(x, y);
-    c.rotate((view === 'back' ? -1 : 1) * (0.18 + 0.12 * Math.sin(phase * tau - 0.6)));
-    c.translate(-x, -y);
-    painting(c, sheet, v.tail);
-    c.restore();
-  };
-  if (view !== 'back') tail();
-  leg(c, sheet, view, phase + 0.5, -1, bob);
-  leg(c, sheet, view, phase, 1, bob);
-  c.save();
-  c.translate(0, -55 - bob);
-  c.scale(v.scale, v.scale);
-  c.translate(-v.cx, -v.top);
-  painting(c, sheet, v.body);
-  c.restore();
-  if (view === 'back') tail();
-}
-
-// A single cached sheet per selected skin. The game loop only switches frames.
+// Each piece is isolated once. A single set of painted joints serves all
+// speeds and refresh rates. Never upload a new canvas on a movement frame.
+const JOINT_SIZE = 88;
+export const JOINT_PIVOT = 0.25;
+export const JOINT_SCALE = 0.5;
+export const BONE_LENGTH = 13;
 export function prepareRun(scene: Phaser.Scene, id: string) {
-  const key = id + '-gait';
-  if (scene.textures.exists(key)) return;
-  // The tail swings beyond the old left edge. Keep a transparent gap
-  // between frames as well as the padding inside each visible frame.
-  const gap = 3;
-  const pitch = BODY_SIZE + 2 * gap;
-  const texture = scene.textures.createCanvas(key, 10 * pitch, 6 * pitch);
-  if (!texture) throw Error('Run sheet unavailable');
-  const c = texture.getContext();
+  const skin = SKINS.find((s) => s.id === id)!;
+  if (scene.textures.exists(id + '-torso-side')) return;
   const sheet = spriteSheet(scene, 'armed-motion-atlas', true);
-  c.imageSmoothingEnabled = true;
-  c.imageSmoothingQuality = 'high';
-  for (const [row, view] of (['front', 'back', 'side'] as const).entries()) {
-    for (let i = 0; i < RUN_FRAMES; i++) {
-      const x = (i % 10) * pitch + gap,
-        y = (row * 2 + Math.floor(i / 10)) * pitch + gap;
-      c.save();
-      c.beginPath();
-      c.rect(x, y, BODY_SIZE, BODY_SIZE);
-      c.clip();
-      c.translate(x + BODY_SIZE / 2, y + BODY_SIZE * BODY_PIVOT);
-      c.scale(pixel, pixel);
-      paint(c, sheet, view, i);
-      c.restore();
-      texture.add(view + i, 0, x, y, BODY_SIZE, BODY_SIZE);
+  const pivot = JOINT_SIZE / 2;
+  const piece = (name: string, x: number, y: number, outline: string, angle = 0, length = 0) => {
+    createPose(
+      scene,
+      id + '-' + name,
+      skin,
+      (c) => {
+        c.translate(pivot, length ? JOINT_SIZE * JOINT_PIVOT : pivot);
+        c.scale(0.3 / JOINT_SCALE, (length ? BONE_LENGTH / length : 0.3) / JOINT_SCALE);
+        c.rotate(angle);
+        c.translate(-x, -y);
+        painting(c, sheet, outline);
+      },
+      JOINT_SIZE,
+    );
+  };
+  piece('thigh', 132, 191, thigh, Math.atan2(-7, 22), Math.hypot(7, 22));
+  piece('shin', 182, 1016, shin, Math.atan2(1, 44), Math.hypot(1, 44));
+  piece('boot-side', 183, 1060, boot);
+  piece(
+    'boot-front',
+    188,
+    260,
+    'M169 260 C169 241 195 240 201 254 Q207 261 222 260 L222 283 L166 283 Z',
+  );
+  piece('boot-back', 174, 534, 'M156 535 C157 515 187 514 191 533 L195 556 L154 556 Z');
+  for (const view of ['front', 'back', 'side'] as const) {
+    const v = views[view];
+    for (const name of ['tail', 'torso']) {
+      createPose(scene, id + '-' + name + '-' + view, skin, (c) => {
+        c.translate(BODY_SIZE / 2, BODY_SIZE * BODY_PIVOT - 55 * pixel);
+        c.scale(v.scale * pixel, v.scale * pixel);
+        c.translate(-v.cx, -v.top);
+        painting(c, sheet, name === 'tail' ? v.tail : v.body);
+      });
     }
   }
-  if (id !== 'fox') {
-    const filter = (
-      {
-        'fox-moon': 'grayscale(1) brightness(1.4)',
-        'fox-ash': 'grayscale(.85) brightness(.75)',
-        'fox-ember': 'saturate(1.5)',
-      } as Record<string, string>
-    )[id];
-    c.save();
-    if (filter) {
-      c.globalCompositeOperation = 'copy';
-      c.filter = filter;
-      c.drawImage(c.canvas, 0, 0);
-    } else {
-      c.globalCompositeOperation = 'source-atop';
-      c.globalAlpha = 0.27;
-      c.fillStyle = SKINS.find((s) => s.id === id)!.scarf;
-      c.fillRect(0, 0, c.canvas.width, c.canvas.height);
-    }
-    c.restore();
-  }
-  texture.refresh();
 }

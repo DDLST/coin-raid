@@ -346,6 +346,7 @@ export class CombatSystem {
     for (const e of [...worldState.enemies]) {
       if (
         e.dead ||
+        e.legend ||
         hero.attackHits.has(e.id) ||
         e.region !== worldState.regionIndex ||
         (hero.counterStrike && e.id !== hero.strikeTarget) ||
@@ -367,9 +368,9 @@ export class CombatSystem {
         stats(journey.profile).damage * a.multiplier,
         hero.counterStrike ? 65 : w.type === 'sweep' ? (hero.heavyAttack ? 80 : 52) : 22,
       );
-      if (hero.activeSkill === 'axe_cleave' && !e.dead) {
-        e.bleed = COMBAT_CONFIG.bleedDuration;
-        e.bleedTick = COMBAT_CONFIG.bleedInterval;
+      if (hero.activeSkill === 'axe_cleave' && !e.dead && !e.legend) {
+        e.markLeft = COMBAT_CONFIG.markDuration;
+        e.markTick = COMBAT_CONFIG.markInterval;
       }
       if (hero.counterStrike) {
         journey.profile.counterWins++;
@@ -383,7 +384,7 @@ export class CombatSystem {
   }
   hitEnemy(e: Enemy, amount: number, knockback = 25): void {
     const { hero, worldState, journey, visuals } = this.context;
-    if (e.dead) {
+    if (e.dead || e.legend) {
       return;
     }
     const front =
@@ -400,10 +401,10 @@ export class CombatSystem {
       front &&
       !hero.counterStrike &&
       hero.activeSkill !== 'axe_cleave';
-    const damage = Math.max(1, Math.round(amount * (shield ? 0.38 : 1)));
-    e.hp = Math.max(
+    const damage = this.context.legends.damage(
+      e,
+      Math.max(1, Math.round(amount * (shield ? 0.38 : 1))),
       e.training && journey.lessonIndex !== TUTORIAL_CONFIG.finalLesson ? 1 : 0,
-      e.hp - damage,
     );
     e.flash = 0.15;
     e.stun = shield ? 0.03 : e.kind === 'boss' ? 0.035 : e.kind === 'dragon' ? 0.12 : 0.23;
@@ -430,7 +431,7 @@ export class CombatSystem {
     hero.ultimate = Math.min(ULTIMATE_MAX, hero.ultimate + COMBAT_CONFIG.hitCharge);
     this.context.audio.weaponSound(journey.profile.weapon, true);
     this.context.effects.particles(e.sprite.x, e.sprite.y, 5, 0xbfe9d8);
-    this.context.effects.popup(e.sprite.x, e.sprite.y - 28, String(damage), '#d9f1e5');
+    this.context.effects.popup(e.sprite.x, e.sprite.y - 28, String(Math.ceil(damage)), '#d9f1e5');
     if (journey.profile.weapon === 'dawnblade') {
       hero.hp = Math.min(stats(journey.profile).maxHP, hero.hp + COMBAT_CONFIG.dawnbladeHeal);
     }

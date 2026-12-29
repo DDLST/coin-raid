@@ -31,7 +31,7 @@ export class RenderState {
     forearm: Phaser.GameObjects.Image;
     hand: Phaser.GameObjects.Image;
   }[] = [];
-  weaponTrail: Point[] = [];
+  weaponTrail: (Point & { angle: number; at: number })[] = [];
   trailWeapon = '';
   trailAttack = -1;
   attackImages: Phaser.GameObjects.Image[] = [];

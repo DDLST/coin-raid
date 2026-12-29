@@ -10,7 +10,8 @@ import {
 import { type GameScene } from '../GameScene';
 import { createBiomeMood } from '../rendering/Atmosphere';
 import { background, biomeGround, mergeScenery } from '../rendering/textures/SceneryTextures';
-import { houseName, resident } from '../village/Residents';
+import { resident } from '../village/Residents';
+import { shopSign, warmLight } from '../village/ShopSign';
 import { housePoint } from '../village/VillageLayout';
 import { regionTerrain } from './Navigation';
 import { regionEnd, regionStart, villagePosition } from './WorldLayout';
@@ -144,23 +145,13 @@ export class WorldRenderer {
         .image(at.x, at.y, `building-${n}`)
         .setDisplaySize(240, 303)
         .setDepth(10);
-      const label = this.context.add
-        .text(door.x - 16, door.y + 2, houseName(i, person.role), {
-          fontFamily: 'Georgia, serif',
-          fontSize: '14px',
-          color: '#f0e1b3',
-          backgroundColor: '#0a251fee',
-          padding: { x: 7, y: 4 },
-        })
-        .setOrigin(0.5)
-        .setDepth(12);
       worldState.houses.push({
         village: i,
         role: person.role,
         ...at,
         door,
         roof,
-        label,
+        ...shopSign(this.context, at, person.role),
       });
       const sprite = this.context.add
         .image(at.x + 15, at.y - 27, resident(i, person.role).texture)
@@ -178,14 +169,14 @@ export class WorldRenderer {
         worldState.merchants[i] = sprite;
       }
       if (person.role === 'smith') {
-        const ember = this.context.add
-          .image(at.x - 56, at.y + 40, 'fire')
-          .setDisplaySize(24, 30)
-          .setAlpha(0.65)
+        const ember = warmLight(this.context, at.x + 22, at.y + 50)
+          .setDisplaySize(90, 76)
+          .setAlpha(0.16)
           .setDepth(11);
         this.context.tweens.add({
           targets: ember,
-          alpha: 0.95,
+          alpha: 0.59,
+          ease: 'Sine.easeInOut',
           yoyo: true,
           repeat: -1,
           duration: 450 + i * 13,

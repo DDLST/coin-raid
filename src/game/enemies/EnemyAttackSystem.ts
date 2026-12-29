@@ -100,7 +100,7 @@ export class EnemyAttackSystem {
     }
     if (enemy.move === 'slash' || enemy.move === 'combo') {
       const reach = enemyMeleeReach(enemy.kind);
-      this.context.effects.addEffect('slash', enemy.sprite, 0xf49a8b, reach, angle);
+      this.context.effects.addEffect('slash', enemy.sprite, 0xffd282, reach, angle);
       if (
         slashConnects(
           enemy.sprite,

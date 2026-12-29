@@ -129,7 +129,10 @@ export class WeatherSystem {
   }
   updateWeather(dt: number): void {
     const { hero, worldState, journey, visuals } = this.context;
-    if (journey.progress[worldState.regionIndex].cleared) {
+    if (
+      journey.progress[worldState.regionIndex].cleared ||
+      worldState.enemies.some((e) => e.legend && e.region === worldState.regionIndex)
+    ) {
       if (worldState.weather !== 'clear') {
         this.resetWeather();
       }
@@ -269,7 +272,7 @@ export class WeatherSystem {
         }
       }
       for (const e of worldState.enemies) {
-        if (!e.dead && e.region === worldState.regionIndex) {
+        if (!e.dead && !e.legend && e.region === worldState.regionIndex) {
           const moved = pull(
             e.sprite,
             e.radius,
@@ -278,7 +281,7 @@ export class WeatherSystem {
           );
           e.sprite.setPosition(moved.x, moved.y);
           if (Math.hypot(z.x - e.sprite.x, z.y - e.sprite.y) < 37) {
-            e.hp = Math.max(0, e.hp - 7 * dt);
+            this.context.legends.damage(e, 7 * dt);
           }
           if (e.hp === 0) {
             this.context.defeats.killEnemy(e);
