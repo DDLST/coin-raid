@@ -1793,20 +1793,117 @@ body.touch-mode #interact-button {
   }
 }
 
-/* В тесном помещении на маленьком экране освобождаем центр для героя и торговца. */
+/* На узком экране у входа и в помещении освобождаем центр для героя и торговца. */
 @media (orientation: landscape) and (max-width: 514px) {
-  body.touch-mode.inside-house .touch-actions {
+  body.touch-mode:is(.inside-house, .at-village-door) .touch-actions {
     display: none;
   }
-  body.touch-mode.inside-house #interaction {
+  body.touch-mode:is(.inside-house, .at-village-door) #interaction {
     left: auto;
     right: max(10px, env(safe-area-inset-right));
     bottom: max(18px, calc(env(safe-area-inset-bottom) + 12px));
     width: min(32vw, 142px);
     transform: none;
   }
-  body.touch-mode.inside-house #interact-button {
+  body.touch-mode:is(.inside-house, .at-village-door) #interact-button {
     width: 100%;
     padding-inline: 4px;
   }
+}
+
+.achievement-controls {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+#menu-achievements .equipment-pager {
+  position: static;
+  margin: 0;
+  flex-shrink: 0;
+  gap: 8px;
+  width: auto;
+}
+#achievement-page {
+  white-space: nowrap;
+}
+#achievement-progress {
+  margin: 0;
+  text-wrap: balance;
+  color: #e7e7cf;
+}
+#achievement-meter::-webkit-progress-bar {
+  background: #173938;
+}
+#achievement-meter::-webkit-progress-value {
+  background: linear-gradient(to right, #c08c42, #ffda84);
+}
+.achievement-card:not(.earned) {
+  color: #c1d5cd;
+  opacity: 1;
+}
+.achievement-card:not(.earned) small {
+  display: none;
+}
+.achievement-card.earned {
+  box-shadow: inset 2px 0 #d9aa54;
+}
+.achievement-card strong {
+  color: #eddcaa;
+}
+.achievement-card.earned strong {
+  color: #ffe299;
+}
+.achievement-card p {
+  color: #cfdfd8;
+}
+@media (max-width: 520px) {
+  .achievement-items {
+    grid-template-columns: 1fr;
+  }
+  #menu-achievements .achievement-card {
+    min-height: 0;
+    gap: 10px;
+    padding: 9px;
+  }
+  #menu-achievements .achievement-card p {
+    margin-top: 3px;
+    font-size: 12px;
+  }
+  #menu-achievements .achievement-card strong {
+    font-size: 13px;
+  }
+  #menu-achievements .equipment-pager {
+    gap: 5px;
+  }
+  #achievement-progress {
+    font-size: 11px;
+    line-height: 1.45;
+  }
+}
+@media (max-height: 500px) {
+  .achievement-card {
+    min-height: 64px;
+  }
+  .achievement-card p {
+    font-size: 11px;
+  }
+  .achievement-card strong {
+    font-size: 12px;
+  }
+}
+
+/* Keep temporary messages visually separate from the signs on buildings. */
+#toast {
+  color: #ffedc2;
+  border: 1px solid #b68e55;
+  border-radius: 3px 11px;
+  background: linear-gradient(110deg, #261c1afa, #3a2820fa 45%, #211a18fa);
+  box-shadow:
+    0 3px 9px #140e0eb0,
+    inset 0 0 0 2px #130f0d8f;
+}
+body:has(#intro-overlay:not([hidden]), #story-overlay:not([hidden]), #legend:not([hidden])) #toast {
+  visibility: hidden;
 }

@@ -2,7 +2,9 @@ import { type Role } from '../story/StoryProgress';
 import {
   ARMORS,
   ATTRIBUTE_SHOP_HINT,
+  ATTRIBUTE_SEALS,
   COMBAT_CONFIG,
+  HOUSE_NAMES,
   PICKUP_RADIUS,
   PLAYER_CONFIG,
   PLAYER_RADIUS,
@@ -29,9 +31,10 @@ import {
 } from '../progression/PlayerProgression';
 import { armorArt } from '../rendering/GroveArt';
 import { weaponTexture } from '../rendering/WeaponAnimation';
+import { credit, remainingField, supplyRemaining, type IncomeSource } from './Budget';
 import { type ShopTab } from '../ui/InterfaceState';
 import { pageCount, pageRange } from '../ui/Pagination';
-import { houseName, resident, villageStock, villageTradition } from '../village/Residents';
+import { residentDialogue, villageStock, villageTradition } from '../village/Residents';
 import { freePoint, type Point } from '../world/Navigation';
 import { regionStart } from '../world/WorldLayout';
 
@@ -68,23 +71,18 @@ export class EconomySystem {
       phase: Math.random() * 6.28,
     });
   }
-  grantCoins(value: number, index: number, countsForGoal = true, fromEnemy = false): number {
+  grantCoins(value: number, index: number, source: IncomeSource = 'pickup'): number {
     const { hero, worldState, journey, visuals } = this.context;
     const p = journey.progress[index];
-    const paid =
-      countsForGoal && !fromEnemy && worldState.area === 'biome'
-        ? Math.max(0, Math.min(value, REGION_INCOME[index] - p.income))
-        : value;
-    if (countsForGoal && !fromEnemy && worldState.area === 'biome') {
-      p.income += paid;
-      if (p.income === REGION_INCOME[index] && p.income - paid < REGION_INCOME[index]) {
-        this.context.menu.toast(
-          'Осколки на земле теперь возвращают только силу. Победы над врагами всегда пополняют кошелёк: накопи на HP, выносливость или зелья.',
-        );
-      }
+    const countsForGoal = source === 'pickup' || source === 'enemy';
+    const paid = worldState.area === 'biome' ? credit(p, index, source, value) : 0;
+    if (paid && source !== 'boss' && !remainingField(p, index)) {
+      this.context.menu.toast(
+        `Сбор завершён. На земле осталась сила для оружия. Победи хранителя и получи ещё ${REGION_INCOME[index] - p.income} ◈.`,
+      );
     }
     journey.profile.coins += paid;
-    journey.score += value * COMBAT_CONFIG.pickupScoreMultiplier;
+    if (worldState.area === 'biome') journey.score += value * COMBAT_CONFIG.pickupScoreMultiplier;
     hero.ultimate = Math.min(
       ULTIMATE_MAX,
       hero.ultimate + Math.min(COMBAT_CONFIG.maxPickupCharge, value * COMBAT_CONFIG.pickupCharge),
@@ -141,12 +139,25 @@ export class EconomySystem {
       if (
         worldState.area === 'biome' &&
         this.context.flow.state === 'playing' &&
-        (!journey.progress[c.region].cleared ||
+        !journey.progress[c.region].cleared &&
+        (journey.progress[c.region].coins < REGIONS[c.region].coins ||
+          remainingField(journey.progress[c.region], c.region) > 0 ||
           journey.quests[c.region].some((q) => q.id === 'sprint' && !q.complete))
       ) {
         this.spawnCoin(c.region);
       }
     }
+  }
+  budgetText(detail = false): string {
+    const { worldState, journey } = this.context;
+    const index = worldState.regionIndex;
+    const p = journey.progress[index];
+    if (this.context.tutorial.trainingArea()) return 'Учебные осколки не попадают в кошелёк';
+    if (p.rewarded) return 'Казна этой земли собрана. Повторный вход её не пополняет.';
+    return (
+      `Земля ${index + 1} · осталось ${REGION_INCOME[index] - p.income} ◈, из них до победы ${remainingField(p, index)} ◈` +
+      (detail ? '. Хранитель отдаст весь остаток. Повторный вход не пополняет казну.' : '')
+    );
   }
   openShop(role: Role): void {
     const { worldState, ui } = this.context;
@@ -167,8 +178,9 @@ export class EconomySystem {
     this.context.menu.syncGuide();
     this.context.element('shop-overlay').hidden = false;
     ui.shopPage = 0;
-    this.context.element('shop-eyebrow').textContent = houseName(worldState.villageIndex, role);
-    this.context.element('shop-title').textContent = resident(worldState.villageIndex, role).job;
+    const npc = residentDialogue(worldState.villageIndex, role);
+    this.context.element('shop-eyebrow').textContent = HOUSE_NAMES[role];
+    this.context.element('shop-title').textContent = `${npc.job} ${npc.name}`;
     for (const tab of ['weapons', 'armors', 'supplies', 'upgrades', 'skins', 'growth']) {
       this.context.element(`tab-${tab}`).hidden =
         role === 'smith'
@@ -208,6 +220,12 @@ export class EconomySystem {
     const pages = pageCount(items.length);
     ui.shopPage = Math.min(pages - 1, Math.max(0, ui.shopPage));
     this.context.element('shop-wallet').textContent = `◈ ${journey.profile.coins}`;
+    const seals = this.context.seals();
+    const supplies = supplyRemaining(journey.profile, seals);
+    this.context.element('shop-budget').textContent =
+      ui.shopTab === 'supplies'
+        ? `Лимит на лечение и зелья · осталось ${supplies} ◈${seals < REGIONS.length - 1 ? ' · растёт за печати' : ''}`
+        : `Печати ${seals}/${REGIONS.length} · ${this.budgetText()}`;
     this.context.element('shop-page').parentElement!.hidden = pages === 1;
     this.context.element('shop-page').textContent = `${ui.shopPage + 1} / ${pages}`;
     this.context.element<HTMLButtonElement>('shop-prev').disabled = ui.shopPage === 0;
@@ -216,7 +234,7 @@ export class EconomySystem {
       this.context.element(`tab-${tab}`).classList.toggle('selected', tab === ui.shopTab);
     }
     this.context.element('storage-status').textContent = journey.storageAvailable
-      ? 'После покупок нажми «Сохранить прогресс» в меню.'
+      ? 'Покупки сохранятся, когда закроешь магазин.'
       : 'Проверь статус записи в меню.';
     this.context.element('shop-items').classList.toggle('growth-items', ui.shopTab === 'growth');
     this.context.element('shop-items').innerHTML = this.itemCards(ui.shopTab, ui.shopPage, true);
@@ -226,11 +244,28 @@ export class EconomySystem {
     const cards: string[] = [];
     const p = journey.profile;
     if (tab === 'supplies') {
+      const left = supplyRemaining(p, this.context.seals());
+      const fullHP = this.context.hero.hp >= stats(p).maxHP;
+      const fullFlasks = this.context.hero.flasks >= stats(p).flasks;
       return SUPPLIES.slice(...pageRange(page))
-        .map(
-          (i) =>
-            `<article class="shop-card"><span class="upgrade-icon">${i.icon}</span><h3>${i.name}</h3><p>${i.description}</p><button data-item="${i.id}" ${p.coins < i.price || (i.id === 'field-potion' && p.potions >= SUPPLY_CONFIG.potionLimit) ? 'disabled' : ''}>${i.price} ◈</button></article>`,
-        )
+        .map((i) => {
+          const full =
+            i.id === 'field-potion'
+              ? p.potions >= SUPPLY_CONFIG.potionLimit
+              : i.id === 'heal-service'
+                ? fullHP
+                : i.id === 'refill'
+                  ? fullFlasks
+                  : fullHP && fullFlasks;
+          const label = full
+            ? 'Полный запас'
+            : left < i.price
+              ? 'Лимит'
+              : p.coins < i.price
+                ? 'Нужно'
+                : 'Купить';
+          return `<article class="shop-card"><span class="upgrade-icon">${i.icon}</span><h3>${i.name}</h3><p>${i.description}</p><button data-item="${i.id}" ${full || left < i.price || p.coins < i.price ? 'disabled' : ''}>${label} · ${i.price} ◈</button></article>`;
+        })
         .join('');
     }
     if (tab === 'upgrades' || tab === 'growth') {
@@ -240,12 +275,13 @@ export class EconomySystem {
       ).slice(...pageRange(page))) {
         const repeat = isAttribute(u.id);
         const rank = repeat ? attributeLevel(p, u.id) : p.upgrades[u.id];
-        const max = !repeat && rank >= u.prices.length;
+        const limit = repeat ? ATTRIBUTE_SEALS.length : u.prices.length;
+        const max = rank >= limit;
         const price = repeat ? attributePrice(p, u.id) : u.prices[rank];
         const gate = itemUnlock(u.id, rank);
         const locked = this.context.seals() < gate;
         cards.push(
-          `<article class="shop-card"><span class="upgrade-icon">${u.icon}</span><h3>${u.name}</h3><p>${u.description}<br>${repeat ? 'Куплено: ' + rank : rank + ' / ' + u.prices.length}</p><button data-item="${u.id}" ${max || locked || p.coins < price ? 'disabled' : ''}>${max ? 'Максимум' : locked ? `${gate} печатей · ${price} ◈` : `${price} ◈`}</button></article>`,
+          `<article class="shop-card"><span class="upgrade-icon">${u.icon}</span><h3>${u.name}</h3><p>${u.description}<br>${rank} / ${limit}</p><button data-item="${u.id}" ${max || locked || p.coins < price ? 'disabled' : ''}>${max ? 'Максимум' : locked ? `Печати ${this.context.seals()}/${gate} · ${price} ◈` : `${p.coins < price ? 'Нужно' : 'Купить'} ${price} ◈`}</button></article>`,
         );
       }
     } else {
@@ -375,10 +411,16 @@ export class EconomySystem {
     ) {
       return 'Ты уже готов к пути.';
     }
+    if (supplyRemaining(journey.profile, this.context.seals()) < item.price) {
+      return this.context.seals() < REGIONS.length - 1
+        ? 'Лимит на лечение исчерпан. Победи следующего хранителя.'
+        : 'Оставшиеся осколки отложены на снаряжение и улучшения.';
+    }
     if (journey.profile.coins < item.price) {
       return 'Не хватает осколков.';
     }
     journey.profile.coins -= item.price;
+    journey.profile.supplySpent += item.price;
     if (id === 'field-potion') {
       journey.profile.potions++;
       return `Зелье в сумке: ${journey.profile.potions}. V - выпить в бою.`;

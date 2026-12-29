@@ -1,5 +1,10 @@
-import { ARMORS, LOOT_CONFIG, SKINS, UPGRADES, WEAPONS } from '../Constants';
-import { isAttribute, itemUnlock, type Profile } from '../progression/PlayerProgression';
+import { ARMORS, ATTRIBUTE_SEALS, LOOT_CONFIG, SKINS, UPGRADES, WEAPONS } from '../Constants';
+import {
+  attributeLevel,
+  isAttribute,
+  itemUnlock,
+  type Profile,
+} from '../progression/PlayerProgression';
 
 export type Loot = {
   kind: 'empty' | 'souls' | 'heal' | 'item';
@@ -48,16 +53,21 @@ export function rollLoot(p: Profile, region: number, random = Math.random): Loot
   const candidates =
     n < upgradeEnd
       ? [
-          ...SKINS.filter((s) => !p.owned.includes(s.id)).map((s) => ({
-            id: s.id,
-            name: s.name,
-            icon: '♧',
-          })),
-          ...UPGRADES.filter(
-            (u) =>
-              (isAttribute(u.id) || p.upgrades[u.id] < u.prices.length) &&
-              region >= itemUnlock(u.id, p.upgrades[u.id]),
-          ).map((u) => ({ id: u.id, name: u.name, icon: u.icon })),
+          ...SKINS.filter((s) => !p.owned.includes(s.id) && region >= itemUnlock(s.id)).map(
+            (s) => ({
+              id: s.id,
+              name: s.name,
+              icon: '♧',
+            }),
+          ),
+          ...UPGRADES.filter((u) => {
+            const attr = isAttribute(u.id);
+            const rank = attr ? attributeLevel(p, u.id) : p.upgrades[u.id];
+            return (
+              rank < (attr ? ATTRIBUTE_SEALS.length : u.prices.length) &&
+              region >= itemUnlock(u.id, rank)
+            );
+          }).map((u) => ({ id: u.id, name: u.name, icon: u.icon })),
         ]
       : [
           ...WEAPONS.filter(

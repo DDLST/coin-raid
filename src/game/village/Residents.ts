@@ -1,30 +1,24 @@
-import {
-  HOUSE_NAMES,
-  PEOPLE,
-  RESIDENT_NAMES,
-  SPECIES,
-  VILLAGE_STOCK,
-  VILLAGE_TRADITIONS,
-} from '../Constants';
+import { PEOPLE, RESIDENT_NAMES, VILLAGE_STOCK, VILLAGE_TRADITIONS } from '../Constants';
 import { type WeaponId } from '../progression/PlayerProgression';
 import { type Role } from '../story/StoryProgress';
 
 export const villageStock = (village: number): WeaponId[] => [
   ...new Set(VILLAGE_STOCK.slice(0, Math.max(1, Math.min(8, village + 2))).flat()),
 ];
-export function resident(village: number, role: Role) {
-  const row = Math.max(0, Math.min(7, village + 1));
-  const index = PEOPLE.findIndex((p) => p.role === role);
-  const base = PEOPLE[index];
+export const VILLAGE_ROLES = PEOPLE.map((person) => person.role);
+const villageRow = (village: number) =>
+  Math.max(0, Math.min(RESIDENT_NAMES.length - 1, village + 1));
+
+/** Сцене нужны только ремесло и облик. Имя открывается при разговоре. */
+export function residentTexture(village: number, role: Role): string {
+  const row = villageRow(village);
+  const index = VILLAGE_ROLES.indexOf(role);
   const species = row === 0 ? [0, 2, 1, 6][index] : (row + [0, 1, 3, 5][index]) % 8;
-  return {
-    ...base,
-    name: RESIDENT_NAMES[row][index],
-    species: SPECIES[species],
-    texture: `resident-${species}-${role}`,
-  };
+  return `resident-${species}-${role}`;
 }
-export const houseName = (village: number, role: Role): string =>
-  `${HOUSE_NAMES[role]} · ${resident(village, role).name}`;
+export function residentDialogue(village: number, role: Role) {
+  const index = VILLAGE_ROLES.indexOf(role);
+  return { name: RESIDENT_NAMES[villageRow(village)][index], job: PEOPLE[index].job };
+}
 export const villageTradition = (village: number): string =>
   VILLAGE_TRADITIONS[Math.max(0, Math.min(7, village + 1))];

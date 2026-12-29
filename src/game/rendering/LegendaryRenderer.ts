@@ -32,13 +32,10 @@ export function drawWard(scene: GameScene, enemy: Enemy, pose: ReturnType<EnemyM
     g.fillCircle(x + Math.cos(a) * (r + 6), y + Math.sin(a) * (r + 6), 2.4);
   }
   // The spell is channelled from the lifted hand or the dragon's jaws.
-  const side = enemy.sprite.flipX ? -1 : 1;
-  const originX = x + side * w * (enemy.region === 7 ? 0.31 : 0.24);
-  const originY = y - w * (enemy.region === 7 ? 0.2 : 0.24);
   scene.effects.drawCombatImage(
     sigil,
-    originX,
-    originY,
+    pose.source.x,
+    pose.source.y,
     32 + pulse * 45,
     t * 0.5,
     volume * (0.6 + 0.4 * pulse),

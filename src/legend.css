@@ -212,3 +212,21 @@
     font-size: 11px;
   }
 }
+
+#boss-hud .bar.boss {
+  position: relative;
+}
+#boss-hud.ward-ready .bar.boss::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 10%;
+  width: 2px;
+  background: #fff2c2;
+  box-shadow: 0 0 4px 1px #edb353;
+}
+#boss-hud.raging #boss-name {
+  color: #ffc488;
+}
+#boss-hud.raging #boss-hp-fill {
+  background: linear-gradient(#ffce74, #e37031 53%, #a24d26);
+}

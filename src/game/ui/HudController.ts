@@ -125,7 +125,9 @@ export class HudController {
                   : p.spawned
                     ? boss?.legend
                       ? 'Щит не пробить. Уходи с отмеченных мест до удара.'
-                      : 'Победи хранителя земли.'
+                      : boss?.legendUsed
+                        ? 'Щит разбит. Добей хранителя!'
+                        : 'При 10% здоровья хранитель укроется щитом. Готовься уклоняться.'
                     : `Накопи ${r.coins} силы биома, чтобы пробудить босса. Собрано: ${Math.min(p.coins, r.coins)}/${r.coins}.`;
 
     this.context.element('quest-text').textContent = objective;
@@ -148,6 +150,8 @@ export class HudController {
       if (timer.textContent !== time) timer.textContent = time;
     }
     if (boss) {
+      this.context.element('boss-hud').classList.toggle('raging', boss.phase2);
+      this.context.element('boss-hud').classList.toggle('ward-ready', !boss.legendUsed);
       const names: Record<EnemyAttack, string> = {
         ...BOSS_NAMES,
         slash: 'удар',
@@ -167,7 +171,7 @@ export class HudController {
       };
 
       this.context.element('boss-name').textContent =
-        `${r.bossName}${boss.phase2 ? ' · II' : ''}${boss.mode === 'windup' ? ` · ${names[boss.move]}` : ''}`;
+        `${r.bossName}${boss.phase2 ? ' · Ярость' : ''}${boss.mode === 'windup' ? ` · ${names[boss.move]}` : ''}`;
       this.context.element('boss-hp-text').textContent = `${Math.ceil(boss.hp)} / ${boss.maxHP}`;
       this.context.element('boss-hp-fill').style.width =
         `${(Math.max(0, boss.hp) / boss.maxHP) * 100}%`;

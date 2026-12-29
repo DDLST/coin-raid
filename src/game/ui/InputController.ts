@@ -3,7 +3,7 @@ import { BRIEFING_CARDS, SKILL_KEYS } from '../Constants';
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { MASTERY_BRANCHES, weaponFor } from '../progression/PlayerProgression';
-import { learnSkill, refundBranch, toggleSkill } from '../progression/Skills';
+import { learnMastery, learnSkill, refundBranch, toggleSkill } from '../progression/Skills';
 import { type MenuTab } from './InterfaceState';
 
 /** Привязка DOM-кнопок, клавиатуры и мыши, сброс ввода и полноэкранный режим. */
@@ -317,11 +317,8 @@ export class InputController {
       if (this.context.flow.state !== 'menu' || ui.menuTab !== 'skills' || ui.skillView !== 'tree')
         return;
       const profile = journey.profile;
-      const rank = profile.mastery[branch.id];
-      if (rank >= 3 || profile.skillPoints < rank + 1) return;
       const before = stats(profile);
-      profile.skillPoints -= rank + 1;
-      profile.mastery[branch.id]++;
+      if (!learnMastery(profile, branch.id, this.context.seals())) return;
       this.context.economy.applyEquipment(before);
       this.context.telemetry.record('upgrade_selected', {
         item_id: 'mastery_' + branch.id,
@@ -374,7 +371,7 @@ export class InputController {
       hero.activeSkill = null;
       hero.attackTime = -1;
       this.context.element('skill-message').textContent =
-        `Возвращено ${points} искр. Изученные приёмы сохранены.`;
+        `Возвращено ${points} искр. Вложи их снова, чтобы активировать приёмы.`;
       journey.dirty = true;
       this.context.menu.renderSkills();
       this.context.hud.updateHUD();
@@ -394,6 +391,7 @@ export class InputController {
       this.context.controls.resetInput();
       this.context.menu.syncGuide();
       this.context.village.updateCamp();
+      if (!this.context.tutorial.trainingArea()) this.context.saves.checkpoint();
     });
     for (const tab of ['weapons', 'armors', 'upgrades', 'skins', 'supplies', 'growth'] as const) {
       click(`tab-${tab}`, () => {

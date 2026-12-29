@@ -82,7 +82,7 @@ export function bindMetrikaSettings(): void {
 }
 
 export function trackingActive(): boolean {
-  return import.meta.env.DEV || enabled;
+  return !isVK && (import.meta.env.DEV || enabled);
 }
 
 export function track(goal: MetrikaGoal, params: Params = {}): void {

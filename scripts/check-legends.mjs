@@ -8,7 +8,8 @@ const vite = await createServer({
 try {
   const load = (path) => vite.ssrLoadModule('/src/game/' + path + '.ts');
   const { LegendarySystem } = await load('enemies/LegendarySystem');
-  const { REGIONS, PLAYER_RADIUS } = await load('Constants');
+  const { EnemySpawnSystem } = await load('enemies/EnemySpawnSystem');
+  const { REGIONS, PLAYER_RADIUS, MAX_MINIONS } = await load('Constants');
   const { LEGENDS, legendaryPattern, castTime } = await load('enemies/LegendaryPatterns');
   const { bossStrikeHits } = await load('enemies/BossPatterns');
   const { HazardSystem } = await load('combat/HazardSystem');
@@ -49,6 +50,8 @@ try {
     for (const fps of [25, 60, 120]) {
       const dt = 1 / fps;
       let starts = 0,
+        rages = 0,
+        completions = 0,
         summons = 0,
         hits = 0;
       const { hp, damage } = enemyStats('boss', region);
@@ -78,10 +81,12 @@ try {
         ui: {},
         visuals: { player: target },
         telemetry: {
-          record() {
-            starts++;
+          record(event) {
+            if (event === 'legend_started') starts++;
+            if (event === 'phase_changed') rages++;
           },
         },
+        achievements: { survived: () => completions++ },
         effects: { particles: empty, addEffect: empty },
         player: {
           damagePlayer(amount) {
@@ -99,8 +104,16 @@ try {
       game.legends = system;
       const hazards = new HazardSystem(game);
       if (fps === 25) hazards.damageEnemiesInArea(boss.sprite, 100, 1e6);
-      else system.damage(boss, fps === 60 ? hp / 2 : 1e6);
-      assert.equal(boss.hp, hp / 2);
+      else if (fps === 60) {
+        system.damage(boss, hp / 2);
+        assert.ok(boss.enraged && boss.phase2 && !boss.legend);
+        system.damage(boss, hp * 0.4 - 1);
+        assert.ok(!boss.legend && !boss.legendUsed);
+        system.damage(boss, 1);
+      } else system.damage(boss, 1e6);
+      assert.equal(rages, 1);
+      assert.ok(boss.legendUsed && boss.enraged);
+      assert.equal(boss.hp, hp / 10);
       assert.equal(boss.markLeft, 0);
       assert.ok(boss.phase2 && boss.legend);
       assert.equal(w.hazards[0].left, 0);
@@ -114,7 +127,7 @@ try {
         }
         assert.equal(system.damage(boss, 10000), 0);
         hazards.damageEnemiesInArea(boss.sprite, 100, 1e6);
-        assert.equal(boss.hp, hp / 2);
+        assert.equal(boss.hp, hp / 10);
         if (!loaded && boss.legend.wave >= 3 && fps === 60) {
           const snapshot = parseSave(
             JSON.stringify({
@@ -133,7 +146,9 @@ try {
               enemies: [{ ...boss, ...boss.sprite }],
             }),
           );
+          assert.ok(snapshot.enemies[0].legendUsed);
           const state = snapshot.enemies[0].legend;
+          assert.equal(state.tookDamage, false);
           const pending = w.hazards.filter((h) => !h.fired);
           w.hazards = [];
           boss = { ...boss, legend: undefined };
@@ -152,21 +167,49 @@ try {
       assert.equal(w.hazards.length, 0);
       assert.equal(starts, 1);
       assert.equal(summons, 1);
+      assert.equal(completions, 1);
       assert.ok(hits >= 5);
       reference ??= hits;
       assert.equal(hits, reference);
       system.damage(boss, 1);
-      assert.equal(boss.hp, hp / 2 - 1);
+      assert.equal(boss.hp, hp / 10 - 1);
       system.update(boss, dt);
       assert.equal(starts, 1);
       system.damage(boss, hp);
       assert.equal(boss.hp, 0);
+
+      // A 10.11 save could already have phase2 without having fired the new shield.
+      const other = { region, kind: 'skeleton' };
+      const legacy = { ...boss, hp: hp * 0.08, phase2: true, legendUsed: undefined };
+      w.enemies = [other, legacy];
+      system.resume(legacy);
+      assert.ok(legacy.legend && other.enraged && legacy.hp === hp * 0.08);
+      const completed = { ...legacy, legend: undefined, legendUsed: true };
+      system.resume(completed);
+      assert.ok(!completed.legend);
+      game.journey = { progress: REGIONS.map(() => ({ spawned: true, bossDead: false })) };
+      game.world = { freePosition: () => target };
+      game.enemies = {
+        spawnEnemy(kind, region) {
+          const e = { kind, region };
+          w.enemies.push(e);
+          return e;
+        },
+      };
+      const spawner = new EnemySpawnSystem(game);
+      spawner.reset(region);
+      for (let n = 0; n < rule.duration * fps; n++) spawner.updateWaves(dt);
+      assert.equal(w.enemies.length - 1, MAX_MINIONS + region);
+      for (let n = 0; n < fps * 3; n++) spawner.updateWaves(dt);
+      w.enemies.pop();
+      spawner.updateWaves(dt);
+      assert.equal(w.enemies.length - 1, MAX_MINIONS + region);
     }
   }
   console.log(
     'VK: 8 legendary attacks, ' +
       salvos +
-      ' salvos, 25/60/120 Hz, damage gate, safe steps, restore and recovery OK',
+      ' salvos, 25/60/120 Hz, 50% rage, 10% gate, waves under shield, safe steps, restore and recovery OK',
   );
 } finally {
   await vite.close();

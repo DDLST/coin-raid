@@ -201,7 +201,7 @@ export class WorldSystem {
     if (!preserve) {
       journey.progress[index] = {
         coins: 0,
-        elapsed: 0,
+        elapsed: journey.progress[index]?.elapsed ?? 0,
         spawned: false,
         bossDead: false,
         cleared: false,
@@ -310,6 +310,7 @@ export class WorldSystem {
     }
     this.startVillage(worldState.lastVillage, true);
     this.context.achievements.syncAchievements();
+    this.context.saves.checkpoint();
     this.context.menu.toast(
       done.cleared
         ? 'Ты вернулся к костру. Очищенные земли доступны для исследования.'
@@ -333,13 +334,15 @@ export class WorldSystem {
       const next = worldState.villageIndex + 1;
       if (next < REGIONS.length && visuals.player.x >= regionStart(next) + 45) {
         const p = journey.progress[next];
-        this.startRegion(next, false, p.elapsed > 0 || p.bossDead);
+        // Время учитывает все попытки. После смерти для новой попытки важна сила, а не время.
+        this.startRegion(next, false, p.coins > 0 || p.spawned || p.bossDead);
       }
       return;
     }
     const p = journey.progress[worldState.regionIndex];
     if (!p.cleared && p.coins >= REGIONS[worldState.regionIndex].coins && p.bossDead) {
       p.cleared = true;
+      this.context.achievements.cleared(worldState.regionIndex);
       expireBlessing(this.context, worldState.regionIndex);
       this.context.saves.checkpoint();
       this.context.hud.announceClear(worldState.regionIndex);
@@ -368,6 +371,8 @@ export class WorldSystem {
   }
   startVillage(index: number, revive = false, announceRevival = true): void {
     const { hero, worldState, journey, visuals } = this.context;
+    // Урок заканчивается в этой же деревне. Лис уже у ворот, камера уже следует за ним.
+    const finishingTutorial = !revive && worldState.area === 'tutorial';
     this.context.village.clearInterior();
     this.context.scenery.ensureVillageArt(index);
     if (index + 1 < REGIONS.length) this.context.scenery.ensureRegionArt(index + 1);
@@ -390,7 +395,7 @@ export class WorldSystem {
     hero.activeSkill = null;
     hero.shieldLeft = 0;
     this.context.weather.resetWeather();
-    this.context.controls.resetInput(!revive && this.context.flow.playing);
+    if (!finishingTutorial) this.context.controls.resetInput(!revive && this.context.flow.playing);
     visuals.sword.setVisible(true);
     this.context.element('training-panel').hidden = true;
     const center = villagePosition(index);
@@ -401,23 +406,26 @@ export class WorldSystem {
         .setAlpha(1)
         .setAngle(0)
         .clearTint();
-      hero.hp = stats(journey.profile).maxHP;
-      hero.stamina = stats(journey.profile).maxStamina;
-      hero.flasks = stats(journey.profile).flasks;
-      hero.hurtLeft = GAME_CONFIG.initialProtection;
     }
-    if (!journey.campVisits.has(index)) {
+    const firstVisit = !journey.campVisits.has(index);
+    if (firstVisit || revive || finishingTutorial) {
+      const { maxHP, maxStamina, flasks } = stats(journey.profile);
+      hero.hp = maxHP;
+      hero.stamina = maxStamina;
+      hero.flasks = flasks;
+    }
+    if (revive || finishingTutorial) hero.hurtLeft = GAME_CONFIG.initialProtection;
+    if (firstVisit) {
       journey.campVisits.add(index);
-      hero.hp = stats(journey.profile).maxHP;
-      hero.stamina = stats(journey.profile).maxStamina;
-      hero.flasks = stats(journey.profile).flasks;
       this.reachCheckpoint(VILLAGE_NAMES[index + 1]);
     } else if (revive && announceRevival) {
       this.reachCheckpoint(`Возрождение · ${VILLAGE_NAMES[index + 1]}`);
     }
     this.context.audio.setRegion(worldState.regionIndex);
-    this.configureCamera();
-    this.context.cameras.main.centerOn(visuals.player.x, visuals.player.y);
+    if (!finishingTutorial) {
+      this.configureCamera();
+      this.context.cameras.main.centerOn(visuals.player.x, visuals.player.y);
+    }
     this.context.menu.syncGuide();
     this.context.actors.drawGates();
     this.context.actors.drawActors();

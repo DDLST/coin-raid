@@ -265,6 +265,10 @@ export class PlayerController {
       ),
     );
     hero.hp = Math.max(0, hero.hp - damage);
+    const assault = worldState.enemies.find(
+      (e) => e.region === worldState.regionIndex && e.legend,
+    )?.legend;
+    if (assault) assault.tookDamage = true;
     hero.hurtLeft = HURT_PROTECTION;
     hero.hurtFlash = PLAYER_CONFIG.hurtFlashDuration;
     hero.attackTime = -1;

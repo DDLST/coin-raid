@@ -1,16 +1,9 @@
 import Phaser from 'phaser';
-import {
-  PEOPLE,
-  PROLOGUE_WIDTH,
-  REGION_WIDTH,
-  REGIONS,
-  ROAD_WIDTH,
-  WORLD_HEIGHT,
-} from '../Constants';
+import { PROLOGUE_WIDTH, REGION_WIDTH, REGIONS, ROAD_WIDTH, WORLD_HEIGHT } from '../Constants';
 import { type GameScene } from '../GameScene';
 import { createBiomeMood } from '../rendering/Atmosphere';
 import { background, biomeGround, mergeScenery } from '../rendering/textures/SceneryTextures';
-import { resident } from '../village/Residents';
+import { residentTexture, VILLAGE_ROLES } from '../village/Residents';
 import { shopSign, warmLight } from '../village/ShopSign';
 import { housePoint } from '../village/VillageLayout';
 import { regionTerrain } from './Navigation';
@@ -27,10 +20,10 @@ export class WorldRenderer {
       worldState.terrain.push(...terrain);
     }
     for (let i = -1; i < REGIONS.length - 1; i++) {
-      for (const person of PEOPLE) {
+      for (const role of VILLAGE_ROLES) {
         worldState.terrain.push({
           kind: 'ruin',
-          ...housePoint(i, person.role),
+          ...housePoint(i, role),
           radius: 94,
         });
       }
@@ -138,8 +131,8 @@ export class WorldRenderer {
     road.lineStyle(42, 0xcbb691, 0.3);
     road.lineBetween(center.x - 205, 415, center.x - 205, 950);
     road.lineBetween(center.x + 205, 415, center.x + 205, 950);
-    for (const [n, person] of PEOPLE.entries()) {
-      const at = housePoint(i, person.role);
+    for (const [n, role] of VILLAGE_ROLES.entries()) {
+      const at = housePoint(i, role);
       const door = { x: at.x, y: at.y + 130 };
       const roof = this.context.add
         .image(at.x, at.y, `building-${n}`)
@@ -147,28 +140,28 @@ export class WorldRenderer {
         .setDepth(10);
       worldState.houses.push({
         village: i,
-        role: person.role,
+        role,
         ...at,
         door,
         roof,
-        ...shopSign(this.context, at, person.role),
+        ...shopSign(this.context, at, role),
       });
       const sprite = this.context.add
-        .image(at.x + 15, at.y - 27, resident(i, person.role).texture)
+        .image(at.x + 15, at.y - 27, residentTexture(i, role))
         .setDisplaySize(86, 86)
         .setDepth(20 + (at.y - 27) * 0.01)
         .setVisible(false);
       worldState.villagers.push({
         village: i,
-        role: person.role,
+        role,
         sprite,
         near: false,
         greetUntil: 0,
       });
-      if (i >= 0 && person.role === 'smith') {
+      if (i >= 0 && role === 'smith') {
         worldState.merchants[i] = sprite;
       }
-      if (person.role === 'smith') {
+      if (role === 'smith') {
         const ember = warmLight(this.context, at.x + 22, at.y + 50)
           .setDisplaySize(90, 76)
           .setAlpha(0.16)

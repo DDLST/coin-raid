@@ -3,12 +3,6 @@ import { type GameScene } from '../GameScene';
 import { INTERIOR_ATLAS_KEY, loadInteriorArtwork } from '../rendering/ArtworkAssets';
 import { type House, housePoint, interiorArt } from './VillageLayout';
 
-const entrances = {
-  smith: 'Войти в кузницу',
-  armorer: 'Войти в мастерскую',
-  healer: 'Войти в дом настоек',
-  trader: 'Войти в лавку',
-};
 const services = {
   smith: 'Оружие',
   armorer: 'Доспехи',
@@ -41,6 +35,7 @@ export class VillageSystem {
       });
     }
     if (worldState.area === 'village' || worldState.area === 'tutorial') {
+      let doorFocus = 0;
       worldState.houses.forEach((h, i) => {
         if (h.village !== worldState.villageIndex) {
           return;
@@ -48,12 +43,23 @@ export class VillageSystem {
         const d = Math.hypot(visuals.player.x - h.door.x, visuals.player.y - h.door.y);
         // Блик усиливается по мере приближения к двери, не сдвигая саму надпись.
         const near = Math.min(1, Math.max(0, (INTERACT_DISTANCE + 60 - d) / 90));
-        h.glint.setAlpha(near * near * (3 - 2 * near));
+        const focus = near * near * (3 - 2 * near);
+        h.glint.setAlpha(focus);
+        doorFocus = Math.max(doorFocus, focus);
         if (d < nearest) {
           nearest = d;
           ui.nearestHouse = i;
         }
       });
+      // На низком экране вывеска уходит под верхнюю панель. Камера плавно
+      // приподнимает взгляд у входа и возвращает лиса в центр при отходе.
+      const { height } = this.context.scale;
+      if (this.context.touch.enabled && height < 380) {
+        this.context.cameras.main.setFollowOffset(
+          0,
+          Math.min(60, (380 - height) * 0.7) * doorFocus,
+        );
+      }
     }
     worldState.chests.forEach((c, i) => {
       if (
@@ -94,7 +100,7 @@ export class VillageSystem {
       : ui.nearestNPC >= 0
         ? services[worldState.villagers[ui.nearestNPC].role]
         : house
-          ? entrances[house.role]
+          ? 'Войти'
           : 'Открыть сундук';
     const caption = loading
       ? 'Подготовка интерьера…'

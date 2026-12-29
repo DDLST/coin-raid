@@ -4,6 +4,7 @@ import {
   ATTRIBUTE_FIRST_PRICE,
   ATTRIBUTE_GAIN,
   ATTRIBUTE_PRICE_STEP,
+  ATTRIBUTE_SEALS,
   PLAYER_CONFIG,
   SKILL_TREE,
   SKINS,
@@ -43,6 +44,7 @@ export type Profile = {
   achievements: AchievementId[];
   counterWins: number;
   coins: number;
+  supplySpent: number;
   owned: string[];
   skin: string;
   blade: boolean;
@@ -66,6 +68,7 @@ export const newProfile = (): Profile => ({
   achievements: [],
   counterWins: 0,
   coins: 0,
+  supplySpent: 0,
   owned: ['fox'],
   skin: 'fox',
   blade: false,
@@ -105,6 +108,9 @@ export function parseProfile(raw: string | null): Profile {
     }
     if (typeof data.coins === 'number' && Number.isFinite(data.coins)) {
       p.coins = Math.max(0, Math.min(1e7, Math.floor(data.coins)));
+    }
+    if (typeof data.supplySpent === 'number' && Number.isFinite(data.supplySpent)) {
+      p.supplySpent = Math.max(0, Math.min(1e7, Math.floor(data.supplySpent)));
     }
     p.blade = data.blade === true;
     for (const key of ['healthLevel', 'enduranceLevel', 'potions'] as const) {
@@ -198,32 +204,34 @@ export function parseProfile(raw: string | null): Profile {
   }
   return p;
 }
-export const itemUnlock = (id: string, rank = 0): number =>
-  isAttribute(id)
-    ? 0
-    : id === 'spear'
-      ? 1
-      : id === 'axe'
-        ? 2
-        : id === 'staff'
-          ? 3
-          : id === 'ranger'
-            ? 1
-            : id === 'iron'
-              ? 3
-              : id === 'robe'
-                ? 4
-                : UPGRADES.some((u) => u.id === id)
-                  ? rank === 0
-                    ? ['power', 'armor', 'ward', 'spirit', 'recovery'].includes(id)
-                      ? 1
-                      : 0
-                    : rank === 1
-                      ? 3
-                      : 5
-                  : 0;
+const sealsByItem: Record<string, number> = {
+  spear: 1,
+  axe: 2,
+  staff: 3,
+  ranger: 1,
+  iron: 3,
+  robe: 4,
+  'fox-moon': 1,
+  'fox-ember': 2,
+  'fox-forest': 3,
+  'fox-royal': 4,
+  'fox-ash': 5,
+  'fox-star': 7,
+};
+export function itemUnlock(id: string, rank = 0): number {
+  if (isAttribute(id)) return ATTRIBUTE_SEALS[rank] ?? Infinity;
+  if (UPGRADES.some((u) => u.id === id)) {
+    if (rank === 0) return ['power', 'armor', 'ward', 'spirit', 'recovery'].includes(id) ? 1 : 0;
+    if (rank === 1) return ['power', 'armor', 'spirit', 'recovery'].includes(id) ? 4 : 3;
+    return ['power', 'armor'].includes(id) ? 6 : 5;
+  }
+  return Object.hasOwn(sealsByItem, id) ? sealsByItem[id] : 0;
+}
 export function purchase(p: Profile, id: string, seals = 0): string {
   if (isAttribute(id)) {
+    const rank = attributeLevel(p, id);
+    if (rank >= ATTRIBUTE_SEALS.length) return 'Характеристика на максимуме.';
+    if (seals < itemUnlock(id, rank)) return 'Нужно печатей: ' + itemUnlock(id, rank) + '.';
     const price = attributePrice(p, id);
     if (p.coins < price) {
       return 'Не хватает осколков души.';
@@ -234,7 +242,7 @@ export function purchase(p: Profile, id: string, seals = 0): string {
     } else {
       p.enduranceLevel++;
     }
-    return `+${ATTRIBUTE_GAIN} ${id === 'vitality' ? 'HP' : 'выносливости'}. Следующее усиление: ${attributePrice(p, id)} ◈.`;
+    return `+${ATTRIBUTE_GAIN} ${id === 'vitality' ? 'HP' : 'выносливости'}. Ступень ${rank + 1} из ${ATTRIBUTE_SEALS.length}.`;
   }
   const owned =
     p.owned.includes(id) || p.weapons.some((v) => v === id) || p.armors.some((v) => v === id);
@@ -258,7 +266,7 @@ export function purchase(p: Profile, id: string, seals = 0): string {
   const weapon = WEAPONS.find((w) => w.id === id);
   if (weapon) {
     if (weapon.quest && !p.weapons.includes(weapon.id)) {
-      return 'Это награда сюжетного задания, её нельзя купить.';
+      return 'Это награда за испытание, её нельзя купить.';
     }
     if (!p.weapons.includes(weapon.id)) {
       if (p.coins < weapon.price) {

@@ -96,5 +96,18 @@ export function paintSprite(
   c.imageSmoothingEnabled = true;
   c.imageSmoothingQuality = 'high';
   c.drawImage(piece, (size - w) / 2, (size - h) / 2, w, h);
+  if (key === 'shot-bat') {
+    // Moonlit wings remain distinct from the fireballs and the eyes of the pack.
+    const pixels = c.getImageData(0, 0, size, size);
+    const data = pixels.data;
+    for (let i = 0; i < data.length; i += 4) {
+      if (!data[i + 3]) continue;
+      const light = Math.max(data[i], data[i + 1], data[i + 2]);
+      data[i] = light * 0.83;
+      data[i + 1] = light * 0.65;
+      data[i + 2] = light * 1.38 + 30;
+    }
+    c.putImageData(pixels, 0, 0);
+  }
   texture.refresh();
 }

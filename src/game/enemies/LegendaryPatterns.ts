@@ -70,7 +70,7 @@ export const LEGENDS = [
 ] as const;
 
 export type Cast = Point & { wave: number };
-export type Legend = { elapsed: number; wave: number; casts: Cast[] };
+export type Legend = { elapsed: number; wave: number; casts: Cast[]; tookDamage: boolean };
 export const firstCast = 0.6;
 export const impactLifetime = 0.42;
 // Leave time for the last impact to fade before the ward drops.

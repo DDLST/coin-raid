@@ -79,6 +79,7 @@ export class SaveSystem {
           y: e.sprite.y,
           hp: e.hp,
           phase2: e.phase2,
+          legendUsed: e.legendUsed,
           legend: e.legend ? { ...e.legend, casts: e.legend.casts.slice() } : undefined,
           variant: e.variant,
           training: e.training,
@@ -134,7 +135,9 @@ export class SaveSystem {
   }
   checkpoint(): void {
     const { hero, worldState } = this.context;
-    if (hero.hp <= 0 || (worldState.area !== 'village' && worldState.area !== 'biome')) return;
+    const inShop = worldState.area === 'interior' && worldState.interiorReturn === 'village';
+    if (hero.hp <= 0 || (!inShop && worldState.area !== 'village' && worldState.area !== 'biome'))
+      return;
     this.write('auto');
   }
   private write(slot: Slot) {
@@ -291,12 +294,17 @@ export class SaveSystem {
         y: e.y,
       });
       enemy.phase2 = e.phase2;
+      enemy.legendUsed = e.legendUsed;
       enemy.training = e.training;
       if (e.training) {
         Object.assign(enemy, trainingEnemyParameters(journey.lessonIndex, true));
       }
       enemy.hp = Math.min(enemy.maxHP, e.hp);
       if (e.legend) this.context.legends.restore(enemy, e.legend);
+    }
+    // The save may list the escort before its boss.
+    for (const e of worldState.enemies) {
+      if (e.kind === 'boss') this.context.legends.resume(e);
     }
     for (const c of saved.coins) {
       this.context.economy.spawnCoin(c.region, false, c);

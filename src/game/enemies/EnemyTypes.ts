@@ -28,6 +28,8 @@ export type Enemy = {
   stun: number;
   flash: number;
   phase2: boolean;
+  enraged: boolean;
+  legendUsed: boolean;
   legend?: Legend;
   dead: boolean;
   move: EnemyAttack;

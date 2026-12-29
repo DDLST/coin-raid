@@ -533,7 +533,12 @@ export const VILLAGE_NAMES = [
   'Последний огонь',
 ];
 
-export const REGION_INCOME = REGIONS.map((_, i) => 140 + i * 28);
+// Одна казна на землю, включая сбор, все волны, призывы, сундук и хранителя.
+export const REGION_INCOME = [240, 460, 690, 830, 960, 1030, 1110, 1180] as const;
+export const FIELD_INCOME = REGIONS.map((r) => r.coins * 5);
+export const SUPPLY_BUDGET = 80;
+export const BOSS_SPARKS = 3;
+export const MASTERY_SEALS = [0, 2, 5] as const;
 
 export const REGION_THEMES = [
   'forest',
@@ -817,11 +822,12 @@ export const ARMORS = [
   },
 ] as const;
 
+export const ATTRIBUTE_SEALS = [1, 3, 5, 7] as const;
 export const ATTRIBUTE_GAIN = 10;
 export const ATTRIBUTE_FIRST_PRICE = 100;
 export const ATTRIBUTE_PRICE_STEP = 50;
 
-export const ATTRIBUTE_SHOP_HINT = `HP и выносливость: +${ATTRIBUTE_GAIN} за ${ATTRIBUTE_FIRST_PRICE} ◈, затем ${ATTRIBUTE_FIRST_PRICE + ATTRIBUTE_PRICE_STEP}, ${ATTRIBUTE_FIRST_PRICE + ATTRIBUTE_PRICE_STEP * 2}… Усиления сохраняются после смерти. Зелья — в сумке, клавиша V.`;
+export const ATTRIBUTE_SHOP_HINT = `Здоровье и выносливость растут на ${ATTRIBUTE_GAIN} за ступень. Новые ступени открываются после 1, 3, 5 и 7 печатей.`;
 
 export const UPGRADES = [
   {
@@ -829,14 +835,14 @@ export const UPGRADES = [
     name: 'Запас здоровья',
     icon: '♥',
     prices: [ATTRIBUTE_FIRST_PRICE],
-    description: `+${ATTRIBUTE_GAIN} HP. Цена +${ATTRIBUTE_PRICE_STEP} за покупку. Доступно всегда.`,
+    description: `+${ATTRIBUTE_GAIN} HP. Каждая следующая ступень дороже на ${ATTRIBUTE_PRICE_STEP} ◈.`,
   },
   {
     id: 'focus',
     name: 'Запас выносливости',
     icon: '✧',
     prices: [ATTRIBUTE_FIRST_PRICE],
-    description: `+${ATTRIBUTE_GAIN} выносливости, +${Math.round(PLAYER_CONFIG.enduranceRegenScale * 100)}% восстановления. Цена +${ATTRIBUTE_PRICE_STEP}. Всегда доступно.`,
+    description: `+${ATTRIBUTE_GAIN} выносливости, +${Math.round(PLAYER_CONFIG.enduranceRegenScale * 100)}% восстановления. Цена растёт на ${ATTRIBUTE_PRICE_STEP} ◈.`,
   },
   {
     id: 'speed',
@@ -920,7 +926,6 @@ export const SKILL_TREE = [
     key: 1,
     seals: 1,
     points: 1,
-    price: 30,
     cooldown: 3,
     description: 'Две быстрые дуги по прицелу. 28 выносливости.',
   },
@@ -932,7 +937,6 @@ export const SKILL_TREE = [
     key: 2,
     seals: 3,
     points: 1,
-    price: 65,
     cooldown: 4,
     description: 'Рывок вперёд и точный удар. 30 выносливости.',
   },
@@ -944,7 +948,6 @@ export const SKILL_TREE = [
     key: 3,
     seals: 5,
     points: 2,
-    price: 120,
     cooldown: 8,
     description: 'Три широкие дуги; нужно выбрать безопасное окно. 45 выносливости.',
   },
@@ -956,7 +959,6 @@ export const SKILL_TREE = [
     key: 1,
     seals: 1,
     points: 1,
-    price: 35,
     cooldown: 3,
     description: 'Длинный узкий выпад по нескольким целям. 26 выносливости.',
   },
@@ -968,7 +970,6 @@ export const SKILL_TREE = [
     key: 2,
     seals: 3,
     points: 1,
-    price: 70,
     cooldown: 4,
     description: 'Шаг назад и ответный укол. 32 выносливости.',
   },
@@ -978,9 +979,8 @@ export const SKILL_TREE = [
     tier: 3,
     name: 'Копьё кометы',
     key: 3,
-    seals: 5,
+    seals: 6,
     points: 2,
-    price: 125,
     cooldown: 8,
     description: 'Пробивающий выпад на 330 единиц. 46 выносливости.',
   },
@@ -992,7 +992,6 @@ export const SKILL_TREE = [
     key: 1,
     seals: 2,
     points: 1,
-    price: 45,
     cooldown: 4,
     description:
       'Узкий вертикальный удар. Магическая метка наносит урон раз в секунду. 36 выносливости.',
@@ -1003,9 +1002,8 @@ export const SKILL_TREE = [
     tier: 2,
     name: 'Падение клятвы',
     key: 2,
-    seals: 3,
+    seals: 4,
     points: 1,
-    price: 80,
     cooldown: 5,
     description: 'Прыжок к цели и удар по земле. 42 выносливости.',
   },
@@ -1015,9 +1013,8 @@ export const SKILL_TREE = [
     tier: 3,
     name: 'Разлом',
     key: 3,
-    seals: 5,
+    seals: 6,
     points: 2,
-    price: 140,
     cooldown: 9,
     description: 'Рассекающая линия на 280 единиц. 50 выносливости.',
   },
@@ -1029,7 +1026,6 @@ export const SKILL_TREE = [
     key: 1,
     seals: 3,
     points: 1,
-    price: 50,
     cooldown: 4,
     description: 'Пять отдельных сгустков по разным направлениям. 30 выносливости.',
   },
@@ -1039,9 +1035,8 @@ export const SKILL_TREE = [
     tier: 2,
     name: 'Круг защиты',
     key: 2,
-    seals: 4,
+    seals: 5,
     points: 1,
-    price: 90,
     cooldown: 7,
     description:
       'Волна отталкивает врагов, защита снижает урон на 35% в течение 3 секунд. 38 выносливости.',
@@ -1052,15 +1047,16 @@ export const SKILL_TREE = [
     tier: 3,
     name: 'Падающая звезда',
     key: 3,
-    seals: 6,
+    seals: 7,
     points: 2,
-    price: 155,
     cooldown: 10,
     description: 'Большая отложенная печать под мышью. 50 выносливости.',
   },
 ] as const;
 
 // Достижения
+export const FAST_CLEAR_SECONDS = [120, 145, 170, 195, 220, 245, 275, 315] as const;
+
 export const ACHIEVEMENTS = [
   {
     id: 'boss_0',
@@ -1163,6 +1159,44 @@ export const ACHIEVEMENTS = [
     boss: -1,
   },
   {
+    id: 'survivor',
+    name: 'Сквозь бурю',
+    icon: '✧',
+    description: 'Переживи легендарную атаку до падения щита хранителя.',
+    boss: -1,
+  },
+  {
+    id: 'unscathed',
+    name: 'Между молниями',
+    icon: '✶',
+    description:
+      'Не потеряй ни одного очка здоровья за время легендарной атаки, включая удары свиты.',
+    boss: -1,
+  },
+  {
+    id: 'trials',
+    name: 'Восемь испытаний',
+    icon: '♛',
+    description: 'Пройди испытание каждой из восьми земель.',
+    boss: -1,
+  },
+  ...FAST_CLEAR_SECONDS.map((seconds, index) => ({
+    id: `swift_${index}` as const,
+    name: [
+      'Быстрее ветра',
+      'Тени отстают',
+      'Лунная тропа',
+      'Искра в пепле',
+      'За метелью',
+      'Раньше эха',
+      'Наперегонки с грозой',
+      'До взмаха крыльев',
+    ][index],
+    icon: '◷',
+    description: `Зачисти землю «${REGIONS[index].name}» за ${Math.floor(seconds / 60)} мин ${seconds % 60 ? (seconds % 60) + ' с ' : ''}или быстрее.`,
+    boss: -1 as const,
+  })),
+  {
     id: 'training',
     name: 'Готов к дороге',
     icon: '➚',
@@ -1252,7 +1286,7 @@ export const OPENING = [
   },
   {
     title: 'Восемь печатей. Один путь.',
-    text: 'Брун нашёл лиса среди развалин. Восемь хозяев держат цепи темницы, а призраки печатей ломают оружие у границ каждой земли. Но память нельзя украсть навсегда: осколки души вернут выбранному оружию силу. Победа над хозяином даст искру мастерства и разорвёт ещё одну цепь.',
+    text: 'Брун нашёл лиса среди развалин. Восемь хозяев держат цепи темницы, а призраки печатей ломают оружие у границ каждой земли. Но память нельзя украсть навсегда: осколки души вернут выбранному оружию силу. Победа над хозяином даст три искры мастерства и разорвёт ещё одну цепь.',
     scene: 'oath',
   },
   {
@@ -1327,7 +1361,7 @@ export const LESSONS = [
   {
     event: 'chest',
     title: 'Сундуки и добыча',
-    hint: 'Подойди к учебному сундуку и нажми E. Открой его: случайная награда — осколки, лечение, предмет или пустой сундук.',
+    hint: 'Подойди к учебному сундуку и нажми E. Это пример розыгрыша. Настоящую добычу дают сундуки за испытания.',
     target: 1,
   },
   {
@@ -2006,6 +2040,7 @@ export const BOSS_CONFIG = {
   // Один множитель для движения, часов атаки и последовательности ударов.
   tempo: 1.12,
   rageHealthRatio: 0.5,
+  legendHealthRatio: 0.1,
   rageVoiceDuration: 0.9,
   rageMinions: 2,
   windup: 1.1,

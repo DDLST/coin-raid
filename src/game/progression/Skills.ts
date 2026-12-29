@@ -1,9 +1,18 @@
-import { SKILL_TREE } from '../Constants';
-import { type Profile } from './PlayerProgression';
+import { MASTERY_SEALS, SKILL_TREE } from '../Constants';
+import { type MasteryId, type Profile } from './PlayerProgression';
 
 export type WeaponStyle = 'sword' | 'spear' | 'axe' | 'staff';
 
 export type SkillId = (typeof SKILL_TREE)[number]['id'];
+export function learnMastery(p: Profile, id: MasteryId, seals: number): boolean {
+  const rank = p.mastery[id];
+  if (rank >= MASTERY_SEALS.length || seals < MASTERY_SEALS[rank] || p.skillPoints < rank + 1)
+    return false;
+  p.skillPoints -= rank + 1;
+  p.mastery[id]++;
+  return true;
+}
+
 export function learnSkill(p: Profile, id: string, seals: number): string {
   const skill = SKILL_TREE.find((s) => s.id === id);
   if (!skill) {
@@ -27,7 +36,7 @@ export function learnSkill(p: Profile, id: string, seals: number): string {
   if (!p.unlockedSkills.includes(skill.id)) {
     p.unlockedSkills.push(skill.id);
   }
-  return `Готово: ${skill.name}. Клавиша ${skill.key}. Изученный приём останется доступен после возврата искр.`;
+  return `Готово: ${skill.name}. Клавиша ${skill.key}. После возврата искр приём нужно активировать заново.`;
 }
 export function refundBranch(p: Profile, style: WeaponStyle): number {
   const branch = SKILL_TREE.filter((s) => s.style === style && p.skills.includes(s.id));

@@ -7,6 +7,7 @@ import {
   UPGRADES,
   WEAPONS,
 } from '../Constants';
+import { remainingField } from '../economy/Budget';
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { type SavedChest } from '../persistence/SaveSchema';
@@ -55,14 +56,25 @@ export class LootSystem {
     this.context.flow.transitionTo('loot');
     this.context.controls.resetInput();
     this.context.element('interaction').hidden = true;
-    ui.loot = rollLoot(journey.profile, worldState.regionIndex);
+    const roll = () => {
+      const item = rollLoot(journey.profile, worldState.regionIndex);
+      if (item.kind === 'souls' && chest.quest !== 'training') {
+        item.value = Math.min(
+          item.value,
+          remainingField(journey.progress[chest.region], chest.region),
+        );
+        item.name = item.value ? `Осколки души · ${item.value} ◈` : 'Казна собрана · заряд силы';
+      }
+      return item;
+    };
+    ui.loot = roll();
     ui.lootLeft = UI_CONFIG.lootDuration;
     this.context.element('loot-overlay').hidden = false;
     this.context.element('loot-odds').textContent = LOOT_ODDS;
     this.context.element('loot-result').textContent = 'Эхо выбирает награду…';
     this.context.element<HTMLButtonElement>('loot-close').disabled = true;
     const entries = Array.from({ length: UI_CONFIG.lootEntries }, (_, i) =>
-      i === UI_CONFIG.lootWinner ? ui.loot! : rollLoot(journey.profile, worldState.regionIndex),
+      i === UI_CONFIG.lootWinner ? ui.loot! : roll(),
     );
     const track = this.context.element('roll-track');
     track.style.transition = 'none';
@@ -90,8 +102,14 @@ export class LootSystem {
     }
     ui.loot = null;
     const before = stats(journey.profile);
+    if (worldState.area === 'tutorial') {
+      this.context.element('loot-result').textContent =
+        `Учебный розыгрыш · ${loot.name}. Вещи и осколки выдаются в землях.`;
+      this.context.element<HTMLButtonElement>('loot-close').disabled = false;
+      return;
+    }
     if (loot.kind === 'souls') {
-      this.context.economy.grantCoins(loot.value, worldState.regionIndex, false);
+      this.context.economy.grantCoins(loot.value || 1, worldState.regionIndex, 'chest');
     } else if (loot.kind === 'heal') {
       hero.hp = stats(journey.profile).maxHP;
       hero.flasks = Math.min(stats(journey.profile).flasks, hero.flasks + 1);

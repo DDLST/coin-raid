@@ -1,6 +1,8 @@
 import { type Legend, LEGENDS, castTime, lastImpact } from '../enemies/LegendaryPatterns';
 import {
   DEFAULT_AUDIO,
+  FIELD_INCOME,
+  REGION_INCOME,
   ENEMY_KINDS,
   LESSONS,
   PEOPLE,
@@ -12,6 +14,7 @@ import {
   WORLD_HEIGHT,
   WORLD_WIDTH,
 } from '../Constants';
+import { migrateEconomy } from '../economy/Budget';
 import { type AudioSettings } from '../audio/GameAudio';
 import { stats } from '../combat/CombatRules';
 import { parseProfile, type Profile } from '../progression/PlayerProgression';
@@ -35,6 +38,7 @@ export type SavedEnemy = Point & {
   region: number;
   hp: number;
   phase2: boolean;
+  legendUsed: boolean;
   legend?: Legend;
   variant: number;
   training: boolean;
@@ -114,6 +118,7 @@ export function parseSave(raw: string | null): Snapshot | null {
     const progress: RegionProgress[] = REGIONS.map((r, i) => {
       const a = obj(rows[i]);
       const bossDead = finished || a.bossDead === true;
+      const rewarded = bossDead || a.rewarded === true;
       const coins = Math.max(
         Math.floor(number(a.coins)),
         finished || (legacy && a.cleared === true) ? r.coins : 0,
@@ -125,8 +130,8 @@ export function parseSave(raw: string | null): Snapshot | null {
         spawned: finished || a.spawned === true,
         bossDead,
         cleared: bossDead && coins >= r.coins && (finished || a.cleared === true),
-        income: number(a.income, 2000),
-        rewarded: finished || a.rewarded === true || (legacy && a.bossDead === true),
+        income: rewarded ? REGION_INCOME[i] : Math.floor(number(a.income, FIELD_INCOME[i])),
+        rewarded,
       };
     });
     let area: Area =
@@ -208,7 +213,7 @@ export function parseSave(raw: string | null): Snapshot | null {
               )
                 casts.push({ ...point(raw), wave: c.wave });
             }
-          legend = { elapsed, wave, casts };
+          legend = { elapsed, wave, casts, tookDamage: data.tookDamage !== false };
         }
         enemies.push({
           ...(e.training === true ? point(e) : positioned(e, e.region)),
@@ -216,6 +221,7 @@ export function parseSave(raw: string | null): Snapshot | null {
           region: e.region,
           hp,
           phase2: e.phase2 === true,
+          legendUsed: e.kind === 'boss' && (!!legend || e.legendUsed === true),
           legend,
           variant: Math.floor(number(e.variant, 20)),
           training: e.training === true,
@@ -331,8 +337,13 @@ export function parseSave(raw: string | null): Snapshot | null {
       lastVillage = -1;
     }
     const profile = parseProfile(JSON.stringify(d.profile));
-    if (legacy) {
-      profile.skillPoints = progress.filter((p) => p.bossDead).length;
+    if (legacy || !Object.hasOwn(obj(d.profile), 'supplySpent')) {
+      migrateEconomy(
+        profile,
+        progress,
+        quests,
+        area === 'tutorial' || (area === 'interior' && d.interiorReturn === 'tutorial'),
+      );
     }
     const player = restartLast
       ? { x: villagePosition(3).x + 15, y: 645 }

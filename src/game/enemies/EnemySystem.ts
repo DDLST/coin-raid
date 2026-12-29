@@ -71,14 +71,34 @@ export class EnemySystem {
     if (enemy.mode === 'chase') {
       enemy.aim = { x: dx / len, y: dy / len };
     }
-    const moved = moveCircle(
-      enemy.sprite,
-      (dx / len) * travel,
-      (dy / len) * travel,
-      enemy.radius,
-      terrain,
-      bounds,
-    );
+    let vx = (dx / len) * travel;
+    let vy = (dy / len) * travel;
+    // A loose front line keeps the fox visible. Never displace the player,
+    // a telegraphed strike, or an enemy already in the middle of a charge.
+    if (!enemy.training && enemy.kind !== 'boss' && enemy.mode === 'chase') {
+      const steer = (near: Point, space: number, weight: number) => {
+        let x = enemy.sprite.x - near.x;
+        let y = enemy.sprite.y - near.y;
+        const d2 = x * x + y * y;
+        if (d2 >= space * space) return;
+        if (!d2) {
+          x = Math.cos(enemy.id * 2.4);
+          y = Math.sin(enemy.id * 2.4);
+        }
+        const d = Math.sqrt(d2) || 1;
+        const push = (speed * dt * weight * (1 - d / space)) / d;
+        vx += x * push;
+        vy += y * push;
+      };
+      steer(this.context.visuals.player, 68, 3.3);
+      for (const other of worldState.enemies)
+        if (other !== enemy && other.region === enemy.region && !other.dead && !other.legend)
+          steer(other.sprite, enemy.radius + other.radius + 20, 1.55);
+      const scale = Math.min(1, (speed * dt) / (Math.hypot(vx, vy) || 1));
+      vx *= scale;
+      vy *= scale;
+    }
+    const moved = moveCircle(enemy.sprite, vx, vy, enemy.radius, terrain, bounds);
     enemy.sprite.setPosition(moved.x, moved.y).setFlipX(dx < 0);
   }
   spawnEnemy(kind: EnemyKind, index: number, variant = 0, point?: Point): Enemy {
@@ -127,6 +147,10 @@ export class EnemySystem {
       stun: 0,
       flash: 0,
       phase2: false,
+      legendUsed: false,
+      enraged: worldState.enemies.some(
+        (e) => !e.dead && e.region === index && e.kind === 'boss' && e.phase2,
+      ),
       dead: false,
       move: 'slash',
       moveIndex: variant,
@@ -181,7 +205,7 @@ export class EnemySystem {
         continue;
       }
       // Оглушение, урон от метки и эффекты продолжают идти в реальном игровом времени.
-      const tempo = enemy.kind === 'boss' ? BOSS_CONFIG.tempo : 1;
+      const tempo = enemy.kind === 'boss' ? BOSS_CONFIG.tempo : enemy.enraged ? 1.22 : 1;
       enemy.clock -= dt * tempo;
       const bounds = this.enemyBounds(enemy);
       const distance = Math.hypot(
@@ -258,6 +282,7 @@ export class EnemySystem {
         (enemy.kind === 'boss' &&
           (REGIONS[enemy.region].bossTexture === 'necromancer' ||
             REGIONS[enemy.region].bossTexture === 'dragon'));
+      const travelSpeed = enemy.speed * (enemy.phase2 ? 1.14 : enemy.enraged ? 1.18 : 1) * slow;
       if (ranged && distance < 200) {
         const dx = enemy.sprite.x - visuals.player.x;
         const dy = enemy.sprite.y - visuals.player.y;
@@ -271,7 +296,7 @@ export class EnemySystem {
             },
             bounds,
           ),
-          enemy.speed * slow,
+          travelSpeed,
           dt,
         );
       } else if (!ranged || distance > 350) {
@@ -287,7 +312,7 @@ export class EnemySystem {
             bounds,
           );
         }
-        this.walkEnemy(enemy, target, enemy.speed * (enemy.phase2 ? 1.14 : 1) * slow, dt);
+        this.walkEnemy(enemy, target, travelSpeed, dt);
       }
       const reach =
         enemy.kind === 'boss'

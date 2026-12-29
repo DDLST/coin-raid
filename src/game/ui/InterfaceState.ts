@@ -14,7 +14,7 @@ export class InterfaceState {
   nearestNPC = -1;
   nearestHouse = -1;
   confirmReturn: GameState = 'playing';
-  pendingAchievement: AchievementId | null = null;
+  pendingAchievements: AchievementId[] = [];
   achievementLeft = 0;
   achievementPage = 0;
   mouse: Point | null = null;

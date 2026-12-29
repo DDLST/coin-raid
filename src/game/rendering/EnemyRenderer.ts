@@ -41,34 +41,50 @@ export class EnemyRenderer {
         enemy.flash > 0 ? 0xdfffe1 : enemy.stun > 0 ? 0x99d1e4 : anticipates ? 0xf1beb6 : 0xffffff;
       const pose = motion.pose(enemy, t, size, tint, visuals.player);
       const { x, y, hit: kick, charge } = pose;
-      const mouth = { x: x + enemy.aim.x * enemy.radius * 0.52, y: y - enemy.radius * 0.52 };
+
       if (enemy.legend) drawWard(this.context, enemy, pose);
-      if (enemy.kind === 'boss' && !enemy.legend && (anticipates || kick > 0)) {
+      // A single effect follows the hand, the point of the blade or the dragon's jaw.
+      const casts =
+        enemy.kind === 'boss' ||
+        ['fan', 'breath', 'nova', 'snipe', 'summon', 'curse', 'poison', 'meteor'].includes(
+          enemy.move,
+        );
+      if (casts && enemy.kind !== 'archer' && !enemy.legend && (pose.wind > 0 || kick > 0)) {
+        const boss = enemy.kind === 'boss';
         const theme = LEGENDS[enemy.region];
         const angle = Math.atan2(enemy.aim.y, enemy.aim.x);
-        const start = enemy.aim.x * 38;
+        const effect = boss ? theme.sigil : this.context.projectiles.enemyProjectileTexture(enemy);
+        const strength = Math.min(1, pose.wind + kick);
+        const radius =
+          (boss ? 0.175 : 0.126) *
+          pose.w *
+          (0.28 + 0.72 * strength + 0.36 * kick + 0.055 * Math.cos(t * 13));
+        const anchor = pose.source;
         this.context.effects.drawCombatImage(
-          theme.sigil,
-          x + start,
-          y - 25,
-          34 + pose.attack * 44 + kick * 31,
+          effect,
+          anchor.x,
+          anchor.y,
+          radius * 2.47,
           angle,
-          pose.attack * 0.81 + kick * 0.98,
+          strength * 0.93,
         );
-      }
-      if (
-        ['fan', 'breath', 'nova', 'snipe', 'summon'].includes(enemy.move) &&
-        (anticipates || kick > 0)
-      ) {
-        const angle = Math.atan2(enemy.aim.y, enemy.aim.x);
-        this.context.effects.drawCombatImage(
-          this.context.projectiles.enemyProjectileTexture(enemy),
-          mouth.x + enemy.aim.x * 12,
-          mouth.y + enemy.aim.y * 12,
-          anticipates ? 19 + Math.sin(t * 15) * 3 : 31,
-          angle,
-          anticipates ? 0.5 : kick * 0.7,
-        );
+        if (strength > 0.05) {
+          const color = boss
+            ? theme.color
+            : effect === 'shot-acid'
+              ? 0xd1f796
+              : effect === 'shot-fire'
+                ? 0xffb46a
+                : 0xe2c7ff;
+          for (let i = 0; i < 4; i++) {
+            const a = t * 4 + i * Math.PI * 0.5;
+            g.fillStyle(color, strength * 0.83).fillCircle(
+              anchor.x + radius * Math.cos(a),
+              anchor.y + radius * Math.sin(a),
+              1.2 * strength,
+            );
+          }
+        }
       }
       enemy.shadow
         .setPosition(enemy.sprite.x, enemy.sprite.y + size * 0.394)

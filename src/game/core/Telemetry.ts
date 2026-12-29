@@ -1,11 +1,11 @@
-import { GAME_VERSION } from '../Constants';
+import { GAME_VERSION, REGIONS } from '../Constants';
 import { type GameScene } from '../GameScene';
 import { track, trackingActive } from './Metrika';
 
-import { distribution, localKey } from './Platform';
+import { distribution, isVK, localKey } from './Platform';
 const RECORDING_KEY = localKey('raid-coin-record-events');
 const PLAYER_KEY = localKey('raid-coin-event-player');
-const LOG_KEY = localKey('raid-coin-events-v1');
+const LOG_KEY = localKey(isVK ? 'raid-coin-stats-v2' : 'raid-coin-events-v1');
 const LOG_LIMIT = 500;
 
 type StartSource = 'new' | 'continue' | 'recording_enabled';
@@ -17,6 +17,9 @@ type EventData = {
   tutorial_finished: { skipped: boolean };
   weapon_restored: { weapon_id: string };
   phase_changed: { stage: 'boss_awakened' | 'boss_enraged' };
+  trial_completed: Record<string, never>;
+  legend_started: Record<string, never>;
+  legend_survived: { flawless: boolean };
   player_died: { cause: string };
   blessing: { kind: 'health' | 'stamina'; result: 'granted' | 'unconfirmed' | 'skipped' };
   revival: { result: 'revived' | 'camp' | 'unavailable' | 'unconfirmed' };
@@ -40,19 +43,19 @@ type Attempt = {
 type GameEvent = {
   event: keyof EventData;
   sequence: number;
-  timestamp: number;
+  timestamp?: number;
   game_version: string;
   distribution: typeof distribution;
-  player_id: string;
-  session_id: string;
-  run_id: string | null;
+  player_id?: string;
+  session_id?: string;
+  run_id?: string | null;
   area: GameScene['worldState']['area'];
   region_id: number;
   run_time_sec: number | null;
   biome_time_sec: number | null;
   score: number;
   biome_souls: number | null;
-  stage: 'gathering' | 'boss_awakened' | 'boss_enraged' | 'cleared' | null;
+  stage: 'legend' | 'gathering' | 'boss_awakened' | 'boss_enraged' | 'cleared' | null;
   data: EventData[keyof EventData];
 };
 
@@ -83,7 +86,16 @@ export class Telemetry {
     try {
       const saved: unknown = JSON.parse(sessionStorage.getItem(LOG_KEY) ?? '[]');
       if (Array.isArray(saved)) {
-        this.events = saved.slice(-LOG_LIMIT);
+        this.events = saved
+          .slice(-LOG_LIMIT)
+          .filter(
+            (e) =>
+              e &&
+              typeof e.event === 'string' &&
+              e.data &&
+              typeof e.data === 'object' &&
+              (!isVK || e.game_version === GAME_VERSION),
+          );
       }
     } catch {
       // При ошибке записи доступна выгрузка событий из памяти.
@@ -113,7 +125,7 @@ export class Telemetry {
   }
 
   startJourney(source: StartSource, training: boolean): void {
-    if (source !== 'recording_enabled') {
+    if (source !== 'recording_enabled' && trackingActive()) {
       this.attempt = {
         id: id(),
         startedAt: this.context.journey.elapsed,
@@ -124,14 +136,14 @@ export class Telemetry {
     }
     if (this.recording) {
       if (!this.sessionId) {
-        this.playerId ??= this.readPlayerId();
+        if (!isVK) this.playerId ??= this.readPlayerId();
         this.sessionId = id();
         this.sequence = 0;
         this.append('session_start', {});
       }
       this.runId = this.attempt?.id ?? id();
       this.startedAt = this.context.journey.elapsed;
-      if (source === 'new' && this.previousRunId) {
+      if (!isVK && source === 'new' && this.previousRunId) {
         this.record('restart', { previous_run_id: this.previousRunId });
       }
       this.previousRunId = this.runId;
@@ -232,14 +244,57 @@ export class Telemetry {
     }
   }
 
+  // The VK export uses only a fixed set of counters. No raw event, launch
+  // parameter, account, time of day or free text is copied from storage.
+  summary() {
+    const events = this.events.filter((e) => e?.game_version === GAME_VERSION);
+    const count = (name: GameEvent['event']) => events.filter((e) => e.event === name).length;
+    const regions = REGIONS.map((_, index) => {
+      const group = events.filter((e) => e.region_id === index + 1 && e.area === 'biome');
+      const times = group
+        .filter((e) => e.event === 'biome_cleared')
+        .map((e) => e.biome_time_sec)
+        .filter((t): t is number => typeof t === 'number' && Number.isFinite(t) && t >= 0);
+      return {
+        region: index + 1,
+        trials: group.filter((e) => e.event === 'trial_completed').length,
+        rages: group.filter(
+          (e) =>
+            e.event === 'phase_changed' && 'stage' in e.data && e.data.stage === 'boss_enraged',
+        ).length,
+        shields: group.filter((e) => e.event === 'legend_started').length,
+        survived: group.filter((e) => e.event === 'legend_survived').length,
+        deaths: group.filter((e) => e.event === 'player_died').length,
+        deaths_under_shield: group.filter((e) => e.event === 'player_died' && e.stage === 'legend')
+          .length,
+        clears: times.length,
+        fastest_sec: times.length ? Math.min(...times) : null,
+      };
+    });
+    return {
+      schema_version: 2,
+      game_version: GAME_VERSION,
+      events_count: events.length,
+      new_games: events.filter(
+        (e) => e.event === 'game_start' && 'source' in e.data && e.data.source === 'new',
+      ).length,
+      tutorials: events.filter(
+        (e) => e.event === 'tutorial_finished' && 'skipped' in e.data && e.data.skipped === false,
+      ).length,
+      purchases: count('upgrade_selected'),
+      regions,
+    };
+  }
+
   download(): void {
-    const blob = new Blob([JSON.stringify({ schema_version: 1, events: this.events }, null, 2)], {
+    const payload = isVK ? this.summary() : { schema_version: 1, events: this.events };
+    const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: 'application/json',
     });
     const url = URL.createObjectURL(blob);
     const link = document.createElement('a');
     link.href = url;
-    link.download = 'raid-coin-events.json';
+    link.download = isVK ? 'oskolki-stats.json' : 'raid-coin-events.json';
     link.click();
     window.setTimeout(() => URL.revokeObjectURL(url), 1000);
   }
@@ -275,11 +330,13 @@ export class Telemetry {
     return progress
       ? progress.cleared
         ? 'cleared'
-        : boss?.phase2
-          ? 'boss_enraged'
-          : progress.spawned
-            ? 'boss_awakened'
-            : 'gathering'
+        : boss?.legend
+          ? 'legend'
+          : boss?.phase2
+            ? 'boss_enraged'
+            : progress.spawned
+              ? 'boss_awakened'
+              : 'gathering'
       : null;
   }
 
@@ -289,12 +346,14 @@ export class Telemetry {
     this.events.push({
       event,
       sequence: ++this.sequence,
-      timestamp: Date.now(),
+      ...(!isVK && {
+        timestamp: Date.now(),
+        player_id: this.playerId!,
+        session_id: this.sessionId!,
+        run_id: this.runId,
+      }),
       game_version: GAME_VERSION,
       distribution,
-      player_id: this.playerId!,
-      session_id: this.sessionId!,
-      run_id: this.runId,
       area: worldState.area,
       region_id: worldState.regionIndex + 1,
       run_time_sec: this.runId ? Math.floor(journey.elapsed - this.startedAt) : null,

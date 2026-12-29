@@ -259,7 +259,7 @@ export class TutorialSystem {
       'Нажми «Фляга», чтобы восстановить здоровье.',
       'Нажми «Ульта». В бою заряд дают попадания и осколки.',
       'Открой ☰ → Вещи. Здесь меняют броню и оружие. Ручная запись в меню не заменяет автосохранение.',
-      'Подойди к сундуку, нажми «Открыть сундук» и дождись случайной награды.',
+      'Открой сундук. Это учебный розыгрыш, настоящую добычу дают за испытания.',
       'Войди в кузницу и открой «Оружие».',
       'Победи двух скелетов. Следи за подсветкой на земле. В биоме собери нужное число осколков, чтобы вызвать босса.',
     ];
@@ -313,15 +313,10 @@ export class TutorialSystem {
     worldState.coins = [];
     for (const c of worldState.chests.filter((c) => c.quest === 'training')) c.sprite.destroy();
     worldState.chests = worldState.chests.filter((c) => c.quest !== 'training');
-    journey.profile.coins = Math.max(0, journey.profile.coins - journey.progress[0].coins);
     journey.progress[0].coins = 0;
-    this.context.world.startVillage(-1, true, false);
     worldState.interiorReturn = 'village';
-    this.context.saves.checkpoint();
+    this.context.world.startVillage(-1);
     this.updateTeachingUI();
-    this.context.menu.toast(
-      'Обучение завершено. Иди на восток, верни клинок осколками и победи босса.',
-    );
   }
   updateProgress(): boolean {
     const { worldState, journey, visuals } = this.context;

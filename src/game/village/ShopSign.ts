@@ -6,25 +6,25 @@ import type { Point } from '../world/Navigation';
 
 const trades = {
   smith: {
-    half: 74,
+    half: 86,
     offset: 0,
     enamel: '#a43e1d',
     mark: 'M-10 -7H4L9 -2L6 1H3V-1H-1V10H-5V-1H-10Z',
   },
   armorer: {
-    half: 91,
+    half: 103,
     offset: 20,
     enamel: '#315980',
     mark: 'M0 -10L9 -6Q9 6 0 11Q-9 6 -9 -6ZM0 -7V7Q5 3 6 -4Z',
   },
   healer: {
-    half: 96,
+    half: 109,
     offset: 11,
     enamel: '#286949',
     mark: 'M-5 -10H5V-7H3V-4C14 6 8 10 0 10S-14 6 -3 -4V-7H-5ZM-1 -7V-3L-5 2Q0 -1 5 2L1 -3V-7Z',
   },
   trader: {
-    half: 64,
+    half: 74,
     offset: 17,
     enamel: '#7d305b',
     mark: 'M0 -10A10 10 0 1 0 0 10A10 10 0 1 0 0 -10ZM0 -7L5 0L0 7L-5 0Z',
@@ -51,11 +51,11 @@ export function shopSign(scene: Phaser.Scene, at: Point, role: Role) {
   const { half: w, offset, enamel, mark } = trades[role];
   const key = 'shop-sign-' + role;
   if (!scene.textures.exists(key)) {
-    const texture = scene.textures.createCanvas(key, 4 * (w + 6), 136)!;
+    const texture = scene.textures.createCanvas(key, 4 * (w + 6), 156)!;
     const c = texture.getContext();
     c.save();
     c.scale(2, 2);
-    c.translate(w + 6, 40);
+    c.translate(w + 6, 45);
     c.lineJoin = 'round';
     const metal = c.createLinearGradient(0, -18, 0, 18);
     metal.addColorStop(0, '#ffe6a2');
@@ -65,9 +65,9 @@ export function shopSign(scene: Phaser.Scene, at: Point, role: Role) {
 
     // Крепления, звенья и заглублённые шляпки гвоздей.
     for (const x of [24 - w, w - 24]) {
-      for (const y of [-33, -27, -21, -15]) {
+      for (const y of [-37, -31, -25, -19]) {
         c.beginPath();
-        c.ellipse(x, y, y === -33 ? 3.5 : 2.2, 4, 0, 0, Math.PI * 2);
+        c.ellipse(x, y, y === -37 ? 3.5 : 2.2, 4, 0, 0, Math.PI * 2);
         c.strokeStyle = '#22150d';
         c.lineWidth = 3.5;
         c.stroke();
@@ -78,7 +78,7 @@ export function shopSign(scene: Phaser.Scene, at: Point, role: Role) {
     }
 
     const board = new Path2D(
-      `M${-w} -8l8 -9H-18L0 -20L18 -17H${w - 8}l8 9v16l-8 9H18L0 20L-18 17H${8 - w}l-8 -9Z`,
+      `M${-w} -10q8 0 10 -10H-23Q-7 -20 0 -26Q7 -20 23 -20H${w - 10}q2 10 10 10v20q-8 0 -10 10H23Q7 20 0 26Q-7 20 -23 20H${10 - w}q-2 -10 -10 -10Z`,
     );
     const grain = c.createLinearGradient(0, -18, 0, 18);
     grain.addColorStop(0, '#98532b');
@@ -106,12 +106,31 @@ export function shopSign(scene: Phaser.Scene, at: Point, role: Role) {
       c.stroke(new Path2D(`M${-w} ${i}q${w / 2} ${Math.sin(i) * 6} ${w} 0t${w} 0`));
     }
     c.restore();
+    // Латунная окантовка, резьба и парные вставки в цвет эмали.
+    c.save();
+    c.scale((w - 3) / w, 0.85);
+    c.strokeStyle = '#efba68a3';
+    c.lineWidth = 0.9;
+    c.stroke(board);
+    c.restore();
+    for (const side of [1, -1]) {
+      c.save();
+      c.scale(1, side);
+      c.fillStyle = metal;
+      c.fill(new Path2D('M-29 16Q-9 17 0 13Q9 17 29 16Q9 17 0 23Q-9 17 -29 16Z'));
+      c.fillStyle = enamel;
+      c.fill(new Path2D('M-4 17L0 15L4 17L0 20Z'));
+      c.restore();
+    }
     c.fillStyle = metal;
-    c.fill(new Path2D(`M${w - 10} -6l4 6l-4 6l-4 -6Z`));
+    c.fill(new Path2D(`M${w - 12} -9l5 9l-5 9l-5 -9Z`));
+    c.fillStyle = enamel;
+    c.fill(new Path2D(`M${w - 12} -5l3 5l-3 5l-3 -5Z`));
 
     // Эмаль и золотой знак ремесла.
     c.save();
-    c.translate(20 - w, 0);
+    c.translate(22 - w, 0);
+    c.scale(1.15, 1.15);
     c.beginPath();
     c.arc(0, 0, 17, 0, Math.PI * 2);
     const glaze = c.createRadialGradient(-5, -7, 1, 0, 0, 18);
@@ -139,13 +158,13 @@ export function shopSign(scene: Phaser.Scene, at: Point, role: Role) {
     c.restore();
 
     const title = HOUSE_NAMES[role];
-    c.font = 'bold 21px Georgia, "Times New Roman", serif';
+    c.font = 'bold 24px Georgia, "Times New Roman", serif';
     c.textAlign = 'center';
     c.lineWidth = 2.4;
     c.strokeStyle = '#25130d';
-    c.strokeText(title, 12, 6, w * 2 - 62);
+    c.strokeText(title, 13, 7, w * 2 - 69);
     c.fillStyle = '#ffedbd';
-    c.fillText(title, 12, 6, w * 2 - 62);
+    c.fillText(title, 13, 7, w * 2 - 69);
     c.restore();
     texture.refresh();
   }
@@ -153,7 +172,7 @@ export function shopSign(scene: Phaser.Scene, at: Point, role: Role) {
     .image(at.x, at.y + offset - 6, key)
     .setScale(0.5)
     .setDepth(12);
-  const glint = warmLight(scene, at.x + w - 10, at.y + offset)
+  const glint = warmLight(scene, at.x + w - 12, at.y + offset)
     .setDisplaySize(30, 38)
     .setAlpha(0)
     .setDepth(12.1);

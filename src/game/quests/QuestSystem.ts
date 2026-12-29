@@ -44,6 +44,7 @@ export class QuestSystem {
       const before = stats(journey.profile);
       journey.profile.challengeRanks[q.id] = Math.min(8, journey.profile.challengeRanks[q.id] + 1);
       q.sparksEarned = TRIAL_SPARKS;
+      this.context.telemetry.record('trial_completed', {});
       journey.profile.skillPoints += q.sparksEarned;
       const weapon = uniqueReward(region, q.id);
       if (weapon) this.awardWeapon(weapon);

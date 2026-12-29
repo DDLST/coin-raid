@@ -38,6 +38,29 @@ export class ActorRenderer {
     this.objects.drawProjectiles();
     this.objects.drawCollectibles();
     this.context.weather.drawWeather();
+    // The gold chevron tracks the hero even through a dense volley.
+    const { worldState } = this.context;
+    const shield =
+      worldState.area === 'biome' &&
+      worldState.enemies.find((e) => e.region === worldState.regionIndex && e.legend)?.legend;
+    if (shield) {
+      const strength = Math.min(1, shield.elapsed * 3);
+      const x = visuals.player.x,
+        y = visuals.player.y - 52 + 2 * Math.sin(visuals.animationTime * 4);
+      for (const edge of [true, false]) {
+        visuals.combatInk.lineStyle(
+          edge ? 7 : 3,
+          edge ? 0x102433 : 0xffe9a1,
+          strength * (edge ? 0.85 : 1),
+        );
+        visuals.combatInk
+          .beginPath()
+          .moveTo(x - 9, y - 5)
+          .lineTo(x, y + 1)
+          .lineTo(x + 9, y - 5)
+          .strokePath();
+      }
+    }
     for (let i = visuals.attackImageCursor; i < visuals.attackImages.length; i++) {
       visuals.attackImages[i].setVisible(false);
     }

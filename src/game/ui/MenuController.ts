@@ -2,6 +2,7 @@ import {
   ARMORS,
   GAME_CONFIG,
   GAME_VERSION,
+  MASTERY_SEALS,
   REGIONS,
   SESSION_OVERLAYS,
   SKILL_TREE,
@@ -9,6 +10,7 @@ import {
   ULTIMATE_MAX,
   WEAPONS,
 } from '../Constants';
+import { isVK } from '../core/Platform';
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { armorFor, MASTERY_BRANCHES, weaponFor } from '../progression/PlayerProgression';
@@ -73,6 +75,7 @@ export class MenuController {
           ? 'Журнал испытаний'
           : 'Путешествие';
     this.context.element('menu-wallet').textContent = `◈ ${journey.profile.coins}`;
+    this.context.element('region-budget').textContent = this.context.economy.budgetText(true);
     for (const tab of [
       'overview',
       'equipment',
@@ -110,6 +113,16 @@ export class MenuController {
     this.context.element<HTMLInputElement>('telemetry-enabled').checked = telemetry.enabled;
     this.context.element<HTMLButtonElement>('telemetry-export').disabled = telemetry.count === 0;
     this.context.element<HTMLButtonElement>('telemetry-clear').disabled = telemetry.count === 0;
+    if (isVK) {
+      const report = telemetry.summary();
+      const cleared = report.regions.reduce((sum, r) => sum + r.clears, 0);
+      const deaths = report.regions.reduce((sum, r) => sum + r.deaths, 0);
+      const survived = report.regions.reduce((sum, r) => sum + r.survived, 0);
+      this.context.element('telemetry-export').textContent = 'Скачать сводку JSON';
+      this.context.element('telemetry-status').textContent =
+        `События в этой вкладке · ${report.events_count}/500. Зачистки · ${cleared}. Щиты пережиты · ${survived}. Смерти · ${deaths}. Игра никому не отправляет журнал. В сводке только статистика без идентификаторов.`;
+      return;
+    }
     this.context.element('telemetry-status').textContent =
       `Событий в этой вкладке: ${telemetry.count}. Журнал хранится в браузере.`;
   }
@@ -139,12 +152,11 @@ export class MenuController {
         const known = journey.profile.skills.includes(s.id);
         const purchased = journey.profile.unlockedSkills.includes(s.id);
         const disabled = journey.profile.disabledSkills.includes(s.id);
-        const price = 0;
         const previous = SKILL_TREE.find((p) => p.style === style && p.tier === s.tier - 1);
         const locked =
           seals < s.seals || (!!previous && !journey.profile.skills.includes(previous.id));
-        const afford = journey.profile.coins >= price && journey.profile.skillPoints >= s.points;
-        return `<article class="skill-card ${known ? 'complete' : ''}"><div><b>${s.key}</b><strong>${s.name}</strong></div><p>${s.description}</p><small>${known ? `${s.points} искр вложено · ${disabled ? 'снят с панели' : 'клавиша ' + s.key}` : `${s.seals} печатей · ${s.points} искр`}</small><button ${known ? 'data-skill-toggle' : 'data-skill'}="${s.id}" ${!known && (locked || !afford) ? 'disabled' : ''}>${known ? (disabled ? 'Вставить в панель' : 'Убрать из панели') : locked ? 'Ветка пока закрыта' : purchased ? 'Вложить искры' : 'Изучить'}</button></article>`;
+        const afford = journey.profile.skillPoints >= s.points;
+        return `<article class="skill-card ${known ? 'complete' : ''}"><div><b>${s.key}</b><strong>${s.name}</strong></div><p>${s.description}</p><small>${known ? `Вложено ${s.points} ✦ · ${disabled ? 'снят с панели' : 'клавиша ' + s.key}` : `Печати ${Math.min(seals, s.seals)}/${s.seals} · ${s.points} ✦`}</small><button ${known ? 'data-skill-toggle' : 'data-skill'}="${s.id}" ${!known && (locked || !afford) ? 'disabled' : ''}>${known ? (disabled ? 'Вставить в панель' : 'Убрать из панели') : seals < s.seals ? 'Нужны печати' : locked ? 'Нужен прошлый приём' : !afford ? 'Нужны искры' : purchased ? 'Вложить искры' : 'Изучить'}</button></article>`;
       })
       .join('');
   }
@@ -179,10 +191,16 @@ export class MenuController {
     this.context.element('branch-description').textContent =
       `${bonus(level)}${level < 3 ? ' → ' + bonus(level + 1) : ''} ${branch.effect}`;
     const action = this.context.element<HTMLButtonElement>('learn-mastery');
-    action.disabled = level >= 3 || cost > profile.skillPoints;
+    const gate = MASTERY_SEALS[level];
+    const locked = this.context.seals() < gate;
+    action.disabled = level >= 3 || locked || cost > profile.skillPoints;
     action.dataset.mastery = branch.id;
     action.textContent =
-      level >= 3 ? 'Максимум' : `${action.disabled ? 'Нужно' : 'Улучшить'} · ${cost} ✦`;
+      level >= 3
+        ? 'Максимум'
+        : locked
+          ? `Печати ${this.context.seals()}/${gate} · ${cost} ✦`
+          : `${action.disabled ? 'Нужно' : 'Улучшить'} · ${cost} ✦`;
   }
 
   renderEquipment(): void {

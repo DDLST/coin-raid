@@ -10,8 +10,8 @@
       content="Осколки души. Лис, духовное оружие, туман, нежить и костры. Сюжетная браузерная игра с клавиатурой, мышью и сенсорным управлением."
     />
     <title>Осколки души</title>
-    <script type="module" crossorigin src="./assets/index-DkC39UFO.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-C1Fo7otQ.css">
+    <script type="module" crossorigin src="./assets/index-DY5T8eyY.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-D1oqHskY.css">
   </head>
   <body class="at-title">
     <main id="app">
@@ -233,6 +233,7 @@
                 ><span id="weapon-label">Оружие разрушено</span
                 ><span id="flask-count">Фляги: 2</span><span id="weather-label">Ясно</span>
               </div>
+              <p id="region-budget" class="objective"></p>
               <p id="region-lore" class="lore"></p>
               <section id="blessing" hidden aria-labelledby="blessing-title">
                 <div>
@@ -314,7 +315,8 @@
                   <button id="learn-mastery" type="button"></button>
                 </div>
                 <p class="tree-hint">
-                  Искры дают боссы и испытания. Мастерство действует до конца путешествия.
+                  За хранителя дают 3 искры, за испытание ещё 2. Вторая ступень требует 2 печати,
+                  третья — 5.
                 </p>
               </div>
               <div id="moves-panel" hidden>
@@ -333,19 +335,21 @@
               <div id="quest-items" class="quest-items"></div>
             </section>
             <section id="menu-achievements" class="menu-content" hidden>
-              <p id="achievement-progress" class="objective"></p>
+              <div class="achievement-controls">
+                <p id="achievement-progress" class="objective"></p>
+                <div class="equipment-pager">
+                  <button id="achievement-prev" aria-label="Предыдущие достижения">←</button
+                  ><span id="achievement-page">1 / 7</span
+                  ><button id="achievement-next" aria-label="Следующие достижения">→</button>
+                </div>
+              </div>
               <progress
                 id="achievement-meter"
-                max="8"
+                max="26"
                 value="0"
-                aria-label="Разорванные печати"
+                aria-label="Полученные достижения"
               ></progress>
               <div id="achievement-items" class="achievement-items"></div>
-              <div class="equipment-pager">
-                <button id="achievement-prev" aria-label="Предыдущие достижения">←</button
-                ><span id="achievement-page">1 / 4</span
-                ><button id="achievement-next" aria-label="Следующие достижения">→</button>
-              </div>
             </section>
             <section id="menu-settings" class="menu-content" hidden>
               <div class="audio-settings">
@@ -447,6 +451,7 @@
             ><button id="tab-supplies">Лечение</button
             ><button id="tab-growth">HP и выносливость</button>
           </nav>
+          <p id="shop-budget" class="shop-message"></p>
           <div id="shop-items" class="shop-items"></div>
           <div class="shop-pager">
             <button id="shop-prev" aria-label="Предыдущие товары">←</button

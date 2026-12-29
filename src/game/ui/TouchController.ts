@@ -1,4 +1,4 @@
-import { SKILL_TREE, ULTIMATE_MAX } from '../Constants';
+import { LESSONS, SKILL_TREE, ULTIMATE_MAX } from '../Constants';
 import type { GameScene } from '../GameScene';
 import { weaponFor } from '../progression/PlayerProgression';
 import { type Point } from '../world/Navigation';
@@ -154,7 +154,15 @@ export class TouchController {
 
   sync(): void {
     document.body.classList.toggle('touch-mode', this.enabled);
-    document.body.classList.toggle('inside-house', this.context.worldState.area === 'interior');
+    const area = this.context.worldState.area;
+    document.body.classList.toggle('inside-house', area === 'interior');
+    document.body.classList.toggle(
+      'at-village-door',
+      this.context.ui.nearestHouse >= 0 &&
+        (area === 'village' ||
+          (area === 'tutorial' &&
+            LESSONS[this.context.journey.lessonIndex]?.event === 'smith_shop')),
+    );
     const visible = this.enabled && this.context.flow.playing;
     this.context.element('touch-controls').hidden = !visible;
     if (!visible) this.reset();
