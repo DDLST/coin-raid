@@ -22,6 +22,7 @@ export class SaveSystem {
   }
   initialize(): void {
     this.context.journey.saved = saves.read();
+    saves.inJourney = () => this.context.flow.state !== 'ready';
     saves.changed = () => this.refreshSaveUI();
   }
   remove(slot: Slot): void {
@@ -33,6 +34,10 @@ export class SaveSystem {
   }
   refreshSaveUI(): void {
     const { journey, flow } = this.context;
+    if (flow.state === 'ready') {
+      journey.saved = saves.read();
+      saves.reviewAtTitle();
+    }
     const loading = this.interiorLoadRevision === flow.revision;
     const canPersist = this.canPersist;
     this.context.element('save-button').hidden = !canPersist;

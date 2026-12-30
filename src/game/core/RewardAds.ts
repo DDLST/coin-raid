@@ -1,3 +1,4 @@
+import { closeDialog, isDialogOpen, openDialog } from '../ui/Dialog';
 import type { GameScene } from '../GameScene';
 import bridge from '@vkontakte/vk-bridge';
 import { blockGame, isVK } from './Platform';
@@ -107,7 +108,7 @@ export class RewardAds {
 // The dialog lives outside the inert game. Only VK can close its native player.
 export async function waitForReward(game: GameScene, source: 'camp' | 'bonus') {
   const panel = game.element<HTMLDialogElement>('ad-wait');
-  if (panel.open || !panel.showModal) return 'unconfirmed';
+  if (isDialogOpen(panel)) return 'unconfirmed';
   const skip = game.element<HTMLButtonElement>('ad-skip');
   const controller = new AbortController();
   const cancel = (event?: Event) => {
@@ -120,7 +121,7 @@ export async function waitForReward(game: GameScene, source: 'camp' | 'bonus') {
   panel.addEventListener('cancel', cancel);
   game.events.once('shutdown', shutdown);
   try {
-    panel.showModal();
+    openDialog(panel);
     const ok = await game.rewardAds.show(controller.signal);
     if (controller.signal.aborted) return 'skipped';
     return ok ? 'granted' : 'unconfirmed';
@@ -130,6 +131,6 @@ export async function waitForReward(game: GameScene, source: 'camp' | 'bonus') {
     game.events.off('shutdown', shutdown);
     skip.removeEventListener('click', cancel);
     panel.removeEventListener('cancel', cancel);
-    if (panel.open) panel.close();
+    closeDialog(panel);
   }
 }

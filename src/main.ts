@@ -2,6 +2,7 @@ import './style.css';
 import { isVK } from './game/core/Platform';
 import './grove.css';
 import './title.css';
+import { bindSaveConflict } from './game/ui/SaveConflict';
 import { bindTitlePanel } from './game/ui/TitlePanel';
 import { GAME_VERSION } from './game/Constants';
 import { ForestAudio } from './game/audio/GameAudio';
@@ -110,7 +111,11 @@ document.getElementById('menu-version')!.textContent = isVK
 bindMetrikaSettings();
 const attachAudio = bindTitlePanel(saves.read()?.audio);
 saves.changed = () => {
-  if (!started) titleStatus.textContent = saves.notice;
+  if (!started) {
+    titleStatus.textContent = saves.notice;
+    refreshStartButtons();
+    saves.reviewAtTitle();
+  }
 };
 refreshStartButtons();
 newButton.addEventListener('click', () => void start('new'));
@@ -122,3 +127,5 @@ document.getElementById('exit-button')?.addEventListener('click', () => {
     titleStatus.textContent = 'Чтобы выйти, закрой эту вкладку браузера.';
   }
 });
+
+if (isVK) bindSaveConflict();

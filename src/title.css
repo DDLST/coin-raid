@@ -249,9 +249,6 @@
   body.touch-mode .game-hud:has(~ #training-panel:not([hidden])) .vital-row {
     gap: 3px;
   }
-  body.touch-mode .game-hud:has(~ #training-panel:not([hidden])) .vital-row strong {
-    width: 52px;
-  }
   body.touch-mode .game-hud:has(~ #training-panel:not([hidden])) .journey-indicator {
     /* Номер урока уже есть в заголовке подсказки под шкалами. */
     display: none;
@@ -307,8 +304,13 @@ body:not(.at-title) #game-age {
   #menu-settings .audio-settings {
     gap: 6px;
   }
-  #menu-settings .audio-settings label {
-    min-height: 32px;
-    font-size: 13px;
-  }
+}
+#menu-settings .audio-settings label {
+  min-height: 32px;
+  font-size: 13px;
+}
+#menu-settings button,
+.confirm-actions button,
+.story-actions button {
+  font-size: 13px;
 }

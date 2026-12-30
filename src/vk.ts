@@ -2,6 +2,7 @@ import './style.css';
 import './grove.css';
 import './revival.css';
 import './legend.css';
+import './game/ui/Dialog';
 import bridge from '@vkontakte/vk-bridge';
 import { within } from './game/persistence/VkStorage';
 import { bindAccount, blockGame } from './game/core/Platform';

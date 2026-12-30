@@ -1,3 +1,4 @@
+import { closeDialog, isDialogOpen, openDialog } from './Dialog';
 import { DEFAULT_AUDIO } from '../Constants';
 import { type AudioSettings, type ForestAudio } from '../audio/GameAudio';
 import {
@@ -69,7 +70,7 @@ export function bindTitlePanel(initial: AudioSettings = DEFAULT_AUDIO) {
   node('title-touch').addEventListener('click', () => controls(true));
   node('title-keys').addEventListener('click', () => controls(false));
   const open = (guide: boolean) => {
-    if (dialog.open) return;
+    if (isDialogOpen(dialog)) return;
     status.textContent = '';
     current = preferredAudio(active?.settings ?? initial);
     refresh();
@@ -77,12 +78,12 @@ export function bindTitlePanel(initial: AudioSettings = DEFAULT_AUDIO) {
     node('panel-title').textContent = guide ? 'Управление' : 'Настройки';
     node('title-bindings').hidden = !guide;
     node('title-sound').hidden = guide;
-    dialog.showModal();
+    openDialog(dialog);
     dialog.querySelector('.panel-scroll')!.scrollTop = 0;
   };
   node('title-settings').addEventListener('click', () => open(false));
   node('title-guide').addEventListener('click', () => open(true));
-  node('title-close').addEventListener('click', () => dialog.close());
+  node('title-close').addEventListener('click', () => closeDialog(dialog));
   node('title-tools').hidden = false;
   return (instance?: ForestAudio) => {
     active = instance;

@@ -1,0 +1,39 @@
+/* Unknown <dialog> elements have no built-in closed state on old WebViews. */
+dialog:not([open]) {
+  display: none !important;
+}
+.dialog-shade {
+  position: fixed;
+  z-index: 1000;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px;
+  padding: calc(9px + env(safe-area-inset-top)) calc(9px + env(safe-area-inset-right))
+    calc(9px + env(safe-area-inset-bottom)) calc(9px + env(safe-area-inset-left));
+  background: #030e12c7;
+  backdrop-filter: blur(3px);
+  overscroll-behavior: contain;
+}
+.dialog-shade > dialog[open] {
+  position: static;
+  display: block;
+  margin: auto;
+  min-height: 0;
+  max-height: 100% !important;
+  max-width: 100% !important;
+}
+
+/* A native tap colour can linger above the next dialog on Android. */
+#title-tools button,
+dialog button {
+  -webkit-tap-highlight-color: transparent;
+}
+#title-tools button:active,
+#title-panel button:active {
+  filter: brightness(1.15);
+}

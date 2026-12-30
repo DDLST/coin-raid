@@ -235,6 +235,170 @@ try {
   console.log(
     'VK: full wipe, both banks, local and session data, pending wipe/retry, stale devices and queued writes OK',
   );
+  // Two copies of the same slot diverge. A restart must not silently prefer the
+  // device with a later clock, nor upload the local snapshot before confirmation.
+  const seed = await device('610');
+  seed.save('manual', make(10));
+  await seed.settled();
+  const second = await device('610', 'phone');
+  seed.save('manual', make(99));
+  await seed.settled();
+  const saved99 = remote.get('os2_610');
+  second.save('manual', make(11));
+  await second.settled();
+  assert.equal(remote.get('os2_610'), saved99);
+  assert.equal(await second.confirmed(), false);
+  assert.deepEqual(second.conflicts, ['manual']);
+  const restartedPhone = await device('610', 'phone');
+  assert.equal(restartedPhone.comparison('manual', 'device').save.profile.coins, 11);
+  assert.equal(restartedPhone.comparison('manual', 'vk').save.profile.coins, 99);
+  assert.equal(await restartedPhone.resolveConflicts({}), false);
+  assert.equal(restartedPhone.save('manual', make(12)), false);
+  assert.equal(remote.get('os2_610'), saved99);
+  assert.equal(await restartedPhone.resolveConflicts({ manual: 'vk' }), true);
+  assert.equal(remote.get('os2_610'), saved99);
+  assert.equal((await device('610', 'phone')).read().profile.coins, 99);
+  // A third device changes the remote head while the chooser is on screen.
+  seed.save('manual', make(101));
+  await seed.settled();
+  restartedPhone.save('manual', make(13));
+  await restartedPhone.settled();
+  seed.save('manual', make(102));
+  await seed.settled();
+  assert.equal(await restartedPhone.resolveConflicts({ manual: 'device' }), false);
+  assert.equal(restartedPhone.reviewOutdated, true);
+  const currentPhone = await device('610', 'phone');
+  assert.equal(currentPhone.comparison('manual', 'vk').save.profile.coins, 102);
+  offline = true;
+  assert.equal(await currentPhone.resolveConflicts({ manual: 'device' }), false);
+  assert.equal(currentPhone.comparison('manual', 'device').save.profile.coins, 13);
+  offline = false;
+  const win = currentPhone.resolveConflicts({ manual: 'device' });
+  assert.equal(await currentPhone.resolveConflicts({ manual: 'vk' }), false);
+  assert.equal(await win, true);
+  assert.equal((await device('610')).read().profile.coins, 13);
+
+  // A manual save and a checkpoint modified independently merge without a prompt.
+  const desk = await device('611');
+  desk.save('manual', make(7));
+  desk.save('auto', make(8));
+  await desk.settled();
+  const mobile = await device('611', 'phone');
+  offline = true;
+  mobile.save('auto', make(9));
+  await mobile.settled();
+  offline = false;
+  desk.save('manual', make(20));
+  await desk.settled();
+  const merged = await device('611', 'phone');
+  assert.deepEqual(merged.conflicts, []);
+  assert.equal(merged.read('auto').profile.coins, 9);
+  assert.equal(merged.read('manual').profile.coins, 20);
+  const independent = await device('611', 'other');
+  assert.equal(independent.read('auto').profile.coins, 9);
+  assert.equal(independent.read('manual').profile.coins, 20);
+
+  // Discovering a conflict during a fight must not interrupt play or prevent
+  // the next checkpoint from reaching the local cache.
+  const home = await device('614');
+  home.save('auto', make(12));
+  await home.settled();
+  const battle = await device('614', 'phone');
+  battle.inJourney = () => true;
+  home.save('auto', make(70));
+  await home.settled();
+  battle.save('auto', make(20));
+  await battle.settled();
+  assert.deepEqual(battle.conflicts, ['auto']);
+  assert.equal(battle.save('auto', make(25)), true);
+  await battle.settled();
+  battle.inJourney = () => false;
+  assert.equal(battle.comparison('auto', 'device').save.profile.coins, 25);
+  assert.equal(battle.comparison('auto', 'vk').save.profile.coins, 70);
+  assert.equal(battle.canPersist, false);
+  assert.equal(await battle.resolveConflicts({ auto: 'device' }), true);
+  assert.equal((await device('614')).read().profile.coins, 25);
+
+  // A deletion has its own timestamp. Deleting a slot and playing it offline
+  // on the other device must require a choice, even when its clock is behind.
+  const beforeDeletion = await device('611');
+  offline = true;
+  merged.save('manual', make(50));
+  merged.save('auto', make(51));
+  await merged.settled();
+  offline = false;
+  beforeDeletion.save('manual', null);
+  beforeDeletion.save('auto', make(81));
+  await beforeDeletion.settled();
+  const departed = await device('611', 'phone');
+  assert.deepEqual(departed.conflicts, ['manual', 'auto']);
+  assert.equal(departed.comparison('manual', 'vk').save, null);
+  assert.equal(await departed.resolveConflicts({ manual: 'vk' }), false);
+  assert.equal(await departed.resolveConflicts({ manual: 'vk', auto: 'device' }), true);
+  assert.equal((await device('611')).read('manual'), null);
+  assert.equal((await device('611')).read('auto').profile.coins, 51);
+
+  // Saving a small sync marker may succeed even though the full snapshot cannot fit.
+  const limited = await device('612');
+  limited.save('manual', make(10));
+  await limited.settled();
+  const writer = await device('612', 'phone');
+  writer.save('manual', make(99));
+  await writer.settled();
+  globalThis.localStorage = {
+    ...browser,
+    setItem(key, value) {
+      if (key === 'pc612m') throw new Error('Quota exceeded');
+      browser.setItem(key, value);
+    },
+  };
+  assert.equal((await device('612')).read('manual').profile.coins, 99);
+  globalThis.localStorage = browser;
+  const limitedRetry = await device('612');
+  assert.deepEqual(limitedRetry.conflicts, ['manual']);
+  assert.equal((await device('612', 'reader')).read().profile.coins, 99);
+  assert.equal(await limitedRetry.resolveConflicts({ manual: 'vk' }), true);
+  remote.set('os2_612', '');
+  const missing = await device('612');
+  assert.equal(missing.read().profile.coins, 99);
+  assert.deepEqual(missing.conflicts, ['manual']);
+  assert.equal(await missing.resolveConflicts({ manual: 'device' }), true);
+  assert.equal((await device('612', 'other')).read().profile.coins, 99);
+
+  // Model two VK writes both passing their pre-write check before either put.
+  const firstWriter = await device('613');
+  firstWriter.save('manual', make(5));
+  await firstWriter.settled();
+  const lastWriter = await device('613', 'phone');
+  const ordinaryRequest = globalThis.testStorage;
+  let release,
+    passed = false;
+  globalThis.testStorage = async (method, args) => {
+    if (method === 'VKWebAppStorageSet' && !passed) {
+      if (!release)
+        await new Promise((resolve) => {
+          release = resolve;
+        });
+      else {
+        passed = true;
+        release();
+        await new Promise((resolve) => setTimeout(resolve, 20));
+      }
+    }
+    return ordinaryRequest(method, args);
+  };
+  firstWriter.save('manual', make(80));
+  lastWriter.save('manual', make(90));
+  await Promise.all([firstWriter.settled(), lastWriter.settled()]);
+  globalThis.testStorage = ordinaryRequest;
+  const copies = await Promise.all([device('613'), device('613', 'phone')]);
+  const diverged = copies.find((copy) => copy.conflicts.length);
+  assert.ok(diverged);
+  assert.deepEqual(new Set(copies.map((copy) => copy.read().profile.coins)), new Set([80, 90]));
+  assert.equal(await diverged.resolveConflicts({ manual: 'vk' }), true);
+  console.log(
+    'VK: restart, explicit choice, stale decisions, independent slots, deletion, quota, empty response and concurrent writes OK',
+  );
   const { GameStateSystem } = await load('core/GameStateSystem');
   const { MenuController } = await load('ui/MenuController');
   const flow = new GameStateSystem();

@@ -1,3 +1,4 @@
+import { closeDialog, openDialog } from '../ui/Dialog';
 import { stats } from '../combat/CombatRules';
 import { isVK } from '../core/Platform';
 import { waitForReward } from '../core/RewardAds';
@@ -34,7 +35,7 @@ function choose(game: GameScene, check: Promise<boolean>, valid: () => boolean):
       observer.disconnect();
       events.abort();
       game.events.off('shutdown', close);
-      if (panel.open) panel.close();
+      closeDialog(panel);
       resolve(result);
     }
     function close() {
@@ -121,7 +122,7 @@ function choose(game: GameScene, check: Promise<boolean>, valid: () => boolean):
     );
     status('waiting');
     try {
-      panel.showModal();
+      openDialog(panel);
       void checkAd(0, check);
     } catch {
       finish('unavailable');
@@ -131,13 +132,7 @@ function choose(game: GameScene, check: Promise<boolean>, valid: () => boolean):
 
 export function prepareRevival(game: GameScene): Promise<boolean> | undefined {
   const { worldState, journey } = game;
-  if (
-    !isVK ||
-    !game.rewards.revivalEnabled ||
-    worldState.area !== 'biome' ||
-    typeof HTMLDialogElement === 'undefined'
-  )
-    return;
+  if (!isVK || !game.rewards.revivalEnabled || worldState.area !== 'biome') return;
   const area = journey.progress[worldState.regionIndex];
   if (!area || area.cleared || area.bossDead || area.revivalUsed) return;
   return game.rewardAds.check(true);

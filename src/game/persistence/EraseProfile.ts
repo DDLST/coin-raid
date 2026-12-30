@@ -1,3 +1,4 @@
+import { closeDialog, isDialogOpen, openDialog } from '../ui/Dialog';
 import '../../erase.css';
 import { account } from '../core/Platform';
 import { saves } from './SaveSlots';
@@ -38,16 +39,16 @@ export function mountEraseProfile() {
   function leave() {
     if (busy) return;
     if (reload) location.reload();
-    else dialog.close();
+    else closeDialog(dialog);
   }
-  open.addEventListener('click', () => dialog.showModal());
+  open.addEventListener('click', () => openDialog(dialog));
   cancel.addEventListener('click', leave);
   dialog.addEventListener('cancel', (event) => {
     event.preventDefault();
     leave();
   });
   confirm.addEventListener('click', async () => {
-    if (busy || !dialog.open || confirm.hidden) return;
+    if (busy || !isDialogOpen(dialog) || confirm.hidden) return;
     busy = true;
     reload = true;
     confirm.disabled = cancel.disabled = true;
@@ -79,6 +80,6 @@ export function mountEraseProfile() {
     body.textContent =
       'Пока очистка не завершена, игра не сохраняет прогресс. Повтори удаление сейчас или в настройках главного меню.';
     confirm.textContent = 'Повторить';
-    dialog.showModal();
+    openDialog(dialog);
   }
 }

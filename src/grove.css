@@ -32,11 +32,12 @@
 }
 .game-hud .vital-row > span {
   color: var(--gold);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 700;
 }
 .game-hud .vital-row > strong {
-  font-size: 11px;
+  color: var(--parchment);
+  font-size: 13px;
   white-space: nowrap;
   width: 62px;
 }
@@ -251,6 +252,17 @@
 .touch-actions button:disabled {
   opacity: 0.7;
 }
+/* На телефоне о готовности сообщает сама кнопка, без подсказки клавиши R. */
+body.touch-mode #ultimate-ready {
+  display: none;
+}
+.touch-actions [data-touch-action='ultimate']:enabled {
+  border-color: #ffdf91;
+  color: #ffebae;
+  box-shadow:
+    inset 0 0 9px #efbb474d,
+    0 0 7px #f8d37390;
+}
 #touch-attack {
   background: linear-gradient(135deg, #f4ce8b, #c38742);
   border-color: #ffe7b1;
@@ -324,9 +336,9 @@ body.touch-mode #achievement-banner small {
 }
 .modal-heading .eyebrow,
 .trial-detail .eyebrow {
-  color: #ddbd7c;
-  font-size: 10px;
-  letter-spacing: 0.13em;
+  color: #efd198;
+  font-size: 12px;
+  letter-spacing: 0.07em;
 }
 #shop-wallet,
 #menu-wallet {
@@ -856,9 +868,6 @@ body.touch-mode #achievement-banner small {
   .game-hud .hero-hud {
     width: min(225px, 30vw);
   }
-  .game-hud .tiny-status {
-    font-size: 11px;
-  }
   .journey-indicator {
     padding: 6px 11px;
   }
@@ -891,12 +900,7 @@ body.touch-mode #achievement-banner small {
     line-height: 13px;
   }
   .game-hud .vital-row > span {
-    font-size: 9px;
-    width: 14px;
-  }
-  .game-hud .vital-row > strong {
-    font-size: 9px;
-    width: 46px;
+    width: 18px;
   }
   .game-hud .hp {
     height: 7px;
@@ -921,7 +925,8 @@ body.touch-mode #achievement-banner small {
     display: flex;
     flex-direction: column;
     gap: 2px;
-    font-size: 10px;
+    font-size: 12px;
+    line-height: 1.1;
     max-width: 100%;
     white-space: normal;
   }
@@ -935,11 +940,6 @@ body.touch-mode #achievement-banner small {
     width: 44px;
     height: 44px;
     margin: 0;
-  }
-  #mastery-count {
-    font-size: 10px;
-    line-height: 15px;
-    min-width: 17px;
   }
   #guide-dock {
     left: 7px;
@@ -961,9 +961,6 @@ body.touch-mode #achievement-banner small {
   .menu-modal .modal-heading h2 {
     font-size: 23px;
     margin: 2px 0 6px;
-  }
-  .modal-heading .eyebrow {
-    font-size: 9px;
   }
   .menu-tabs {
     display: grid;
@@ -1050,9 +1047,6 @@ body.touch-mode #achievement-banner small {
   .shop-card.item-card button {
     font-size: 12px;
   }
-  .item-stats span {
-    font-size: 10px;
-  }
   .item-stats b {
     font-size: 13px;
   }
@@ -1082,7 +1076,7 @@ body.touch-mode #achievement-banner small {
   }
   .boss-hud #boss-name,
   .boss-hud #boss-hp-text {
-    font-size: 11px;
+    font-size: 12px;
   }
 }
 @media (max-height: 550px) and (orientation: landscape) {
@@ -1106,12 +1100,6 @@ body.touch-mode #achievement-banner small {
   }
   .game-hud .journey-indicator {
     padding: 5px 9px;
-  }
-  .game-hud .tiny-status {
-    font-size: 11px;
-  }
-  .game-hud .vital-row > strong {
-    font-size: 10px;
   }
   .menu-modal,
   .shop-modal {
@@ -1435,7 +1423,7 @@ body.touch-mode #achievement-banner small {
     font-size: 13px;
   }
   #trial-task {
-    font-size: 11px;
+    font-size: 12px;
   }
   #trial-clock {
     font-size: 14px;
@@ -1481,12 +1469,13 @@ body.at-title #trial-track {
     pointer-events: none;
   }
   body.touch-mode #trial-track {
-    width: min(178px, 24vw);
+    width: min(182px, 34vw);
     right: max(7px, env(safe-area-inset-right));
   }
 }
 @media (max-height: 520px) and (max-width: 700px) and (orientation: landscape) {
   body:has(#training-panel:not([hidden])) #trial-track {
+    width: min(178px, 24vw);
     top: calc(58px + env(safe-area-inset-top));
   }
 }
@@ -1536,9 +1525,9 @@ body.touch-mode #mastery-button {
 }
 body.touch-mode #mastery-count {
   right: 0;
-  font-size: 10px;
-  line-height: 14px;
-  min-width: 14px;
+  font-size: 12px;
+  line-height: 16px;
+  min-width: 16px;
   bottom: 1px;
 }
 @media (max-width: 700px), (max-height: 520px) {
@@ -1566,18 +1555,56 @@ body.touch-mode #mastery-count {
     bottom: auto;
   }
 }
-@media (max-width: 370px) {
+/* На узком экране каждая шкала идёт под своим значением на всю ширину панели. */
+@media (max-width: 440px) and (orientation: portrait) {
+  body .game-hud,
   body.touch-mode .game-hud {
-    gap: 1px;
-    grid-template-columns: minmax(0, 1fr) 75px 44px 44px 44px;
+    gap: 2px;
+    grid-template-columns: minmax(0, 1fr) minmax(78px, 1fr) repeat(3, 44px);
   }
-  body.touch-mode .game-hud .vital-row {
-    gap: 1px;
+  body .game-hud .hero-hud,
+  body.touch-mode .game-hud .hero-hud {
+    padding: 3px 4px;
   }
-  body.touch-mode .game-hud .vital-row > strong {
-    width: 33px;
-    font-size: 8px;
-    white-space: nowrap;
+  .game-hud .vital-row {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    gap: 1px;
+    line-height: 14px;
+  }
+  .game-hud .vital-row > strong,
+  .game-hud .vital-row > span {
+    width: auto;
+    font-size: 12px;
+  }
+  .game-hud .vital-row .bar {
+    grid-row: 2;
+    grid-column: 1/-1;
+    height: 4px;
+  }
+  .game-hud .journey-indicator {
+    padding-block: 2px;
+    min-height: 49px;
+  }
+  body .game-hud .tiny-status,
+  body.touch-mode .game-hud .tiny-status {
+    font-size: clamp(11px, 3.2vw, 12px);
+  }
+  #trial-track {
+    top: calc(70px + env(safe-area-inset-top));
+  }
+  body:has(#trial-track:not([hidden])) #boss-hud {
+    top: calc(128px + env(safe-area-inset-top));
+  }
+  .item-stats {
+    flex-direction: column;
+  }
+  .item-stats span {
+    display: flex;
+    flex-direction: row-reverse;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12px;
   }
 }
 
@@ -1830,6 +1857,7 @@ body.touch-mode #interact-button {
 }
 #achievement-progress {
   margin: 0;
+  font-size: clamp(12px, 1.5vw, 14px);
   text-wrap: balance;
   color: #e7e7cf;
 }
@@ -1878,7 +1906,6 @@ body.touch-mode #interact-button {
     gap: 5px;
   }
   #achievement-progress {
-    font-size: 11px;
     line-height: 1.45;
   }
 }
@@ -1887,10 +1914,10 @@ body.touch-mode #interact-button {
     min-height: 64px;
   }
   .achievement-card p {
-    font-size: 11px;
+    font-size: 12px;
   }
   .achievement-card strong {
-    font-size: 12px;
+    font-size: 13px;
   }
 }
 

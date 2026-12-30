@@ -71,15 +71,20 @@ export class LootSystem {
       remaining,
     );
     this.context.element('loot-result').textContent = 'Эхо выбирает награду…';
+    this.context.element('loot-skip').hidden = false;
     const close = this.context.element<HTMLButtonElement>('loot-close');
     close.textContent = training ? 'Вернуться к уроку' : 'Забрать и вернуться';
+    close.hidden = true;
     close.disabled = true;
     const entries = Array.from({ length: UI_CONFIG.lootEntries }, (_, i) =>
       i === UI_CONFIG.lootWinner ? ui.loot! : roll(),
     );
     const track = this.context.element('roll-track');
     track.style.transition = 'none';
-    track.style.transform = 'translateX(0px)';
+    // Указатель остаётся над выигравшей карточкой даже после поворота телефона.
+    const width = overlay.querySelector('.roulette')?.clientWidth ?? UI_CONFIG.lootFallbackWidth;
+    track.style.left = '50%';
+    track.style.transform = `translateX(-${width / 2}px)`;
     track.innerHTML = entries
       .map(
         (item) =>
@@ -87,24 +92,29 @@ export class LootSystem {
       )
       .join('');
     void track.offsetWidth;
-    const width = overlay.querySelector('.roulette')?.clientWidth ?? UI_CONFIG.lootFallbackWidth;
     track.style.transition = UI_CONFIG.lootTransition;
-    track.style.transform = `translateX(${width / 2 - UI_CONFIG.lootWinner * UI_CONFIG.lootCellWidth - UI_CONFIG.lootCellCenter}px)`;
+    track.style.transform = `translateX(-${UI_CONFIG.lootWinner * UI_CONFIG.lootCellWidth + UI_CONFIG.lootCellCenter}px)`;
     this.context.audio.play('loot');
   }
 
-  applyLoot(): void {
+  applyLoot(skipped = false): void {
     const { hero, worldState, journey, ui } = this.context;
     const loot = ui.loot;
     if (!loot) {
       return;
     }
     ui.loot = null;
+    if (skipped) this.context.element('roll-track').style.transition = 'none';
+    this.context.element('loot-skip').hidden = true;
+    const close = this.context.element<HTMLButtonElement>('loot-close');
+    close.hidden = false;
+    // Двойное касание «Пропустить» не должно тут же закрыть результат.
+    ui.lootLeft = skipped ? 0.22 : 0;
+    close.disabled = skipped;
     const before = stats(journey.profile);
     if (worldState.area === 'tutorial') {
       this.context.element('loot-result').textContent =
         `Учебный розыгрыш · ${loot.name}. Вещи и осколки выдаются в землях.`;
-      this.context.element<HTMLButtonElement>('loot-close').disabled = false;
       return;
     }
     if (loot.kind === 'souls') {
@@ -142,16 +152,17 @@ export class LootSystem {
         ? 'Сундук пуст. Следующее эхо может быть щедрее.'
         : `Получено: ${loot.name}`;
     this.context.element('loot-result').style.color = loot.color;
-    this.context.element<HTMLButtonElement>('loot-close').disabled = false;
     this.context.audio.play(loot.kind === 'empty' ? 'empty' : 'loot');
     this.context.hud.updateHUD();
   }
 
   updateLoot(dt: number): void {
     const { ui } = this.context;
-    ui.lootLeft -= dt;
-    if (ui.lootLeft <= 0 && ui.loot) {
-      this.applyLoot();
+    if (ui.lootLeft <= 0) return;
+    ui.lootLeft = Math.max(0, ui.lootLeft - dt);
+    if (ui.lootLeft === 0) {
+      if (ui.loot) this.applyLoot();
+      else this.context.element<HTMLButtonElement>('loot-close').disabled = false;
     }
   }
 }

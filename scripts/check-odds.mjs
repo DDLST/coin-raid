@@ -9,7 +9,7 @@ const vite = await createServer({
 });
 try {
   const load = (path) => vite.ssrLoadModule('/src/game/' + path + '.ts');
-  const { REGIONS, ARMORS, WEAPONS, SKINS, UPGRADES, FIELD_INCOME, ATTRIBUTE_SEALS } =
+  const { REGIONS, ARMORS, WEAPONS, SKINS, UPGRADES, FIELD_INCOME, ATTRIBUTE_SEALS, UI_CONFIG } =
     await load('Constants');
   const { newProfile } = await load('progression/PlayerProgression');
   const { lootOdds, rollLoot } = await load('quests/LootRollRules');
@@ -64,6 +64,7 @@ try {
   const elements = {};
   const element = (id) => (elements[id] ??= { style: {}, querySelector: element });
   const journey = { profile: newProfile(), progress: [{ income: 0 }] };
+  const grants = [];
   const game = {
     journey,
     element,
@@ -72,6 +73,13 @@ try {
     visuals: { player: { x: 0, y: 0 } },
     controls: { resetInput() {} },
     flow: { transitionTo() {} },
+    economy: {
+      grantCoins(n, region, source) {
+        grants.push([n, region, source]);
+      },
+      applyEquipment() {},
+    },
+    hud: { updateHUD() {} },
     audio: { play() {} },
   };
   const system = new LootSystem(game);
@@ -87,16 +95,42 @@ try {
     return show(element('loot-odds').textContent);
   }
   assert.match(open('training'), /Награды не выдаются/);
-  system.applyLoot();
+  system.applyLoot(true);
+  system.updateLoot(UI_CONFIG.lootDuration);
   assert.deepEqual(journey.profile, newProfile());
+  assert.equal(grants.length, 0);
   game.worldState.area = 'biome';
   for (const left of [FIELD_INCOME[0], 1, 0]) {
     journey.progress[0].income = FIELD_INCOME[0] - left;
-    assert.ok(open('focus').includes((left ? 'Осколки' : 'Заряд силы') + ' 43%'));
-    assert.equal(game.ui.loot.value, Math.min(left, 40));
+    for (const skip of [false, true]) {
+      grants.length = 0;
+      assert.ok(open('focus').includes((left ? 'Осколки' : 'Заряд силы') + ' 43%'));
+      const chosen = game.ui.loot;
+      assert.equal(chosen.value, Math.min(left, 40));
+      assert.equal(element('loot-skip').hidden, false);
+      assert.equal(element('loot-close').hidden, true);
+      system.updateLoot(0.1);
+      assert.equal(grants.length, 0);
+      if (skip) {
+        system.applyLoot(true);
+        system.applyLoot(true);
+        assert.equal(element('roll-track').style.transition, 'none');
+        assert.equal(element('loot-close').disabled, true);
+        system.updateLoot(0.3);
+      } else system.updateLoot(UI_CONFIG.lootDuration);
+      assert.equal(game.ui.loot, null);
+      assert.equal(element('loot-result').textContent, 'Получено: ' + chosen.name);
+      assert.equal(element('loot-overlay').hidden, false);
+      assert.equal(element('loot-close').disabled, false);
+      assert.equal(element('loot-close').hidden, false);
+      assert.equal(element('loot-skip').hidden, true);
+      system.updateLoot(UI_CONFIG.lootDuration);
+      system.applyLoot(true);
+      assert.deepEqual(grants, [[chosen.value || 1, 0, 'chest']]);
+    }
   }
   console.log(
-    'VK chest odds: ' + rolls + ' draws, all biomes, sold-out groups, caps and tutorial OK',
+    'VK chest odds: ' + rolls + ' draws, all biomes, caps, tutorial and single payout on skip OK',
   );
 } finally {
   await vite.close();

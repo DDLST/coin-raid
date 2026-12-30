@@ -286,9 +286,9 @@ button:disabled {
 }
 .eyebrow {
   display: block;
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 700;
-  letter-spacing: 1.8px;
+  letter-spacing: 0.08em;
   color: #b9d1bc;
 }
 .modal h1,
@@ -327,7 +327,7 @@ button:disabled {
 }
 .control-hint,
 .save-note {
-  font-size: 9px !important;
+  font-size: 12px !important;
   line-height: 1.4 !important;
   color: #98b6a5 !important;
   margin: 10px 0 0 !important;
@@ -493,6 +493,10 @@ button:disabled {
 }
 .menu-modal .save-note {
   min-height: 13px;
+}
+#menu-body .detail {
+  max-width: 100%;
+  font-size: 12px !important;
 }
 .equipment-items,
 .shop-items {
@@ -836,10 +840,6 @@ button:disabled {
   .start-rules p {
     font-size: 9px;
   }
-  .control-hint,
-  .save-note {
-    font-size: 8px !important;
-  }
   .modal-heading h2 {
     font-size: 22px;
   }
@@ -860,9 +860,6 @@ button:disabled {
   }
   .region-line {
     font-size: 12px;
-  }
-  .region-line .eyebrow {
-    font-size: 7px;
   }
   .objective {
     font-size: 11px;
@@ -1025,7 +1022,6 @@ button:disabled {
     padding: 5px;
   }
   .menu-modal .detail {
-    font-size: 8px !important;
     margin: 6px 0 !important;
   }
   .guide {
@@ -1104,7 +1100,6 @@ button:disabled {
     margin-top: 7px !important;
   }
   .start-modal .save-note {
-    font-size: 7px !important;
     margin-top: 6px !important;
   }
   .modal > .secondary-button {
@@ -1159,9 +1154,6 @@ button:disabled {
   .modal-heading h2 {
     font-size: 18px;
     margin: 2px 0 6px;
-  }
-  .modal-heading .eyebrow {
-    font-size: 6px;
   }
   .modal-heading > strong {
     font-size: 16px;
@@ -1218,7 +1210,6 @@ button:disabled {
     font-size: 9px;
   }
   .menu-modal .save-note {
-    font-size: 7px !important;
     margin-top: 5px !important;
     min-height: 10px;
   }
@@ -1269,7 +1260,6 @@ button:disabled {
     margin: 6px 0 !important;
   }
   .shop-modal .save-note {
-    font-size: 7px !important;
     margin-top: 6px !important;
   }
   .equipment-pager {
@@ -1280,9 +1270,7 @@ button:disabled {
     margin: 0;
   }
   .menu-modal .detail {
-    font-size: 8px !important;
     margin: 5px 0 !important;
-    max-width: 70%;
   }
   .quest-items {
     display: grid;
@@ -1594,9 +1582,6 @@ button:disabled {
   }
   .detail {
     font-size: 11px !important;
-  }
-  .save-note {
-    font-size: 10px !important;
   }
 }
 .training-choice {
@@ -2084,7 +2069,6 @@ button:disabled {
     gap: 8px;
   }
   #menu-settings .audio-settings #audio-track {
-    font-size: 8px !important;
     min-height: 20px;
     margin: 3px 0 !important;
   }
@@ -2865,7 +2849,7 @@ body.touch-mode #touch-stick {
   position: absolute;
   right: max(10px, env(safe-area-inset-right));
   bottom: max(14px, calc(env(safe-area-inset-bottom) + 8px));
-  width: clamp(175px, 45vw, 238px);
+  width: clamp(182px, 53vw, 238px);
   display: grid;
   gap: 5px;
   pointer-events: none;
@@ -2876,17 +2860,22 @@ body.touch-mode #touch-stick {
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 5px;
 }
+/* Ультимативное умение показывает до трёх цифр и знак процента. */
+.touch-combat {
+  grid-template-columns: 0.93fr 0.98fr 1.24fr;
+  column-gap: 3px;
+}
 .touch-actions button {
   pointer-events: auto;
   touch-action: none;
   min-height: 44px;
   min-width: 44px;
-  padding: 3px 2px;
+  padding: 3px 1px;
   background: #173b32e8;
   color: #e8e6cc;
   border: 1px solid #b5c5a56e;
   border-radius: 10px;
-  font-size: clamp(10px, 2.5vw, 12px);
+  font-size: clamp(11px, 3.1vw, 12px);
   font-weight: 700;
   line-height: 1.05;
   box-shadow: 0 2px 4px #08201aa0;
@@ -2934,8 +2923,11 @@ body.touch-mode .training-panel:not(.training-in-menu) {
   padding: 7px 10px;
   text-align: left;
 }
+body.touch-mode .training-panel strong {
+  font-size: 14px;
+}
 body.touch-mode .training-panel p {
-  font-size: 11px;
+  font-size: 13px;
   line-height: 1.3;
   margin: 3px 0;
 }
@@ -3029,11 +3021,14 @@ body.touch-mode .shop-items {
   }
   body.touch-mode .training-panel:not(.training-in-menu) {
     max-width: 380px;
-    top: 47px;
+    top: max(54px, calc(env(safe-area-inset-top) + 48px));
     left: 50%;
     transform: translateX(-50%);
     right: auto;
     width: 46vw;
+  }
+  body.touch-mode .training-panel p {
+    font-size: 12px;
   }
   body.touch-mode .interaction {
     bottom: 18px;

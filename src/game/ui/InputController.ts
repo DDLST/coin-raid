@@ -107,9 +107,11 @@ export class InputController {
             case 'paused':
               this.context.menu.togglePause();
               break;
-            case 'shop':
             case 'loot':
-              this.context.element(state + '-close').click();
+              this.context.element(ui.loot ? 'loot-skip' : 'loot-close').click();
+              break;
+            case 'shop':
+              this.context.element('shop-close').click();
               break;
             default:
               this.context.menu.toggleMenu();
@@ -277,8 +279,11 @@ export class InputController {
     });
     click('interact-button', () => this.context.village.interact());
     click('intro-skip', () => this.context.story.finishIntro());
+    click('loot-skip', () => {
+      if (this.context.flow.state === 'loot') this.context.loot.applyLoot(true);
+    });
     click('loot-close', () => {
-      if (ui.lootLeft > 0) {
+      if (this.context.flow.state !== 'loot' || ui.loot || ui.lootLeft > 0) {
         return;
       }
       this.context.element('loot-overlay').hidden = true;

@@ -18,6 +18,26 @@ function entry(raw: string | null): Entry {
 }
 const clean = () => ({ manual: entry(null), auto: entry(null) });
 
+type Records = ReturnType<typeof clean>;
+type Base = Partial<Record<Slot, { digest: string; generation: number }>>;
+type Comparison = {
+  generations: Record<Slot, number>;
+  head: string;
+  remote: Records;
+  next: Records;
+  conflicts: Slot[];
+};
+export type SaveChoice = Partial<Record<Slot, 'device' | 'vk'>>;
+
+// Remember the exact common ancestor of each slot, not the clock of either device.
+// Only fingerprints are persisted alongside the existing local snapshots.
+async function fingerprint(item: Entry) {
+  if (!item.raw) return '-';
+  const bytes = new TextEncoder().encode(item.raw);
+  const digest = await crypto.subtle.digest('SHA-256', bytes);
+  return btoa(String.fromCharCode(...new Uint8Array(digest)));
+}
+
 export class SaveSlots {
   private records = clean();
   private readonly unique: WeaponId[] = ['dawnblade', 'runicstaff'];
@@ -38,7 +58,7 @@ export class SaveSlots {
     }
   }
   restoreWeapons(owned: WeaponId[]) {
-    if (!this.writable()) return;
+    if (this.pending || this.resolving || !this.writable()) return;
     const count = this.unlocked.size;
     this.recordWeapons(owned);
     for (const id of this.unlocked) if (!owned.includes(id)) owned.push(id);
@@ -61,13 +81,63 @@ export class SaveSlots {
   private latestTime = 0;
   private lastHead?: string;
   private failed = new Set<Slot>();
+  private base: Base = {};
+  private cached: Record<Slot, string | null> = { manual: null, auto: null };
+  private pending?: Comparison;
+  private resolving = false;
+  reviewAtTitle = () => {};
+  inJourney = () => false;
+  reviewOutdated = false;
+  get conflicts(): readonly Slot[] {
+    return this.pending?.conflicts ?? [];
+  }
+  comparison(slot: Slot, side: 'device' | 'vk') {
+    const item = side === 'device' ? this.records[slot] : this.pending?.remote[slot];
+    return { time: item?.time ?? 0, save: parseSave(item?.raw ?? null) };
+  }
+  private get syncKey() {
+    return this.keys.manual + ':sync-v1';
+  }
+  private cacheUnchanged() {
+    if (!this.useCache) return true;
+    try {
+      for (const slot of slots) {
+        if (!this.failed.has(slot) && localStorage.getItem(this.keys[slot]) !== this.cached[slot]) {
+          this.locked = true;
+          this.notice = 'Запись изменилась в другой вкладке. Перезапусти игру для сверки.';
+          return false;
+        }
+      }
+    } catch {
+      // A private browser may only allow cloud saves.
+    }
+    return true;
+  }
+  private remember(base: Base) {
+    this.base = base;
+    if (!this.useCache || !this.writable() || !this.cacheUnchanged()) return;
+    try {
+      // Storage may have room for this small marker but not for a snapshot.
+      // Never mark an old on-disk record as synchronized with a newer VK copy.
+      const disk = { ...base };
+      for (const slot of this.failed) delete disk[slot];
+      localStorage.setItem(this.syncKey, JSON.stringify(disk));
+    } catch {
+      // Without a known ancestor we ask before replacing two different copies.
+      try {
+        localStorage.removeItem(this.syncKey);
+      } catch {
+        /* Blocked storage. */
+      }
+    }
+  }
   notice = '';
   changed = () => {};
   get deletionInterrupted() {
     return this.epoch.startsWith('!');
   }
   get canPersist() {
-    return !!this.cloud && this.writable();
+    return !!this.cloud && (!this.pending || this.inJourney()) && this.writable();
   }
   private writable() {
     if (this.locked) return false;
@@ -94,6 +164,7 @@ export class SaveSlots {
         const storage = globalThis[kind];
         if (!force && storage.getItem(this.deviceKey) === this.epoch) continue;
         const keys = new Set([
+          this.syncKey,
           this.keys.manual,
           this.keys.auto,
           this.unlockKey,
@@ -128,6 +199,9 @@ export class SaveSlots {
         this.erasedEpoch ??= await cloud.erase();
         this.epoch = this.erasedEpoch;
         this.records = clean();
+        this.pending = undefined;
+        this.base = {};
+        this.cached = { manual: null, auto: null };
         this.unlocked.clear();
         this.failed.clear();
         this.latestTime = 0;
@@ -179,14 +253,17 @@ export class SaveSlots {
     }
     try {
       if (item.raw) localStorage.setItem(this.keys[slot], item.raw);
+      else localStorage.removeItem(this.keys[slot]);
+      this.cached[slot] = item.raw;
       this.failed.delete(slot);
     } catch {
       this.failed.add(slot);
     }
   }
-  private merge(raw: string, initial: boolean) {
+  private unpack(raw: string) {
     const remote = clean();
     let unlocks: unknown[] = [];
+    const generations = { manual: 0, auto: 0 };
     if (raw) {
       const packet = JSON.parse(raw);
       if (packet.owner !== this.owner || packet.version !== 1)
@@ -194,26 +271,134 @@ export class SaveSlots {
       if (Array.isArray(packet.weapons)) unlocks = packet.weapons;
       for (const slot of slots) {
         if (!(slot in packet)) throw new Error('Missing slot');
+        const value = packet.generations?.[slot];
+        if (Number.isSafeInteger(value) && value > 0) generations[slot] = value;
         remote[slot] = entry(packet[slot] === null ? null : JSON.stringify(packet[slot]));
       }
     }
+    return { remote, unlocks, generations };
+  }
+  private async compare(
+    head: string,
+    { remote, generations }: ReturnType<SaveSlots['unpack']>,
+  ): Promise<Comparison> {
+    const next = { ...this.records };
+    const conflicts: Slot[] = [];
     for (const slot of slots) {
-      const other = remote[slot],
-        here = this.records[slot];
-      if (other.time > here.time || (other.time === here.time && other.raw !== here.raw)) {
-        if (!initial) throw new Error('Newer save in VK');
-        this.retain(slot, other);
-      }
+      const here = this.records[slot],
+        other = remote[slot];
+      if (here.raw === other.raw) continue;
+      const base = this.base[slot];
+      if (!other.raw) {
+        // Deletion is represented by a dated tombstone or a new reset epoch.
+        // An unexpectedly empty VK response is not a request to erase this device.
+        if (base && base.digest !== '-') conflicts.push(slot);
+      } else if (!here.raw) next[slot] = other;
+      else if (base?.digest === (await fingerprint(here))) {
+        // Two concurrent uploads may both pass VK's pre-write check. If both
+        // produced the same generation with different contents, preserve both.
+        if (generations[slot] && generations[slot] <= base.generation) conflicts.push(slot);
+        else next[slot] = other;
+      } else if (base?.digest !== (await fingerprint(other))) conflicts.push(slot);
     }
-    if (initial) {
-      this.recordWeapons(unlocks);
-      for (const slot of slots) this.recordWeapons(this.read(slot)?.profile.weapons);
-      this.persistWeapons();
+    return { head, remote, next, conflicts, generations };
+  }
+  private async fingerprints(plan: Comparison, records = plan.next) {
+    const result: Base = {};
+    for (const slot of slots) {
+      const changed = records[slot].raw !== plan.remote[slot].raw;
+      result[slot] = {
+        digest: await fingerprint(records[slot]),
+        generation: plan.generations[slot] + Number(changed),
+      };
     }
+    return result;
+  }
+  private accept(plan: Comparison, head: string, base: Base) {
+    for (const slot of slots) {
+      if (
+        this.records[slot].raw !== plan.next[slot].raw ||
+        (this.failed.has(slot) && plan.next[slot].raw)
+      )
+        this.retain(slot, plan.next[slot]);
+      this.latestTime = Math.max(this.latestTime, plan.remote[slot].time);
+    }
+    this.lastHead = head;
+    this.pending = undefined;
+    this.remember(base);
+  }
+  private packet(records: Records, base: Base) {
+    return JSON.stringify({
+      version: 1,
+      owner: this.owner,
+      weapons: [...this.unlocked],
+      generations: { manual: base.manual?.generation, auto: base.auto?.generation },
+      manual: JSON.parse(records.manual.raw ?? 'null'),
+      auto: JSON.parse(records.auto.raw ?? 'null'),
+    });
+  }
+  private needsUpload(plan: Comparison, unlocks: unknown[]) {
     return (
       [...this.unlocked].some((id) => !unlocks.includes(id)) ||
-      slots.some((slot) => this.records[slot].time > remote[slot].time)
+      slots.some((slot) => plan.next[slot].raw !== plan.remote[slot].raw)
     );
+  }
+  // Until all choices are confirmed keep the device and VK copies untouched.
+  // Re-read the pointer before applying a decision made in an open dialog.
+  async resolveConflicts(choices: SaveChoice) {
+    const plan = this.pending;
+    if (
+      !this.cloud ||
+      !plan ||
+      this.resolving ||
+      !this.writable() ||
+      plan.conflicts.some((slot) => choices[slot] !== 'device' && choices[slot] !== 'vk')
+    )
+      return false;
+    this.resolving = true;
+    try {
+      await this.queue;
+      const { head, raw, epoch } = await this.cloud.read();
+      if (
+        !this.writable() ||
+        epoch !== this.epoch ||
+        !this.cacheUnchanged() ||
+        head !== plan.head ||
+        plan !== this.pending
+      ) {
+        this.reviewOutdated = true;
+        this.notice = 'Запись снова изменилась. Перезапусти игру и сравни версии заново.';
+        return false;
+      }
+      const { unlocks } = this.unpack(raw);
+      this.recordWeapons(unlocks);
+      const selected = { ...plan, next: { ...plan.next } };
+      for (const slot of plan.conflicts)
+        if (choices[slot] === 'vk') selected.next[slot] = plan.remote[slot];
+      const base = await this.fingerprints(selected);
+      if (!this.writable() || !this.cacheUnchanged()) {
+        this.reviewOutdated = true;
+        return false;
+      }
+      const pointer = this.needsUpload(selected, unlocks)
+        ? await this.cloud.write(this.packet(selected.next, base), head, epoch)
+        : head;
+      if (!this.writable() || !this.cacheUnchanged()) {
+        this.reviewOutdated = true;
+        return false;
+      }
+      this.accept(selected, pointer, base);
+      this.notice = this.failed.size
+        ? 'Выбор сохранён в VK. Нет места для копии на устройстве.'
+        : 'Выбранные записи сохранены в VK.';
+      this.changed();
+      return true;
+    } catch {
+      this.notice = 'VK не подтвердил запись. Проверь связь и повтори выбор.';
+      return false;
+    } finally {
+      this.resolving = false;
+    }
   }
   async start() {
     if (!this.cloud) {
@@ -252,19 +437,42 @@ export class SaveSlots {
       }
       for (const slot of slots) {
         try {
-          this.records[slot] = entry(localStorage.getItem(this.keys[slot]));
+          this.cached[slot] = localStorage.getItem(this.keys[slot]);
+          this.records[slot] = entry(this.cached[slot]);
           this.latestTime = Math.max(this.latestTime, this.records[slot].time);
         } catch {
           this.failed.add(slot);
         }
       }
+      try {
+        const base = JSON.parse(localStorage.getItem(this.syncKey) ?? '{}');
+        for (const slot of slots)
+          if (
+            typeof base?.[slot]?.digest === 'string' &&
+            Number.isSafeInteger(base[slot].generation)
+          )
+            this.base[slot] = base[slot];
+      } catch {
+        /* Legacy or unavailable sync metadata. */
+      }
     }
     if (!remote) return;
     try {
       const { head, raw } = remote;
-      const upload = this.merge(raw, true);
-      this.lastHead = head;
-      if (upload) this.schedule();
+      const packet = this.unpack(raw);
+      const plan = await this.compare(head, packet);
+      const base = await this.fingerprints(plan, packet.remote);
+      if (!this.cacheUnchanged() || !this.writable()) return;
+      this.recordWeapons(packet.unlocks);
+      for (const slot of slots) this.recordWeapons(this.read(slot)?.profile.weapons);
+      this.persistWeapons();
+      if (plan.conflicts.length) {
+        this.pending = plan;
+        this.notice = 'Записи отличаются. Выбери версию перед началом игры.';
+        return;
+      }
+      this.accept(plan, head, base);
+      if (this.needsUpload(plan, packet.unlocks)) this.schedule();
       else if (!this.useCache)
         this.notice = 'Доступны только сохранения VK. Проверь доступ к хранилищу браузера.';
       else this.notice = head ? 'Сохранения загружены из VK.' : '';
@@ -273,7 +481,16 @@ export class SaveSlots {
     }
   }
   save(slot: Slot, snapshot: Snapshot | null) {
-    if (!this.writable()) return false;
+    if (
+      (this.pending && !this.inJourney()) ||
+      this.resolving ||
+      !this.writable() ||
+      !this.cacheUnchanged()
+    )
+      return false;
+    // A conflict detected during combat must not disable subsequent local
+    // checkpoints. Compare the new snapshot again and defer the picker to home.
+    this.pending = undefined;
     this.latestTime = Math.max(Date.now(), this.latestTime + 1);
     const savedAt = new Date(this.latestTime).toISOString();
     const raw = JSON.stringify(snapshot ? { ...snapshot, savedAt } : { deleted: true, savedAt });
@@ -298,24 +515,37 @@ export class SaveSlots {
           message = 'Данные игры изменились. Перезапусти игру для сверки.';
           return;
         }
-        if (this.lastHead !== undefined && this.lastHead !== head) {
+        if (!this.cacheUnchanged()) {
+          message = this.notice;
+          return;
+        }
+        const packet = this.unpack(raw);
+        const plan = await this.compare(head, packet);
+        if (revision !== this.revision) return;
+        if (plan.conflicts.length) {
+          this.pending = plan;
+          message = 'Запись в VK изменилась. Вернись в главное меню и сравни версии.';
+          return;
+        }
+        if (
+          this.lastHead !== head &&
+          slots.some((slot) => plan.next[slot].raw !== this.records[slot].raw)
+        ) {
           message = 'Запись в VK изменилась. Перезапусти игру для сверки.';
           return;
         }
-        if (this.lastHead === undefined && head) {
-          message = 'Сначала перезапусти игру для сверки с VK.';
+        this.recordWeapons(packet.unlocks);
+        const base = await this.fingerprints(plan);
+        if (revision !== this.revision || !this.writable() || !this.cacheUnchanged()) {
+          message = this.notice;
           return;
         }
-        const upload = this.merge(raw, false);
-        if (revision !== this.revision) return;
-        const packet = JSON.stringify({
-          version: 1,
-          owner: this.owner,
-          weapons: [...this.unlocked],
-          manual: JSON.parse(this.records.manual.raw ?? 'null'),
-          auto: JSON.parse(this.records.auto.raw ?? 'null'),
-        });
-        this.lastHead = upload ? await this.cloud.write(packet, head, this.epoch) : head;
+        this.lastHead = this.needsUpload(plan, packet.unlocks)
+          ? await this.cloud.write(this.packet(plan.next, base), head, this.epoch)
+          : head;
+        // A later queued save is based on this successful upload, even when its
+        // local snapshot has already replaced the one that just reached VK.
+        if (this.writable()) this.remember(base);
         this.cloudSaved = revision;
         message = 'Сохранено в VK.';
       } catch (error) {
