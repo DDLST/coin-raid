@@ -244,7 +244,6 @@ export class SaveSystem {
 
   private applyProgress(saved: Snapshot): void {
     const { hero, worldState, journey, visuals } = this.context;
-    this.context.telemetry.finishJourney('loaded_save');
     this.context.session.reset();
     journey.saved = saved;
     journey.profile = saved.profile;
@@ -382,7 +381,6 @@ export class SaveSystem {
       this.context.element('modal-save').hidden = !this.canPersist;
     }
     journey.tutorialFinished = journey.lessonIndex >= LESSONS.length;
-    this.context.telemetry.startJourney('continue', this.context.tutorial.trainingArea());
     this.context.tutorial.updateTeachingUI();
     this.context.achievements.syncAchievements(false);
     this.context.menu.toast(

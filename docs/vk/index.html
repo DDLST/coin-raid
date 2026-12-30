@@ -58,8 +58,8 @@
         );
       })();
     </script>
-    <script type="module" crossorigin src="./assets/index-m_Vfv6pV.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-BTkOnFlK.css">
+    <script type="module" crossorigin src="./assets/index-CJJAMFCL.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-ByHDZHbd.css">
   </head>
   <body class="at-title">
     <aside id="boot-failure" hidden role="alert">
@@ -245,7 +245,6 @@
           </p>
           <button id="primary-button" class="primary-button" disabled>Новая игра</button>
           <div id="title-options" class="title-options">
-            <p id="metrika-notice" class="save-note" hidden></p>
             <button id="load-start" class="secondary-button" hidden>Продолжить путешествие</button>
             <div id="title-tools" hidden>
               <button id="title-settings" type="button" aria-haspopup="dialog">Настройки</button>
@@ -509,7 +508,7 @@
                 ><button id="pause-button" class="secondary-button">Пауза · P</button
                 ><button id="new-button" class="secondary-button">Новая игра</button>
               </div>
-              <details class="telemetry-settings" id="save-slots">
+              <details id="save-slots">
                 <summary>Сохранения</summary>
                 <p class="save-note">
                   Выбери запись для загрузки. Удаление действует на всех устройствах после
@@ -519,37 +518,6 @@
                 <button id="restore-auto" class="secondary-button" hidden></button>
                 <button id="delete-manual" class="danger-button" hidden>Удалить ручное</button>
                 <button id="delete-auto" class="danger-button" hidden>Удалить автозапись</button>
-              </details>
-              <details class="telemetry-settings">
-                <summary>Статистика игры</summary>
-                <label
-                  ><input id="telemetry-enabled" type="checkbox" /> Записывать события
-                  локально</label
-                >
-                <button id="metrika-toggle" class="secondary-button" type="button" hidden></button>
-                <button id="telemetry-export" class="secondary-button" disabled>
-                  Скачать JSON
-                </button>
-                <textarea
-                  id="stats-copy"
-                  aria-label="Сводка за сеанс"
-                  readonly
-                  hidden
-                  rows="5"
-                  style="
-                    width: 100%;
-                    color: inherit;
-                    background: #102221;
-                    border: 1px solid #846431;
-                    border-radius: 8px;
-                    font-size: 14px;
-                    user-select: text;
-                  "
-                ></textarea>
-                <button id="telemetry-clear" class="secondary-button" disabled>
-                  Очистить журнал
-                </button>
-                <p id="telemetry-status" class="save-note" role="status"></p>
               </details>
             </section>
             <div class="save-actions">

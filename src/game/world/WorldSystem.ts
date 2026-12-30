@@ -346,13 +346,11 @@ export class WorldSystem {
       expireBlessing(this.context, worldState.regionIndex);
       this.context.saves.checkpoint();
       this.context.hud.announceClear(worldState.regionIndex);
-      this.context.telemetry.record('biome_cleared', {});
       this.context.scenery.ensureVillageArt(worldState.regionIndex);
       this.context.weather.resetWeather();
       this.context.actors.drawGates();
       this.context.actors.drawActors();
       if (worldState.regionIndex === REGIONS.length - 1) {
-        this.context.telemetry.finishJourney('victory');
         this.context.story.beginStory(true);
         return;
       }

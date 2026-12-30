@@ -2650,17 +2650,13 @@ body.at-title #toast {
 #title-controls-note {
   display: none;
 }
-.telemetry-settings {
+#save-slots {
   margin-top: 12px;
   text-align: left;
 }
-.telemetry-settings summary {
+#save-slots summary {
   cursor: pointer;
   color: #d5e6db;
-}
-.telemetry-settings label {
-  display: block;
-  margin: 8px 0;
 }
 @media (hover: none) and (pointer: coarse) {
   body.at-title #title-controls-note {

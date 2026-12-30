@@ -6,7 +6,6 @@ import { bindSaveConflict } from './game/ui/SaveConflict';
 import { bindTitlePanel } from './game/ui/TitlePanel';
 import { GAME_VERSION } from './game/Constants';
 import { ForestAudio } from './game/audio/GameAudio';
-import { bindMetrikaSettings } from './game/core/Metrika';
 import { type StartAction } from './game/createGame';
 import { saves } from './game/persistence/SaveSlots';
 import { loadStartupArtwork } from './game/rendering/ArtworkAssets';
@@ -108,7 +107,6 @@ document.getElementById('modal-tag')!.textContent = isVK
 document.getElementById('menu-version')!.textContent = isVK
   ? `Осколки души · v${GAME_VERSION}`
   : `RAID COIN · v${GAME_VERSION}`;
-bindMetrikaSettings();
 const attachAudio = bindTitlePanel(saves.read()?.audio);
 saves.changed = () => {
   if (!started) {

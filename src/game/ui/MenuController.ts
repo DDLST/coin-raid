@@ -10,7 +10,6 @@ import {
   ULTIMATE_MAX,
   WEAPONS,
 } from '../Constants';
-import { isVK } from '../core/Platform';
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { armorFor, MASTERY_BRANCHES, weaponFor } from '../progression/PlayerProgression';
@@ -106,37 +105,7 @@ export class MenuController {
     }
     if (ui.menuTab === 'settings') {
       this.renderAudio();
-      this.renderTelemetry();
     }
-  }
-
-  renderTelemetry(): void {
-    const { telemetry } = this.context;
-    this.context.element<HTMLInputElement>('telemetry-enabled').checked = telemetry.enabled;
-    this.context.element<HTMLButtonElement>('telemetry-export').disabled = telemetry.count === 0;
-    this.context.element<HTMLButtonElement>('telemetry-clear').disabled = telemetry.count === 0;
-    if (isVK) {
-      const report = telemetry.summary();
-      const cleared = report.regions.reduce((sum, r) => sum + r.clears, 0);
-      const deaths = report.regions.reduce((sum, r) => sum + r.deaths, 0);
-      const survived = report.regions.reduce((sum, r) => sum + r.survived, 0);
-      const button = this.context.element('telemetry-export');
-      const copy = this.context.element<HTMLTextAreaElement>('stats-copy');
-      const inline =
-        !('download' in document.createElement('a')) ||
-        !/^(desktop_web|desktop_web_messenger)$/.test(
-          document.documentElement.dataset.platform ?? '',
-        );
-      button.textContent = inline ? 'Показать сводку' : 'Скачать сводку';
-      copy.hidden = true;
-      copy.value = '';
-      button.dataset.inline = String(inline);
-      this.context.element('telemetry-status').textContent =
-        `События в этой вкладке · ${report.events_count}/500. Зачистки · ${cleared}. Щиты пережиты · ${survived}. Смерти · ${deaths}. Игра никому не отправляет журнал. В сводке только статистика без идентификаторов.`;
-      return;
-    }
-    this.context.element('telemetry-status').textContent =
-      `Событий в этой вкладке: ${telemetry.count}. Журнал хранится в браузере.`;
   }
 
   renderSkills(): void {
@@ -361,7 +330,6 @@ export class MenuController {
   }
 
   showTitle(): void {
-    this.context.telemetry.finishJourney('exit_to_title');
     this.context.session.reset();
     this.showModal(
       import.meta.env.MODE === 'vk'

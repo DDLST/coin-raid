@@ -1,6 +1,5 @@
 /** Distribution is fixed at build time. A query parameter cannot turn on VK mode. */
 export const isVK = import.meta.env.MODE === 'vk';
-export const distribution = isVK ? 'vk_games' : 'web';
 
 // Bound once before the lazy import of Constants and the scene.
 export let account = '';

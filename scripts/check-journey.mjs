@@ -57,72 +57,7 @@ try {
   }
   assert.equal(awards.length, new Set(awards).size);
   assert.equal(ACHIEVEMENTS.length, new Set(ACHIEVEMENTS.map((a) => a.id)).size);
-  const memory = new Map();
-  globalThis.window = {
-    ym() {
-      assert.fail('External stats called');
-    },
-  };
-  globalThis.sessionStorage = globalThis.localStorage = {
-    getItem: (k) => memory.get(k),
-    setItem: (k, v) => memory.set(k, v),
-  };
-  const platform = await load('core/Platform');
-  assert.equal(platform.isVK, true);
-  const guestModule = await vite.ssrLoadModule('/src/game/core/Telemetry.ts?guest');
-  const guest = new guestModule.Telemetry(context);
-  guest.setEnabled(true);
-  guest.startJourney('new', true);
-  assert.equal(guest.summary().new_games, 1);
-  assert.equal(memory.size, 0);
-  platform.bindAccount(new URLSearchParams(), { vk_app_id: 54990674, vk_user_id: 287 });
-  assert.equal(platform.account, '287');
-  const { Telemetry } = await load('core/Telemetry');
-  const { trackingActive } = await load('core/Metrika');
-  assert.equal(trackingActive(), false);
-  const stats = new Telemetry(context);
-  stats.startJourney('new', false);
-  stats.record('legend_started', {});
-  assert.equal(stats.count, 0);
-  assert.equal(memory.size, 0);
-  stats.setEnabled(true);
-  stats.startJourney('new', true);
-  stats.record('tutorial_finished', { skipped: true });
-  stats.record('tutorial_finished', { skipped: false });
-  const progress = journey.progress[0];
-  Object.assign(progress, { spawned: true, cleared: false, elapsed: 109.5 });
-  worldState.enemies.push({ kind: 'boss', region: 0, legend: {}, phase2: true });
-  stats.record('phase_changed', { stage: 'boss_enraged' });
-  stats.record('legend_started', {});
-  stats.record('player_died', { cause: 'magic' });
-  stats.record('legend_survived', { flawless: false });
-  stats.record('biome_cleared', {});
-  stats.setEnabled(false);
-  stats.record('biome_cleared', {});
-  const report = new Telemetry(context).summary();
-  assert.ok([...memory.keys()].every((key) => key.startsWith('vk:287:')));
-  assert.equal(report.tutorials, 1);
-  assert.equal(report.new_games, 1);
-  assert.deepEqual(report.regions[0], {
-    region: 1,
-    trials: 0,
-    rages: 1,
-    shields: 1,
-    survived: 1,
-    deaths: 1,
-    deaths_under_shield: 1,
-    clears: 1,
-    fastest_sec: 109,
-  });
-  assert.doesNotMatch(
-    JSON.stringify([...memory.values(), report]),
-    /timestamp|player_id|session_id|run_id|vk_user_id|[0-9a-f]{32}/i,
-  );
-  stats.clear();
-  assert.equal(new Telemetry(context).count, 0);
-  console.log(
-    'VK: achievement thresholds, queue, opt-in, local counters, export fields and clear OK',
-  );
+  console.log('VK: achievement thresholds, awards and queue OK');
 } finally {
   await vite.close();
 }

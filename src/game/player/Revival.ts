@@ -152,7 +152,6 @@ export async function resolveDeath(game: GameScene, check: Promise<boolean>) {
   const result = await choose(game, check, valid);
   if (!valid()) return;
   game.controls.resetInput();
-  game.telemetry.record('revival', { result });
   if (result !== 'revived' || area.revivalUsed) {
     game.world.respawn();
     if (result === 'unavailable') game.menu.toast('Ролик недоступен. Ты у костра.');

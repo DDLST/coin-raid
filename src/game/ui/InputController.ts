@@ -164,26 +164,6 @@ export class InputController {
     click('modal-save', () => this.context.saves.saveProgress());
     click('load-button', () => this.context.saves.loadProgress());
     click('load-start', () => this.context.saves.loadProgress());
-    const recording = this.context.element<HTMLInputElement>('telemetry-enabled');
-    recording.addEventListener(
-      'change',
-      () => {
-        this.context.telemetry.setEnabled(recording.checked);
-        if (recording.checked) {
-          this.context.telemetry.startJourney(
-            'recording_enabled',
-            this.context.tutorial.trainingArea(),
-          );
-        }
-        this.context.menu.renderTelemetry();
-      },
-      { signal },
-    );
-    click('telemetry-export', () => this.context.telemetry.download());
-    click('telemetry-clear', () => {
-      this.context.telemetry.clear();
-      this.context.menu.renderTelemetry();
-    });
     for (const slot of ['manual', 'auto'] as const) {
       click('restore-' + slot, () => this.context.saves.loadProgress(slot));
       const button = this.context.element('delete-' + slot);
@@ -378,10 +358,6 @@ export class InputController {
       const before = stats(profile);
       if (!learnMastery(profile, branch.id, this.context.seals())) return;
       this.context.economy.applyEquipment(before);
-      this.context.telemetry.record('upgrade_selected', {
-        item_id: 'mastery_' + branch.id,
-        source: 'skill_tree',
-      });
       journey.dirty = true;
       this.context.menu.renderSkills();
       this.context.hud.updateHUD();
@@ -397,18 +373,11 @@ export class InputController {
           return;
         }
         if (b.dataset.skill) {
-          const sparks = journey.profile.skillPoints;
           this.context.element('skill-message').textContent = learnSkill(
             journey.profile,
             b.dataset.skill,
             this.context.seals(),
           );
-          if (journey.profile.skillPoints < sparks) {
-            this.context.telemetry.record('upgrade_selected', {
-              item_id: b.dataset.skill,
-              source: 'skill_tree',
-            });
-          }
           this.context.achievements.syncAchievements();
         } else if (b.dataset.skillToggle) {
           toggleSkill(journey.profile, b.dataset.skillToggle);

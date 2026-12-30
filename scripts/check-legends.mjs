@@ -70,7 +70,6 @@ try {
     for (const fps of [25, 60, 120]) {
       const dt = 1 / fps;
       let starts = 0,
-        rages = 0,
         completions = 0,
         summons = 0,
         hits = 0;
@@ -103,12 +102,6 @@ try {
         audio: { play: empty },
         ui: {},
         visuals: { player: target },
-        telemetry: {
-          record(event) {
-            if (event === 'legend_started') starts++;
-            if (event === 'phase_changed') rages++;
-          },
-        },
         achievements: { survived: () => completions++ },
         effects: { particles: empty, addEffect: empty },
         player: {
@@ -124,6 +117,12 @@ try {
         },
       };
       const system = new LegendarySystem(game);
+      // Count actual shield activations, including any accidental retrigger on resume.
+      const begin = system.begin.bind(system);
+      system.begin = (target, stage) => {
+        starts++;
+        begin(target, stage);
+      };
       game.legends = system;
       const hazards = new HazardSystem(game);
       game.enemies = new EnemySystem(game);
@@ -144,7 +143,6 @@ try {
           assert.ok(!boss.legend && !boss.legendUsed);
           system.damage(boss, 1);
         } else system.damage(boss, 1e6);
-        assert.equal(rages, first ? 0 : 1);
         assert.ok(boss.openingUsed && boss.enraged && escort.enraged);
         assert.equal(boss.legendUsed, !first);
         assert.equal(boss.legend.stage, stage);

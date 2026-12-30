@@ -1,7 +1,7 @@
-import{_ as e,g as t,h as n,t as r}from"./index-m_Vfv6pV.js";import{saves as i}from"./SaveSlots-DQxEBFjh.js";function a(){let a=document.getElementById(`title-data-actions`);if(!r||!a||document.getElementById(`erase-profile`))return;let o=document.createElement(`button`);o.id=`erase-profile`,o.type=`button`,o.className=`title-action`,o.textContent=`Удалить данные игры`,a.append(o);let s=document.createElement(`dialog`);s.id=`erase-dialog`,s.setAttribute(`aria-labelledby`,`erase-title`),s.setAttribute(`aria-describedby`,`erase-info`),s.innerHTML=`
+import{g as e,h as t,m as n,t as r}from"./index-CJJAMFCL.js";import{saves as i}from"./SaveSlots-DPc8sHSE.js";function a(){let a=document.getElementById(`title-data-actions`);if(!r||!a||document.getElementById(`erase-profile`))return;let o=document.createElement(`button`);o.id=`erase-profile`,o.type=`button`,o.className=`title-action`,o.textContent=`Удалить данные игры`,a.append(o);let s=document.createElement(`dialog`);s.id=`erase-dialog`,s.setAttribute(`aria-labelledby`,`erase-title`),s.setAttribute(`aria-describedby`,`erase-info`),s.innerHTML=`
     <h2 id="erase-title">Удалить данные игры?</h2>
     <p id="erase-info">Из VK и этого браузера исчезнут оба сохранения, достижения,
-    открытое оружие, настройки и журнал. Вернуть их будет нельзя.</p>
+    открытое оружие и настройки. Вернуть их будет нельзя.</p>
     <p id="erase-note">Закрой игру на других устройствах. Их старые копии будут
     сброшены при следующем запуске с подключением к VK.</p>
     <div id="erase-actions">

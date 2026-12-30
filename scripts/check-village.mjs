@@ -54,7 +54,6 @@ try {
     element: () => ({}),
     ui: {},
     flow: { playing: true, transitionTo: noop },
-    telemetry: { record: noop },
     achievements: { syncAchievements: noop },
     village: { clearInterior: noop },
     scenery: { ensureVillageArt: noop, ensureRegionArt: noop },

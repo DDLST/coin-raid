@@ -294,7 +294,6 @@ export class TutorialSystem {
   private finishTutorial(): void {
     const { worldState, journey } = this.context;
     if (!this.trainingArea() || journey.lessonIndex < LESSONS.length) return;
-    this.context.telemetry.record('tutorial_finished', { skipped: false });
     journey.tutorialCompleted = true;
     journey.tutorialFinished = true;
     journey.lessonIndex = LESSONS.length;

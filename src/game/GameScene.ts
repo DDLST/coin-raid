@@ -15,7 +15,6 @@ import { BossAwakeningSystem } from './core/BossAwakeningSystem';
 import { GameSession } from './core/GameSession';
 import { GameStateSystem } from './core/GameStateSystem';
 import { JourneyState } from './core/JourneyState';
-import { Telemetry } from './core/Telemetry';
 import { EconomySystem } from './economy/EconomySystem';
 import { LegendarySystem } from './enemies/LegendarySystem';
 import { BossSystem } from './enemies/BossSystem';
@@ -67,7 +66,6 @@ export class GameScene extends Phaser.Scene {
   readonly hero = new PlayerState();
   readonly worldState = new WorldState();
   readonly journey = new JourneyState();
-  readonly telemetry = new Telemetry(this);
   readonly ui = new InterfaceState();
   readonly visuals = new RenderState();
   readonly player = new PlayerController(this);

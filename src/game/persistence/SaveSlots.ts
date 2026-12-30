@@ -405,6 +405,20 @@ export class SaveSlots {
       this.notice = 'Нет ID VK. Прогресс доступен только до закрытия игры.';
       return;
     }
+    // Retire the old opt-in journal without reading it or touching other profiles.
+    const prefix = 'vk:' + this.owner + ':raid-coin-';
+    try {
+      localStorage.removeItem(prefix + 'record-events');
+      localStorage.removeItem(prefix + 'event-player');
+    } catch {
+      // Local storage can be blocked independently of session storage.
+    }
+    try {
+      sessionStorage.removeItem(prefix + 'stats-v2');
+      sessionStorage.removeItem(prefix + 'events-v1');
+    } catch {
+      // The browser will discard the tab's journal when the session ends.
+    }
     // Consult the reset fence *before* importing any permanent weapons or saves.
     let remote;
     try {

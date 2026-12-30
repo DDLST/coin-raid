@@ -43,7 +43,6 @@ try {
       hero: { hp: 1, flasks: 0 },
       seals: () => seals,
       worldState: { villageIndex: Math.min(seals - 1, 6) },
-      telemetry: { record() {} },
       audio: { play() {} },
     });
   }

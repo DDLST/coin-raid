@@ -208,7 +208,6 @@ try {
     sys: { isActive: () => true },
     controls: { resetInput() {} },
     world: { respawn: () => camps++ },
-    telemetry: { record() {} },
     visuals: {
       player: {
         setAlpha() {

@@ -47,7 +47,6 @@ export class LegendarySystem {
       boss.phase2 = true;
       this.rally(boss);
       this.game.ui.hudLeft = 0;
-      this.game.telemetry.record('phase_changed', { stage: 'boss_enraged' });
       if (boss.hp > threshold) {
         boss.voiceLeft = BOSS_CONFIG.rageVoiceDuration;
         this.game.effects.addEffect('ring', boss.sprite, 0xffaa58, 98);
@@ -67,7 +66,7 @@ export class LegendarySystem {
   }
 
   private begin(boss: Enemy, stage: LegendStage) {
-    const { worldState, hero, audio, telemetry, effects, ui } = this.game;
+    const { worldState, hero, audio, effects, ui } = this.game;
     boss.openingUsed = true;
     boss.legendUsed = stage === 'final';
     this.rally(boss);
@@ -87,7 +86,6 @@ export class LegendarySystem {
     // Never replace the array while a sigil is iterating it.
     for (const h of worldState.hazards) if (h.ownerId === boss.id || h.environment) h.left = 0;
     ui.hudLeft = 0;
-    telemetry.record('legend_started', {});
     effects.addEffect('ring', boss.sprite, LEGENDS[boss.region].color, 112);
     audio.play(boss.region === 7 ? 'roar' : 'boss');
   }
@@ -138,7 +136,6 @@ export class LegendarySystem {
     const { color, warning } = LEGENDS[boss.region];
     state.elapsed += dt;
     if (state.elapsed + 1e-9 >= duration) {
-      this.game.telemetry.record('legend_survived', { flawless: !state.tookDamage });
       this.game.achievements.survived(state.tookDamage);
       boss.legend = undefined;
       boss.mode = 'recover';

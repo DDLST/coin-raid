@@ -100,7 +100,7 @@ export class RewardMenu {
   }
 
   private async claim(kind: BlessingKind) {
-    const { journey, flow, worldState, telemetry } = this.game;
+    const { journey, flow, worldState } = this.game;
     if (
       this.busy ||
       !this.visible() ||
@@ -123,7 +123,6 @@ export class RewardMenu {
       (!this.game.sys.isActive() && !this.game.sys.isPaused())
     )
       return;
-    telemetry.record('blessing', { kind, result });
     if (result === 'skipped') {
       this.game.menu.toggleMenu();
       return;

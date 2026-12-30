@@ -27,7 +27,6 @@ export class StorySystem {
     this.context.quests.restoreLegacyWeapons();
     journey.dirty = true;
     this.context.world.startVillage(-1, true, false);
-    this.context.telemetry.startJourney('new', true);
     this.beginStory(false);
   }
   beginIntro(resume: boolean): void {
