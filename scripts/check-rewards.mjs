@@ -142,6 +142,167 @@ try {
   assert.equal(app.inert, false);
   window.setTimeout = setTimeout;
   for (const [, args] of calls) assert.deepEqual(args, { ad_format: 'reward' });
+  // Run the complete death dialog on a virtual clock. Unavailable ads must
+  // leave a choice instead of resetting the fight.
+  const { prepareRevival, resolveDeath } = await vite.ssrLoadModule('/src/game/player/Revival.ts');
+  const { newProfile } = await vite.ssrLoadModule('/src/game/progression/PlayerProgression.ts');
+  const { EventEmitter } = await import('node:events');
+  globalThis.HTMLDialogElement = class extends EventTarget {
+    open = false;
+    showModal() {
+      this.open = true;
+    }
+    close() {
+      this.open = false;
+    }
+    click() {
+      this.dispatchEvent(new Event('click'));
+    }
+  };
+  globalThis.MutationObserver = class {
+    observe() {}
+    disconnect() {}
+  };
+  globalThis.document = Object.assign(new EventTarget(), {
+    hidden: false,
+    getElementById: () => app,
+  });
+  const nodes = new Map([['app', app]]);
+  const element = (id) => {
+    if (!nodes.has(id)) nodes.set(id, new HTMLDialogElement());
+    return nodes.get(id);
+  };
+  const tasks = new Map();
+  let serial = 0;
+  window.setTimeout = (run, delay) => {
+    tasks.set(++serial, { run, delay });
+    return serial;
+  };
+  window.clearTimeout = (id) => tasks.delete(id);
+  const settle = () => new Promise((resolve) => setImmediate(resolve));
+  async function advance(ms) {
+    assert.equal(tasks.size, 1);
+    const [id, task] = tasks.entries().next().value;
+    assert.equal(task.delay, ms);
+    tasks.delete(id);
+    task.run();
+    await settle();
+  }
+  let camps = 0;
+  const area = { coins: 24 };
+  const game = {
+    element,
+    events: new EventEmitter(),
+    rewardAds: ads,
+    rewards: { revivalEnabled: true },
+    journey: { progress: [area], profile: newProfile() },
+    worldState: { regionIndex: 0, area: 'biome' },
+    hero: { hp: 0 },
+    flow: {
+      revision: 1,
+      state: 'dying',
+      transitionTo(next) {
+        this.state = next;
+      },
+    },
+    sys: { isActive: () => true },
+    controls: { resetInput() {} },
+    world: { respawn: () => camps++ },
+    telemetry: { record() {} },
+    visuals: {
+      player: {
+        setAlpha() {
+          return this;
+        },
+        setAngle() {
+          return this;
+        },
+        clearTint() {},
+      },
+    },
+    actors: { drawActors() {} },
+    hud: { updateHUD() {} },
+    effects: { addEffect() {} },
+    menu: { toast() {} },
+  };
+  const death = () => resolveDeath(game, prepareRevival(game));
+  const panel = element('revival');
+  const watchButton = element('revive-watch');
+  const tryAgain = element('revive-retry');
+  const campButton = element('revive-camp');
+  // A fast no-fill followed by a slow timeout, empty response, then no-fill.
+  replies.push({ result: false }, new Promise(() => {}), undefined, { result: false });
+  const first = death();
+  await settle();
+  assert.equal(panel.open, true);
+  await advance(2000);
+  await advance(6000);
+  await advance(4000);
+  await advance(8000);
+  assert.equal(tasks.size, 0);
+  assert.equal(tryAgain.hidden, false);
+  assert.equal(watchButton.hidden, true);
+  assert.equal(camps, 0);
+  assert.equal(panel.open, true);
+  replies.push({ result: true }, { result: false });
+  tryAgain.click();
+  tryAgain.click();
+  await settle();
+  assert.equal(watchButton.hidden, false);
+  watchButton.click();
+  await settle();
+  assert.equal(camps, 0);
+  assert.equal(area.revivalUsed, undefined);
+  assert.equal(tryAgain.hidden, false);
+  assert.equal(panel.open, true);
+  campButton.click();
+  await first;
+  assert.equal(camps, 1);
+  assert.equal(panel.open, false);
+
+  // No retry survives an opt-out.
+  replies.push({ result: false });
+  const leaving = death();
+  await settle();
+  campButton.click();
+  await leaving;
+  assert.equal(tasks.size, 0);
+  assert.equal(camps, 2);
+
+  // Hide during the countdown, then resume the pending check. Only a click
+  // after an affirmative availability check may request the actual video.
+  const start = calls.length;
+  replies.push({ result: false }, { result: true }, { result: true });
+  const last = death();
+  await settle();
+  document.hidden = true;
+  await advance(2000);
+  assert.equal(calls.length, start + 1);
+  document.hidden = false;
+  document.dispatchEvent(new Event('visibilitychange'));
+  await settle();
+  assert.equal(calls.length, start + 2);
+  assert.equal(watchButton.hidden, false);
+  watchButton.click();
+  watchButton.click();
+  await last;
+  const params = { ad_format: 'reward', use_waterfall: true };
+  assert.deepEqual(calls.slice(start), [
+    [check, { ad_format: 'reward' }],
+    [check, params],
+    [show, params],
+  ]);
+  assert.equal(game.hero.hp, 50);
+  assert.equal(game.hero.hurtLeft, 3);
+  assert.equal(area.coins, 24);
+  assert.equal(area.revivalUsed, true);
+  assert.equal(prepareRevival(game), undefined);
+  assert.equal(camps, 2);
+  assert.equal(tasks.size, 0);
+  assert.equal(game.events.listenerCount('shutdown'), 0);
+  console.log(
+    'VK revival: no fill, delayed retry, visibility, explicit camp and single revival OK',
+  );
   console.log(
     'VK: preload, consent, skip, late responses, timeout, repeated clicks and confirmed rewards OK',
   );
@@ -149,4 +310,6 @@ try {
   await vite.close();
   delete globalThis.window;
   delete globalThis.document;
+  delete globalThis.HTMLDialogElement;
+  delete globalThis.MutationObserver;
 }

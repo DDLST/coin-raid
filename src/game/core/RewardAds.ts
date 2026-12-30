@@ -11,11 +11,15 @@ const SHOW_MS = 120000;
 async function request(
   method: 'VKWebAppCheckNativeAds' | 'VKWebAppShowNativeAds',
   timeout: number,
+  waterfall: boolean,
 ) {
   let timer: number | undefined;
   try {
     const reply = await Promise.race([
-      bridge.send(method, { ad_format: 'reward' }),
+      bridge.send(
+        method,
+        waterfall ? { ad_format: 'reward', use_waterfall: true } : { ad_format: 'reward' },
+      ),
       new Promise<null>((resolve) => {
         timer = window.setTimeout(() => resolve(null), timeout);
       }),
@@ -31,6 +35,7 @@ async function request(
 export class RewardAds {
   private pending?: Promise<boolean>;
   private readyUntil = 0;
+  private readyWithWaterfall = false;
   private retryAt = 0;
   private showing = false;
 
@@ -50,13 +55,14 @@ export class RewardAds {
       void this.check();
   }
 
-  check(priority = false): Promise<boolean> {
+  check(priority = false, waterfall = false): Promise<boolean> {
     if (!isVK || this.showing || document.hidden) return Promise.resolve(false);
     if (this.ready) return Promise.resolve(true);
     if (this.pending) return this.pending;
     if (!priority && performance.now() < this.retryAt) return Promise.resolve(false);
-    this.pending = request('VKWebAppCheckNativeAds', CHECK_MS).then((ok) => {
+    this.pending = request('VKWebAppCheckNativeAds', CHECK_MS, waterfall).then((ok) => {
       this.pending = undefined;
+      this.readyWithWaterfall = ok && waterfall;
       this.readyUntil = ok ? performance.now() + READY_MS : 0;
       this.retryAt = ok ? this.readyUntil : performance.now() + RETRY_MS;
       return ok;
@@ -73,7 +79,7 @@ export class RewardAds {
     this.showing = true;
     this.readyUntil = 0;
     blockGame('advert', true);
-    const pending = this.play(fresh, signal).finally(() => {
+    const pending = this.play(fresh, this.readyWithWaterfall, signal).finally(() => {
       this.showing = false;
       this.retryAt = performance.now() + 2500;
     });
@@ -91,10 +97,10 @@ export class RewardAds {
       blockGame('advert', false);
     }
   }
-  private async play(fresh: boolean, signal?: AbortSignal) {
-    if (!fresh && !(await request('VKWebAppCheckNativeAds', CHECK_MS))) return false;
+  private async play(fresh: boolean, waterfall: boolean, signal?: AbortSignal) {
+    if (!fresh && !(await request('VKWebAppCheckNativeAds', CHECK_MS, waterfall))) return false;
     if (document.hidden || signal?.aborted) return false;
-    return request('VKWebAppShowNativeAds', SHOW_MS);
+    return request('VKWebAppShowNativeAds', SHOW_MS, waterfall);
   }
 }
 

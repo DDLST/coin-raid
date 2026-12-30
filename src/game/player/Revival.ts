@@ -3,54 +3,86 @@ import { isVK } from '../core/Platform';
 import { waitForReward } from '../core/RewardAds';
 import type { GameScene } from '../GameScene';
 
-type Outcome = 'revived' | 'camp' | 'unavailable' | 'unconfirmed';
+type Outcome = 'revived' | 'camp' | 'unavailable';
+
+// Delay after each negative response, not a deadline for the player's choice.
+const RETRY_DELAYS = [2000, 4000, 8000];
 
 function choose(game: GameScene, check: Promise<boolean>, valid: () => boolean): Promise<Outcome> {
-  const started = performance.now();
   const panel = game.element<HTMLDialogElement>('revival');
   const watch = game.element<HTMLButtonElement>('revive-watch');
   const wait = game.element('revive-wait');
+  const retry = game.element<HTMLButtonElement>('revive-retry');
   const camp = game.element<HTMLButtonElement>('revive-camp');
   const info = game.element('revive-info');
+  const app = game.element('app');
   const events = new AbortController();
   const options = { signal: events.signal };
+  const description =
+    'Вернись в бой с 50% здоровья и защитой на 3 секунды. Осколки и здоровье врагов сохранятся.';
   return new Promise<Outcome>((resolve) => {
-    let retry: number | undefined;
+    let timer: number | undefined;
     let showing = false;
     let ended = false;
+    let deferred: number | undefined;
+    const blocked = () => document.hidden || app.inert;
+    const observer = new MutationObserver(resume);
     function finish(result: Outcome) {
       if (ended) return;
       ended = true;
+      window.clearTimeout(timer);
+      observer.disconnect();
       events.abort();
       game.events.off('shutdown', close);
       if (panel.open) panel.close();
-      clearTimeout(retry);
       resolve(result);
     }
     function close() {
       finish('camp');
     }
+    function status(mode: 'waiting' | 'watch' | 'retry', message = description) {
+      info.textContent = message;
+      wait.hidden = mode !== 'waiting';
+      watch.hidden = mode !== 'watch';
+      retry.hidden = mode !== 'retry';
+      watch.disabled = camp.disabled = false;
+    }
+    function resume() {
+      if (deferred === undefined || blocked() || ended) return;
+      const attempt = deferred;
+      deferred = undefined;
+      void checkAd(attempt);
+    }
+    async function checkAd(attempt: number, initial?: Promise<boolean>) {
+      if (ended || !valid()) return close();
+      if (blocked()) {
+        deferred = attempt;
+        return;
+      }
+      wait.textContent = 'Проверяем доступность ролика…';
+      status('waiting');
+      // Try VK's alternative inventory after a miss. A ready check and its
+      // subsequent show always use the same parameters, on web and mobile.
+      const ready = await (initial ?? game.rewardAds.check(true, attempt % 2 === 1));
+      if (ended || !valid()) return close();
+      if (ready) return status('watch');
+      if (blocked()) {
+        deferred = attempt;
+        return;
+      }
+      if (attempt >= RETRY_DELAYS.length) {
+        status(
+          'retry',
+          'ВКонтакте пока не предложил ролик. Повтори проверку или вернись к костру.',
+        );
+        return;
+      }
+      wait.textContent = 'Ждём ролик от VK…';
+      timer = window.setTimeout(() => void checkAd(attempt + 1), RETRY_DELAYS[attempt]);
+    }
     game.events.once('shutdown', close);
-    wait.hidden = false;
-    watch.hidden = true;
-    watch.disabled = camp.disabled = false;
-    info.textContent =
-      'Вернись в бой с 50% здоровья и защитой на 3 секунды. Осколки и здоровье врагов сохранятся.';
-    // Retry a fast no-fill once. A slow check already gave VK time to preload.
-    const checked = (ready: boolean, last: boolean) => {
-      if (ended) return;
-      if (!valid()) return close();
-      if (ready) {
-        watch.hidden = false;
-        wait.hidden = true;
-      } else if (last) finish('unavailable');
-      else
-        retry = window.setTimeout(() => {
-          if (ended || !valid()) return close();
-          void game.rewardAds.check(true).then((ok) => checked(ok, true));
-        }, 1100);
-    };
-    void check.then((ok) => checked(ok, performance.now() - started >= 4000));
+    document.addEventListener('visibilitychange', resume, options);
+    observer.observe(app, { attributes: true, attributeFilter: ['inert'] });
     panel.addEventListener(
       'cancel',
       (e) => {
@@ -60,21 +92,37 @@ function choose(game: GameScene, check: Promise<boolean>, valid: () => boolean):
       options,
     );
     camp.addEventListener('click', close, options);
+    retry.addEventListener(
+      'click',
+      () => {
+        if (!retry.hidden && !showing && !blocked()) void checkAd(0);
+      },
+      options,
+    );
     watch.addEventListener(
       'click',
       async () => {
-        if (watch.hidden || showing || ended || document.hidden || game.element('app').inert)
-          return;
+        if (watch.hidden || showing || ended || blocked()) return;
+        if (!valid()) return close();
         showing = true;
         watch.disabled = camp.disabled = true;
         info.textContent = 'Ждём подтверждения просмотра от ВКонтакте…';
         const reward = await waitForReward(game, 'camp');
-        finish(reward === 'skipped' ? 'camp' : reward === 'granted' ? 'revived' : 'unconfirmed');
+        if (ended || !valid()) return close();
+        if (reward === 'granted') return finish('revived');
+        if (reward === 'skipped') return close();
+        showing = false;
+        status(
+          'retry',
+          'VK не подтвердил просмотр. Можно запросить ролик ещё раз или вернуться к костру.',
+        );
       },
       options,
     );
+    status('waiting');
     try {
       panel.showModal();
+      void checkAd(0, check);
     } catch {
       finish('unavailable');
     }
@@ -113,7 +161,6 @@ export async function resolveDeath(game: GameScene, check: Promise<boolean>) {
   if (result !== 'revived' || area.revivalUsed) {
     game.world.respawn();
     if (result === 'unavailable') game.menu.toast('Ролик недоступен. Ты у костра.');
-    if (result === 'unconfirmed') game.menu.toast('Просмотр не подтверждён. Ты у костра.');
     return;
   }
   area.revivalUsed = true;
