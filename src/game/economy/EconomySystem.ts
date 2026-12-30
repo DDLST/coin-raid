@@ -71,7 +71,12 @@ export class EconomySystem {
       phase: Math.random() * 6.28,
     });
   }
-  grantCoins(value: number, index: number, source: IncomeSource = 'pickup'): number {
+  grantCoins(
+    value: number,
+    index: number,
+    source: IncomeSource = 'pickup',
+    credited = true,
+  ): number {
     const { hero, worldState, journey, visuals } = this.context;
     const p = journey.progress[index];
     const countsForGoal = source === 'pickup' || source === 'enemy';
@@ -82,8 +87,8 @@ export class EconomySystem {
       );
     }
     journey.profile.coins += paid;
-    // Содержимое сундука не определяет счёт. Валюта и заряд выдаются по прежним правилам.
-    if (worldState.area === 'biome' && source !== 'chest')
+    // Выплаты из сундука и за противников, побеждённых одной стихией, не дают очков.
+    if (credited && worldState.area === 'biome' && source !== 'chest')
       journey.score += value * COMBAT_CONFIG.pickupScoreMultiplier;
     hero.ultimate = Math.min(
       ULTIMATE_MAX,
@@ -235,9 +240,11 @@ export class EconomySystem {
     for (const tab of ['skins', 'weapons', 'armors', 'upgrades', 'supplies', 'growth']) {
       this.context.element(`tab-${tab}`).classList.toggle('selected', tab === ui.shopTab);
     }
-    this.context.element('storage-status').textContent = journey.storageAvailable
-      ? 'Покупки сохранятся, когда закроешь магазин.'
-      : 'Проверь статус записи в меню.';
+    this.context.element('storage-status').textContent = !this.context.saves.canPersist
+      ? this.context.saves.notice
+      : journey.storageAvailable
+        ? 'Покупки сохранятся, когда закроешь магазин.'
+        : 'Проверь статус записи в меню.';
     this.context.element('shop-items').classList.toggle('growth-items', ui.shopTab === 'growth');
     this.context.element('shop-items').innerHTML = this.itemCards(ui.shopTab, ui.shopPage, true);
   }

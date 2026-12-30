@@ -44,6 +44,7 @@ export type SavedEnemy = Point & {
   kind: EnemyKind;
   region: number;
   hp: number;
+  hitByPlayer?: boolean;
   phase2: boolean;
   openingUsed: boolean;
   legendUsed: boolean;
@@ -230,6 +231,8 @@ export function parseSave(raw: string | null): Snapshot | null {
           kind: e.kind as EnemyKind,
           region: e.region,
           hp,
+          // Older saves have no damage source. Missing HP alone can be weather damage.
+          hitByPlayer: e.hitByPlayer === true ? true : undefined,
           phase2: e.phase2 === true || legend?.stage === 'final',
           // Do not move a pre-update battle back to 80% or add a retroactive shield.
           openingUsed:

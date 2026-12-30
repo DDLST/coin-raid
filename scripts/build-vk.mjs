@@ -8,6 +8,7 @@ await build({
 for (const file of [
   'LICENSE',
   'node_modules/phaser/LICENSE.md',
+  'node_modules/pako/LICENSE',
   'node_modules/@vkontakte/vk-bridge/LICENSE',
 ]) {
   const license = await readFile(file, 'utf8');

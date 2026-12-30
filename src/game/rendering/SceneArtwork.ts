@@ -1,3 +1,4 @@
+import { GateMist } from './GateMist';
 import { ARTWORK_READY_KEY, WEAPON_ART } from '../Constants';
 import { type GameScene } from '../GameScene';
 import {
@@ -42,6 +43,7 @@ export function createSceneArtwork(scene: GameScene): void {
   }
   scene.scenery.drawWorld();
   scene.worldState.outdoorArt = [...scene.children.list] as typeof scene.worldState.outdoorArt;
+  scene.visuals.gateMist = new GateMist(scene);
   scene.visuals.weatherInk = scene.add.graphics().setDepth(6);
   scene.visuals.playerShadow = scene.add.ellipse(140, 550, 35, 14, 0x09291b, 0.34).setDepth(8);
   scene.visuals.player = scene.add

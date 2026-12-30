@@ -1,8 +1,10 @@
+import type { GateMist } from './GateMist';
 import Phaser from 'phaser';
 import { type Point } from '../world/Navigation';
 
 /** Ссылки на объекты Phaser, анимации и пулы графических эффектов. */
 export class RenderState {
+  gateMist!: GateMist;
   player!: Phaser.GameObjects.Image;
   playerShadow!: Phaser.GameObjects.Ellipse;
   sword!: Phaser.GameObjects.Image;

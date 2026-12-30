@@ -1,19 +1,11 @@
-import {
-  ARMORS,
-  INTERACT_DISTANCE,
-  LOOT_ODDS,
-  SKINS,
-  UI_CONFIG,
-  UPGRADES,
-  WEAPONS,
-} from '../Constants';
+import { ARMORS, INTERACT_DISTANCE, SKINS, UI_CONFIG, UPGRADES, WEAPONS } from '../Constants';
 import { remainingField } from '../economy/Budget';
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { type SavedChest } from '../persistence/SaveSchema';
 import { isAttribute } from '../progression/PlayerProgression';
 import { type Chest } from '../world/WorldState';
-import { rollLoot } from './LootRollRules';
+import { lootOdds, rollLoot } from './LootRollRules';
 import { armorArt } from '../rendering/GroveArt';
 import { newQuests } from './TrialRules';
 
@@ -56,23 +48,32 @@ export class LootSystem {
     this.context.flow.transitionTo('loot');
     this.context.controls.resetInput();
     this.context.element('interaction').hidden = true;
+    const training = chest.quest === 'training';
+    const remaining = training
+      ? null
+      : remainingField(journey.progress[chest.region], chest.region);
     const roll = () => {
       const item = rollLoot(journey.profile, worldState.regionIndex);
-      if (item.kind === 'souls' && chest.quest !== 'training') {
-        item.value = Math.min(
-          item.value,
-          remainingField(journey.progress[chest.region], chest.region),
-        );
+      if (item.kind === 'souls' && remaining !== null) {
+        item.value = Math.min(item.value, remaining);
         item.name = item.value ? `Осколки души · ${item.value} ◈` : 'Казна собрана · заряд силы';
       }
       return item;
     };
     ui.loot = roll();
     ui.lootLeft = UI_CONFIG.lootDuration;
-    this.context.element('loot-overlay').hidden = false;
-    this.context.element('loot-odds').textContent = LOOT_ODDS;
+    const overlay = this.context.element('loot-overlay');
+    overlay.hidden = false;
+    overlay.querySelector('.eyebrow')!.textContent = training ? 'ОБУЧЕНИЕ' : 'НАГРАДА ЗА ИСПЫТАНИЕ';
+    this.context.element('loot-odds').textContent = lootOdds(
+      journey.profile,
+      worldState.regionIndex,
+      remaining,
+    );
     this.context.element('loot-result').textContent = 'Эхо выбирает награду…';
-    this.context.element<HTMLButtonElement>('loot-close').disabled = true;
+    const close = this.context.element<HTMLButtonElement>('loot-close');
+    close.textContent = training ? 'Вернуться к уроку' : 'Забрать и вернуться';
+    close.disabled = true;
     const entries = Array.from({ length: UI_CONFIG.lootEntries }, (_, i) =>
       i === UI_CONFIG.lootWinner ? ui.loot! : roll(),
     );
@@ -86,9 +87,7 @@ export class LootSystem {
       )
       .join('');
     void track.offsetWidth;
-    const width =
-      this.context.element('loot-overlay').querySelector('.roulette')?.clientWidth ??
-      UI_CONFIG.lootFallbackWidth;
+    const width = overlay.querySelector('.roulette')?.clientWidth ?? UI_CONFIG.lootFallbackWidth;
     track.style.transition = UI_CONFIG.lootTransition;
     track.style.transform = `translateX(${width / 2 - UI_CONFIG.lootWinner * UI_CONFIG.lootCellWidth - UI_CONFIG.lootCellCenter}px)`;
     this.context.audio.play('loot');

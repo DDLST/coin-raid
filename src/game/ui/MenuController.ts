@@ -304,12 +304,15 @@ export class MenuController {
     this.showModal(
       'ПАУЗА',
       'Мир ждёт тебя.',
-      'Время остановлено. Tab открывает меню. Дерево и часы вверху открывают навыки и испытания. Автосохранение после босса и при входе в деревню.',
+      'Время остановлено. Tab открывает меню. Дерево и часы вверху открывают навыки и испытания. ' +
+        (this.context.saves.canPersist
+          ? 'Автосохранение после босса и при входе в деревню.'
+          : this.context.saves.notice),
       'Снять паузу',
       false,
     );
     this.context.element('restart-button').hidden = false;
-    this.context.element('modal-save').hidden = false;
+    this.context.element('modal-save').hidden = !this.context.saves.canPersist;
   }
 
   primaryAction(): void {
@@ -412,6 +415,46 @@ export class MenuController {
     this.context.element('confirm-overlay').hidden = false;
     this.context.element('confirm-title').textContent =
       target === 'new' ? 'Начать новое путешествие?' : 'Выйти в главное меню?';
+    this.showExitOptions();
+  }
+
+  private showExitOptions(error = ''): void {
+    const { saves } = this.context;
+    const save = this.context.element<HTMLButtonElement>('confirm-save');
+    save.hidden = !saves.canPersist;
+    save.disabled = false;
+    save.textContent = error ? 'Повторить сохранение' : 'Сохранить и выйти';
+    this.context.element('confirm-discard').textContent = 'Выйти без сохранения';
+    this.context.element('confirm-label').textContent = save.hidden
+      ? 'БЕЗ СОХРАНЕНИЯ'
+      : 'РУЧНОЕ СОХРАНЕНИЕ';
+    this.context.element('confirm-message').textContent = save.hidden
+      ? saves.notice + ' При выходе несохранённый прогресс будет потерян.'
+      : error || 'Несохранённый путь будет потерян. Сохранить прогресс перед выходом?';
+    (save.hidden ? this.context.element('confirm-cancel') : save).focus({ preventScroll: true });
+  }
+
+  async saveAndExit(): Promise<void> {
+    const { flow, saves } = this.context;
+    const save = this.context.element<HTMLButtonElement>('confirm-save');
+    if (flow.state !== 'confirm' || save.hidden || save.disabled) return;
+    const revision = flow.revision;
+    save.disabled = true;
+    save.textContent = 'Сохраняем…';
+    this.context.element('confirm-message').textContent =
+      'Ждём ответа VK. Если выйти сейчас, прогресс может не сохраниться.';
+    this.context.element('confirm-discard').textContent = 'Выйти без ожидания';
+    let error = '';
+    try {
+      if (!(await saves.finishSave()))
+        error = saves.notice || 'Запись не подтверждена. Повтори сохранение.';
+    } catch {
+      error = 'Запись не подтверждена. Повтори сохранение.';
+    }
+    // A delayed VK response cannot dismiss another dialog or interrupt resumed play.
+    if (flow.state !== 'confirm' || revision !== flow.revision) return;
+    if (error) this.showExitOptions(error);
+    else this.commitExit();
   }
 
   cancelExit(): void {

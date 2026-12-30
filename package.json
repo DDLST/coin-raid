@@ -1,7 +1,7 @@
 {
   "name": "coin-raid",
   "private": true,
-  "version": "10.12.4",
+  "version": "10.12.5",
   "type": "module",
   "engines": {
     "node": ">=20.19.0"
@@ -18,7 +18,7 @@
     "test:balance": "node scripts/check-balance.mjs",
     "test:rewards": "node scripts/check-rewards.mjs",
     "test:saves": "node scripts/check-saves.mjs",
-    "verify": "npm run format:check && npm run test:launch && npm run test:gates && npm run test:balance && npm run test:warnings && npm run test:hero && npm run test:legends && npm run test:music && npm run test:rewards && npm run test:saves && npm run test:economy && npm run test:journey && npm run test:enemy-motion && npm run test:village && npm run build:vk",
+    "verify": "npm run format:check && npm run test:launch && npm run test:gates && npm run test:balance && npm run test:warnings && npm run test:hero && npm run test:legends && npm run test:music && npm run test:rewards && npm run test:saves && npm run test:economy && npm run test:journey && npm run test:enemy-motion && npm run test:village && npm run test:odds && npm run test:credit && npm run test:storage && npm run build:vk",
     "test:warnings": "node scripts/check-warnings.mjs",
     "test:hero": "node scripts/check-hero.mjs",
     "test:legends": "node scripts/check-legends.mjs",
@@ -27,10 +27,14 @@
     "test:journey": "node scripts/check-journey.mjs",
     "test:enemy-motion": "node scripts/check-enemy-motion.mjs",
     "test:village": "node scripts/check-village.mjs",
-    "test:launch": "node scripts/check-launch.mjs"
+    "test:launch": "node scripts/check-launch.mjs",
+    "test:odds": "node scripts/check-odds.mjs",
+    "test:credit": "node scripts/check-credit.mjs",
+    "test:storage": "node scripts/check-storage.mjs"
   },
   "dependencies": {
     "@vkontakte/vk-bridge": "^3.1.0",
+    "pako": "3.0.3",
     "phaser": "4.2.1"
   },
   "devDependencies": {

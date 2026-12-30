@@ -406,6 +406,8 @@ export class CombatSystem {
       Math.max(1, Math.round(amount * (shield ? 0.38 : 1))),
       e.training && journey.lessonIndex !== TUTORIAL_CONFIG.finalLesson ? 1 : 0,
     );
+    // Melee, projectiles, sigils and ultimate attacks share this hit path.
+    if (damage > 0) e.hitByPlayer = true;
     e.flash = 0.15;
     e.stun = shield ? 0.03 : e.kind === 'boss' ? 0.035 : e.kind === 'dragon' ? 0.12 : 0.23;
     e.nextPath = 0;

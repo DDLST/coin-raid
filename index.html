@@ -11,6 +11,9 @@
     />
     <title>Осколки души</title>
     <style>
+      html[data-boot-failed] #app {
+        display: none !important;
+      }
       #boot-failure:not([hidden]) {
         position: fixed;
         inset: 0;
@@ -19,11 +22,20 @@
         place-content: center;
         padding: 24px;
         color: #fff1cd;
-        background: #0d2426f5;
+        background: radial-gradient(ellipse at 50% 20%, #21443f, #0b1b1d 75%);
+        overflow: auto;
+        box-sizing: border-box;
         text-align: center;
         font:
           500 17px/1.4 system-ui,
           sans-serif;
+      }
+      #boot-failure strong {
+        color: #f5d697;
+        font:
+          bold clamp(21px, 5vw, 29px) Georgia,
+          serif;
+        margin-bottom: 12px;
       }
       #boot-failure button {
         margin: 16px auto;
@@ -76,10 +88,9 @@
       // Runs before the module is fetched, even when the connection fails during first load.
       (() => {
         const root = document.documentElement;
-        let broken = false;
-        function fail() {
-          if (root.dataset.vkBridge) return;
-          broken = true;
+        let assetFailed = false;
+        function showFailure() {
+          root.dataset.bootFailed = '';
           const panel = document.getElementById('boot-failure');
           if (!panel || !panel.hidden) return;
           panel.hidden = false;
@@ -92,19 +103,28 @@
           if (
             (node instanceof HTMLScriptElement && node.type === 'module') ||
             (node instanceof HTMLLinkElement && node.rel === 'stylesheet')
-          )
-            fail();
+          ) {
+            assetFailed = true;
+            showFailure();
+          }
         }
         addEventListener('error', observe, true);
         document.addEventListener('readystatechange', () => {
-          if (broken) fail();
+          if (assetFailed || root.hasAttribute('data-boot-failed')) showFailure();
         });
-        const timer = setTimeout(fail, 35000);
+        const timer = setTimeout(showFailure, 35000);
         window.addEventListener(
           'vk-boot-finished',
           () => {
             clearTimeout(timer);
             removeEventListener('error', observe, true);
+            // Bridge may succeed after a CSS error. Only a slow, successful
+            // start can dismiss the timeout panel without a page reload.
+            if (assetFailed || !getComputedStyle(root).getPropertyValue('--game-layout').trim()) {
+              showFailure();
+              return;
+            }
+            delete root.dataset.bootFailed;
             document.getElementById('boot-failure').hidden = true;
           },
           { once: true },
@@ -114,7 +134,8 @@
   </head>
   <body class="at-title">
     <aside id="boot-failure" hidden role="alert">
-      Загрузка прервалась. Проверь подключение к интернету.
+      <strong>Загрузка прервалась</strong>
+      Проверь подключение к интернету.
       <button type="button">Повторить</button>
     </aside>
     <noscript>Для запуска игры включи JavaScript в браузере.</noscript>
@@ -674,12 +695,18 @@
             <span class="eyebrow">ЛИСЬЯ КЛЯТВА</span>
             <span id="story-page">1 / 4</span>
           </div>
-          <canvas
-            id="story-canvas"
-            width="960"
-            height="480"
-            aria-label="Анимированная история лиса и его семьи"
-          ></canvas>
+          <div class="story-art">
+            <canvas
+              id="story-canvas"
+              width="960"
+              height="480"
+              aria-label="Анимированная история лиса и его семьи"
+            ></canvas>
+            <div id="story-recovery" hidden>
+              <span role="status" id="story-art-status"></span>
+              <button id="story-retry" type="button" hidden>Повторить</button>
+            </div>
+          </div>
           <h2 id="story-title"></h2>
           <p id="story-text"></p>
           <div class="story-actions">
@@ -722,10 +749,18 @@
         <small id="lesson-target"></small>
       </aside>
       <div id="confirm-overlay" class="overlay confirm-overlay" hidden>
-        <section class="modal" role="dialog" aria-modal="true">
-          <span class="eyebrow">РУЧНОЕ СОХРАНЕНИЕ</span>
+        <section
+          class="modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-title"
+          aria-describedby="confirm-message"
+        >
+          <span class="eyebrow" id="confirm-label">РУЧНОЕ СОХРАНЕНИЕ</span>
           <h2 id="confirm-title">Завершить путешествие?</h2>
-          <p>Несохранённый путь будет потерян. Сохранить прогресс перед выходом?</p>
+          <p id="confirm-message" role="status">
+            Несохранённый путь будет потерян. Сохранить прогресс перед выходом?
+          </p>
           <div class="confirm-actions">
             <button id="confirm-save" class="primary-button">Сохранить и выйти</button
             ><button id="confirm-discard" class="secondary-button">Выйти без сохранения</button

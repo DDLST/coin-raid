@@ -17,6 +17,7 @@ import { weaponTexture } from '../rendering/WeaponAnimation';
 /** Новое путешествие, сюжетные сцены и похищение оружия. */
 export class StorySystem {
   private illustration: HTMLImageElement | null = null;
+  private cancelIllustration?: () => void;
 
   constructor(private readonly context: GameScene) {}
   newJourney(): void {
@@ -183,13 +184,63 @@ export class StorySystem {
     this.context.element('story-back').hidden = closing;
     this.context.element('story-skip').hidden = !closing;
     this.context.menu.syncGuide();
-    if (!this.illustration) {
-      const illustration = new Image();
-      illustration.src = storyAtlas;
-      this.illustration = illustration;
-    }
+    if (!this.illustration) this.requestIllustration();
     this.renderStoryText();
     if (!closing) this.drawStory();
+  }
+
+  // The same atlas serves all pages. Its network state must not block
+  // navigation or restart the story when a late image becomes available.
+  private requestIllustration(retry = false) {
+    this.cancelIllustration?.();
+    const panel = this.context.element('story-recovery');
+    const label = this.context.element('story-art-status');
+    const button = this.context.element<HTMLButtonElement>('story-retry');
+    const image = new Image();
+    let timer: number;
+    let hint: number;
+    const cancel = () => {
+      window.clearTimeout(timer);
+      window.clearTimeout(hint);
+      image.onload = image.onerror = null;
+      button.onclick = null;
+      this.context.events.off('shutdown', cancel);
+      this.cancelIllustration = undefined;
+    };
+    this.cancelIllustration = cancel;
+    this.context.events.once('shutdown', cancel);
+    panel.hidden = !retry;
+    button.hidden = true;
+    label.textContent = 'Загружаем рисунок…';
+    hint = window.setTimeout(() => {
+      panel.hidden = false;
+    }, 450);
+
+    const failed = () => {
+      window.clearTimeout(hint);
+      window.clearTimeout(timer);
+      image.onload = image.onerror = null;
+      panel.hidden = false;
+      if (!retry) {
+        label.textContent = 'Пробуем ещё раз…';
+        timer = window.setTimeout(() => this.requestIllustration(true), 600);
+        return;
+      }
+      label.textContent = 'Рисунок не загрузился';
+      button.hidden = false;
+      button.onclick = () => this.requestIllustration(true);
+    };
+    timer = window.setTimeout(failed, 8000);
+    image.onerror = failed;
+    image.onload = () => {
+      if (!image.naturalWidth || !image.naturalHeight) return failed();
+      this.illustration = image;
+      cancel();
+      panel.hidden = true;
+    };
+    const url = new URL(storyAtlas, document.baseURI);
+    if (retry) url.searchParams.set('retry', String(Date.now()));
+    image.src = url.href;
   }
   renderStoryText(): void {
     const { journey } = this.context;
@@ -243,6 +294,7 @@ export class StorySystem {
     )
       return;
     this.context.controls.resetInput();
+    this.cancelIllustration?.();
     this.context.element('story-overlay').hidden = true;
     if (journey.storyClosing) {
       this.context.flow.transitionTo('won');
@@ -254,7 +306,7 @@ export class StorySystem {
         false,
       );
       this.context.menu.showStats();
-      this.context.element('modal-save').hidden = false;
+      this.context.element('modal-save').hidden = !this.context.saves.canPersist;
       this.context.element('restart-button').hidden = false;
       return;
     }

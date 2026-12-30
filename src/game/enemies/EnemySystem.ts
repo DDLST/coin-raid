@@ -188,10 +188,11 @@ export class EnemySystem {
         enemy.markTick -= dt;
         if (enemy.markTick <= 0) {
           enemy.markTick = COMBAT_CONFIG.markInterval;
-          this.context.legends.damage(
+          const damage = this.context.legends.damage(
             enemy,
             stats(journey.profile).damage * COMBAT_CONFIG.markDamageScale,
           );
+          if (damage > 0) enemy.hitByPlayer = true;
           enemy.flash = 0.1;
           this.context.effects.particles(enemy.sprite.x, enemy.sprite.y, 3, 0xc3abff);
           if (enemy.hp === 0) {

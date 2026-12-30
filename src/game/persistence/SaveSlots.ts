@@ -2,9 +2,11 @@ import { account, localKey } from '../core/Platform';
 import type { WeaponId } from '../progression/PlayerProgression';
 import { PROFILE_KEY } from '../Constants';
 import { parseSave, type Snapshot } from './SaveSchema';
-import { resetKey, VkStorage, within } from './VkStorage';
+import { resetKey, SaveFormatError, VkStorage, within } from './VkStorage';
 
 export type Slot = 'manual' | 'auto';
+const unreadable =
+  'Не удалось прочитать сохранение VK. Открой игру на прежнем устройстве или обнови браузер.';
 type Entry = { time: number; raw: string | null; hasSave: boolean };
 const slots = ['manual', 'auto'] as const;
 function entry(raw: string | null): Entry {
@@ -63,6 +65,9 @@ export class SaveSlots {
   changed = () => {};
   get deletionInterrupted() {
     return this.epoch.startsWith('!');
+  }
+  get canPersist() {
+    return !!this.cloud && this.writable();
   }
   private writable() {
     if (this.locked) return false;
@@ -223,7 +228,11 @@ export class SaveSlots {
       this.epoch = remote.epoch;
       // If browser privacy settings prohibit clearing the old cache, use VK alone.
       this.useCache = this.alignDevice();
-    } catch {
+    } catch (error) {
+      this.notice =
+        error instanceof SaveFormatError
+          ? unreadable
+          : 'Нет синхронизации с VK. Проверь сеть и перезапусти игру.';
       try {
         this.epoch = localStorage.getItem(this.deviceKey) ?? '';
       } catch {
@@ -250,8 +259,8 @@ export class SaveSlots {
         }
       }
     }
+    if (!remote) return;
     try {
-      if (!remote) throw new Error('No VK response');
       const { head, raw } = remote;
       const upload = this.merge(raw, true);
       this.lastHead = head;
@@ -260,7 +269,7 @@ export class SaveSlots {
         this.notice = 'Доступны только сохранения VK. Проверь доступ к хранилищу браузера.';
       else this.notice = head ? 'Сохранения загружены из VK.' : '';
     } catch {
-      this.notice = 'Нет синхронизации с VK. Проверь сеть и перезапусти игру.';
+      this.notice = unreadable;
     }
   }
   save(slot: Slot, snapshot: Snapshot | null) {
@@ -309,10 +318,13 @@ export class SaveSlots {
         this.lastHead = upload ? await this.cloud.write(packet, head, this.epoch) : head;
         this.cloudSaved = revision;
         message = 'Сохранено в VK.';
-      } catch {
-        message = this.failed.size
-          ? 'Запись не подтверждена. Повтори сохранение.'
-          : 'Только на устройстве. Синхронизация при следующем запуске.';
+      } catch (error) {
+        message =
+          error instanceof SaveFormatError
+            ? unreadable
+            : this.failed.size
+              ? 'Запись не подтверждена. Повтори сохранение.'
+              : 'Только на устройстве. Синхронизация при следующем запуске.';
       } finally {
         if (revision === this.revision) {
           this.notice = message;
@@ -324,7 +336,9 @@ export class SaveSlots {
   async confirmed() {
     const revision = this.revision;
     await this.queue;
-    return revision === this.cloudSaved && revision > 0;
+    return (
+      revision === this.revision && revision === this.cloudSaved && revision > 0 && this.canPersist
+    );
   }
   settled() {
     return this.queue;

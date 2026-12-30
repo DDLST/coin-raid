@@ -90,11 +90,14 @@ try {
   await other.settled();
   assert.equal((await device('287')).read().profile.coins, 57);
   const guest = await device('');
-  guest.save('manual', make(8));
+  assert.equal(guest.canPersist, false);
+  assert.equal(guest.save('manual', make(8)), false);
+  assert.equal(await guest.confirmed(), false);
   assert.equal((await device('')).read(), null);
   assert.equal(remote.has('os2_'), false);
   offline = true;
-  phone.save('manual', make(199));
+  assert.equal(phone.canPersist, true);
+  assert.equal(phone.save('manual', make(199)), true);
   await phone.settled();
   assert.match(phone.notice, /устройстве/);
   offline = false;
@@ -131,7 +134,9 @@ try {
   assert.equal(remote.get('os2_287'), oldHead);
   assert.match(pc.notice, /изменилась/);
   remote.set('os2_287', 'broken');
-  assert.equal((await device('287', 'clean')).read().profile.coins, 400);
+  const fallback = await device('287', 'clean');
+  assert.equal(fallback.read().profile.coins, 400);
+  assert.match(fallback.notice, /прочитать сохранение/);
   // Explicit profile deletion is separate from clearing the two visible slots.
   await assert.rejects(guest.eraseAll());
   const { resetKey } = await load('persistence/VkStorage');
@@ -155,6 +160,7 @@ try {
   assert.match(remote.get(marker), /^!/);
   const interrupted = await device('287', 'old');
   assert.ok(interrupted.deletionInterrupted);
+  assert.equal(interrupted.canPersist, false);
   assert.equal(interrupted.read(), null);
   assert.equal(interrupted.save('auto', make(902)), false);
   ignorePart = false;
@@ -163,6 +169,7 @@ try {
   assert.equal(synced.save('auto', make(901)), false);
   await clearing;
   assert.equal(synced.read(), null);
+  assert.equal(sameTab.canPersist, false);
   assert.equal(sameTab.save('manual', make(900)), false);
   assert.match(remote.get(marker), /^[a-f0-9]{32}$/);
   for (const [key, value] of remote) if (/^os2_287($|_)/.test(key)) assert.equal(value, '');
@@ -210,7 +217,17 @@ try {
   await assert.rejects(locked.eraseAll(), /Local reset/);
   const cloudOnly = await device('333', 'mobile');
   assert.equal(cloudOnly.read(), null);
-  cloudOnly.save('auto', make(22));
+  assert.equal(cloudOnly.canPersist, true);
+  assert.equal(cloudOnly.save('auto', make(21)), false);
+  assert.ok(await cloudOnly.confirmed());
+  // A previous cloud success cannot authorize exit after the next save fails.
+  offline = true;
+  assert.equal(cloudOnly.save('manual', make(22)), false);
+  assert.equal(await cloudOnly.confirmed(), false);
+  assert.match(cloudOnly.notice, /не подтверждена/);
+  assert.equal(cloudOnly.read('manual').profile.coins, 22);
+  offline = false;
+  assert.equal(cloudOnly.save('manual', make(22)), false);
   assert.ok(await cloudOnly.confirmed());
   globalThis.localStorage = browser;
   await locked.eraseAll();
@@ -218,6 +235,72 @@ try {
   console.log(
     'VK: full wipe, both banks, local and session data, pending wipe/retry, stale devices and queued writes OK',
   );
+  const { GameStateSystem } = await load('core/GameStateSystem');
+  const { MenuController } = await load('ui/MenuController');
+  const flow = new GameStateSystem();
+  flow.transitionTo('playing');
+  flow.transitionTo('menu');
+  const nodes = new Map();
+  const element = (id) => {
+    if (!nodes.has(id)) nodes.set(id, { focus() {}, disabled: false });
+    return nodes.get(id);
+  };
+  const menu = new MenuController({
+    flow,
+    ui: {},
+    saves: guest,
+    element,
+    controls: { resetInput() {} },
+  });
+  let exits = 0;
+  menu.commitExit = () => exits++;
+  menu.confirmExit('title');
+  assert.equal(element('confirm-save').hidden, true);
+  assert.match(element('confirm-message').textContent, /Нет ID VK/);
+  await menu.saveAndExit();
+  assert.equal(exits, 0);
+  menu.cancelExit();
+  assert.equal(flow.state, 'menu');
+
+  let calls = 0,
+    reply;
+  const storageMenu = new MenuController({
+    flow,
+    ui: {},
+    element,
+    controls: { resetInput() {} },
+    saves: {
+      canPersist: true,
+      notice: 'Сбой записи',
+      finishSave: () =>
+        new Promise((resolve) => {
+          calls++;
+          reply = resolve;
+        }),
+    },
+  });
+  storageMenu.commitExit = () => exits++;
+  storageMenu.confirmExit('title');
+  const pending = storageMenu.saveAndExit();
+  await storageMenu.saveAndExit();
+  assert.equal(calls, 1);
+  assert.equal(element('confirm-save').disabled, true);
+  assert.equal(element('confirm-discard').disabled, false);
+  reply(false);
+  await pending;
+  assert.equal(element('confirm-message').textContent, 'Сбой записи');
+  assert.equal(element('confirm-save').disabled, false);
+  const retry = storageMenu.saveAndExit();
+  storageMenu.cancelExit();
+  storageMenu.confirmExit('title');
+  reply(true);
+  await retry;
+  assert.equal(exits, 0);
+  const current = storageMenu.saveAndExit();
+  reply(true);
+  await current;
+  assert.equal(exits, 1);
+  console.log('VK exit: guest notice, retry, cancel, duplicate click and late reply OK');
   const { footAt, STRIDE, rise } = await load('rendering/textures/RunCycle');
   for (let i = 0; i < 100; i++) {
     const u = i / 100;

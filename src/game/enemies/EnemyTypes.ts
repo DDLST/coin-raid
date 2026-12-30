@@ -13,6 +13,7 @@ export type Enemy = {
   sprite: Phaser.GameObjects.Image;
   shadow: Phaser.GameObjects.Ellipse;
   hp: number;
+  hitByPlayer?: boolean;
   maxHP: number;
   radius: number;
   damage: number;

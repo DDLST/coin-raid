@@ -474,11 +474,7 @@ export class InputController {
     click('story-next', () => this.context.story.advanceStory());
     click('story-skip', () => this.context.story.finishStory());
     click('confirm-cancel', () => this.context.menu.cancelExit());
-    click('confirm-save', async () => {
-      if (await this.context.saves.finishSave()) {
-        this.context.menu.commitExit();
-      }
-    });
+    click('confirm-save', () => void this.context.menu.saveAndExit());
     click('confirm-discard', () => this.context.menu.commitExit());
     window.addEventListener(
       'beforeunload',

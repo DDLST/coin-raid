@@ -4,6 +4,7 @@ import { BOSS_CONFIG, METEOR_WARNING } from '../Constants';
 import { type GameScene } from '../GameScene';
 import { weaponFor } from '../progression/PlayerProgression';
 import type { AttackWarnings } from './AttackWarnings';
+import { villagePosition } from '../world/WorldLayout';
 import { setBiomeMood } from './Atmosphere';
 
 /** Изображения опасных зон, снарядов, наград и предметов мира. */
@@ -11,6 +12,7 @@ export class WorldObjectRenderer {
   constructor(private readonly context: GameScene) {}
 
   drawBiomeMoods(): void {
+    this.context.visuals.gateMist.draw();
     const { worldState, journey } = this.context;
     for (let i = 0; i < worldState.biomeMoods.length; i++) {
       if (worldState.biomeMoods[i]) {
@@ -18,6 +20,7 @@ export class WorldObjectRenderer {
           worldState.biomeMoods[i],
           journey.progress[i]?.bossDead === true,
           worldState.area === 'interior',
+          worldState.area === 'biome' && worldState.regionIndex === i,
         );
       }
     }
@@ -158,7 +161,11 @@ export class WorldObjectRenderer {
         g.fillCircle(c.x + Math.sin(i * 8 + t) * 21, c.y + 4 - rise * 49, 1.6 - rise * 0.6);
       }
     }
+    // Firelight rises above the scenery. Keep it inside the current camp.
+    if (worldState.area !== 'village' && worldState.area !== 'tutorial') return;
+    const camp = villagePosition(worldState.area === 'tutorial' ? -1 : worldState.villageIndex);
     for (const f of worldState.fires) {
+      if (Math.abs(f.x - camp.x) > 100) continue;
       if (!f.visible || !this.context.cameras.main.worldView.contains(f.x, f.y)) continue;
       f.setAlpha(0.92 + Math.sin(t * 9) * 0.06).setDisplaySize(64, 64 + Math.sin(t * 10) * 2);
       for (let i = 0; i < 6; i++) {

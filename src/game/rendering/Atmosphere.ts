@@ -12,6 +12,7 @@ export type BiomeMood = {
   flowers: Phaser.GameObjects.Image;
   cleared?: boolean;
   inside?: boolean;
+  foreground?: boolean;
 };
 export function createBiomeMood(
   scene: Phaser.Scene,
@@ -140,7 +141,20 @@ export function createBiomeMood(
   ).setVisible(false);
   return { gates, terrainKeys, floor, terrain, shade, graves: gravesImage, flowers: flowersImage };
 }
-export function setBiomeMood(m: BiomeMood, cleared: boolean, inside = false): void {
+export function setBiomeMood(
+  m: BiomeMood,
+  cleared: boolean,
+  inside = false,
+  foreground = true,
+): void {
+  // Trees near the southern wall are taller than the fog layer. Preserve
+  // their normal overlap only when the player is actually in this arena.
+  if (m.foreground !== foreground) {
+    m.foreground = foreground;
+    for (const prop of m.terrain) {
+      if (prop.y >= 860 && prop.depth !== 2) prop.setDepth(foreground ? 10 + prop.y * 0.01 : 16);
+    }
+  }
   if (m.cleared === cleared && m.inside === inside) {
     return;
   }

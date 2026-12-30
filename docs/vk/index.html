@@ -10,15 +10,14 @@
       content="Осколки души. Лис, духовное оружие, туман, нежить и костры. Сюжетная браузерная игра с клавиатурой, мышью и сенсорным управлением."
     />
     <title>Осколки души</title>
-    <style>#boot-failure:not([hidden]){z-index:99999;color:#fff1cd;text-align:center;background:#0d2426f5;place-content:center;padding:24px;font:500 17px/1.4 system-ui,sans-serif;display:grid;position:fixed;inset:0}#boot-failure button{color:#231807;cursor:pointer;background:#f5c76d;border:1px solid #ffe5a4;border-radius:10px;margin:16px auto;padding:12px 26px;font:700 17px system-ui}html:not([data-vk-bridge]) #title-status:before{content:"";vertical-align:-.15em;border:2px solid #ac986c;border-top-color:#fff1c2;border-radius:50%;width:.85em;height:.85em;margin-right:.55em;animation:.9s linear infinite boot-pulse;display:inline-block}html[data-vk-bridge=ready] body.at-title:has(#primary-button:disabled) #title-status:not(:empty):before{content:"";vertical-align:-.15em;border:2px solid #ac986c;border-top-color:#fff1c2;border-radius:50%;width:.85em;height:.85em;margin-right:.55em;animation:.9s linear infinite boot-pulse;display:inline-block}@keyframes boot-pulse{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){#title-status:before{animation:none!important}}#game-age{color:#ffe6a9;margin-inline-start:8px;font:700 14px/1.3 system-ui}#title-about:not(:empty){overflow-wrap:anywhere;padding-block:6px;font-size:14px;line-height:1.4}</style>
+    <style>html[data-boot-failed] #app{display:none!important}#boot-failure:not([hidden]){z-index:99999;color:#fff1cd;box-sizing:border-box;text-align:center;background:radial-gradient(at 50% 20%,#21443f,#0b1b1d 75%);place-content:center;padding:24px;font:500 17px/1.4 system-ui,sans-serif;display:grid;position:fixed;inset:0;overflow:auto}#boot-failure strong{color:#f5d697;margin-bottom:12px;font:700 clamp(21px,5vw,29px) Georgia,serif}#boot-failure button{color:#231807;cursor:pointer;background:#f5c76d;border:1px solid #ffe5a4;border-radius:10px;margin:16px auto;padding:12px 26px;font:700 17px system-ui}html:not([data-vk-bridge]) #title-status:before{content:"";vertical-align:-.15em;border:2px solid #ac986c;border-top-color:#fff1c2;border-radius:50%;width:.85em;height:.85em;margin-right:.55em;animation:.9s linear infinite boot-pulse;display:inline-block}html[data-vk-bridge=ready] body.at-title:has(#primary-button:disabled) #title-status:not(:empty):before{content:"";vertical-align:-.15em;border:2px solid #ac986c;border-top-color:#fff1c2;border-radius:50%;width:.85em;height:.85em;margin-right:.55em;animation:.9s linear infinite boot-pulse;display:inline-block}@keyframes boot-pulse{to{transform:rotate(1turn)}}@media (prefers-reduced-motion:reduce){#title-status:before{animation:none!important}}#game-age{color:#ffe6a9;margin-inline-start:8px;font:700 14px/1.3 system-ui}#title-about:not(:empty){overflow-wrap:anywhere;padding-block:6px;font-size:14px;line-height:1.4}</style>
     <script>
       // Runs before the module is fetched, even when the connection fails during first load.
       (() => {
         const root = document.documentElement;
-        let broken = false;
-        function fail() {
-          if (root.dataset.vkBridge) return;
-          broken = true;
+        let assetFailed = false;
+        function showFailure() {
+          root.dataset.bootFailed = '';
           const panel = document.getElementById('boot-failure');
           if (!panel || !panel.hidden) return;
           panel.hidden = false;
@@ -31,31 +30,41 @@
           if (
             (node instanceof HTMLScriptElement && node.type === 'module') ||
             (node instanceof HTMLLinkElement && node.rel === 'stylesheet')
-          )
-            fail();
+          ) {
+            assetFailed = true;
+            showFailure();
+          }
         }
         addEventListener('error', observe, true);
         document.addEventListener('readystatechange', () => {
-          if (broken) fail();
+          if (assetFailed || root.hasAttribute('data-boot-failed')) showFailure();
         });
-        const timer = setTimeout(fail, 35000);
+        const timer = setTimeout(showFailure, 35000);
         window.addEventListener(
           'vk-boot-finished',
           () => {
             clearTimeout(timer);
             removeEventListener('error', observe, true);
+            // Bridge may succeed after a CSS error. Only a slow, successful
+            // start can dismiss the timeout panel without a page reload.
+            if (assetFailed || !getComputedStyle(root).getPropertyValue('--game-layout').trim()) {
+              showFailure();
+              return;
+            }
+            delete root.dataset.bootFailed;
             document.getElementById('boot-failure').hidden = true;
           },
           { once: true },
         );
       })();
     </script>
-    <script type="module" crossorigin src="./assets/index-B9vRj7kx.js"></script>
-    <link rel="stylesheet" crossorigin href="./assets/index-DAkfD2qY.css">
+    <script type="module" crossorigin src="./assets/index-BndHKnb9.js"></script>
+    <link rel="stylesheet" crossorigin href="./assets/index-Dhg-1I6h.css">
   </head>
   <body class="at-title">
     <aside id="boot-failure" hidden role="alert">
-      Загрузка прервалась. Проверь подключение к интернету.
+      <strong>Загрузка прервалась</strong>
+      Проверь подключение к интернету.
       <button type="button">Повторить</button>
     </aside>
     <noscript>Для запуска игры включи JavaScript в браузере.</noscript>
@@ -615,12 +624,18 @@
             <span class="eyebrow">ЛИСЬЯ КЛЯТВА</span>
             <span id="story-page">1 / 4</span>
           </div>
-          <canvas
-            id="story-canvas"
-            width="960"
-            height="480"
-            aria-label="Анимированная история лиса и его семьи"
-          ></canvas>
+          <div class="story-art">
+            <canvas
+              id="story-canvas"
+              width="960"
+              height="480"
+              aria-label="Анимированная история лиса и его семьи"
+            ></canvas>
+            <div id="story-recovery" hidden>
+              <span role="status" id="story-art-status"></span>
+              <button id="story-retry" type="button" hidden>Повторить</button>
+            </div>
+          </div>
           <h2 id="story-title"></h2>
           <p id="story-text"></p>
           <div class="story-actions">
@@ -663,10 +678,18 @@
         <small id="lesson-target"></small>
       </aside>
       <div id="confirm-overlay" class="overlay confirm-overlay" hidden>
-        <section class="modal" role="dialog" aria-modal="true">
-          <span class="eyebrow">РУЧНОЕ СОХРАНЕНИЕ</span>
+        <section
+          class="modal"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="confirm-title"
+          aria-describedby="confirm-message"
+        >
+          <span class="eyebrow" id="confirm-label">РУЧНОЕ СОХРАНЕНИЕ</span>
           <h2 id="confirm-title">Завершить путешествие?</h2>
-          <p>Несохранённый путь будет потерян. Сохранить прогресс перед выходом?</p>
+          <p id="confirm-message" role="status">
+            Несохранённый путь будет потерян. Сохранить прогресс перед выходом?
+          </p>
           <div class="confirm-actions">
             <button id="confirm-save" class="primary-button">Сохранить и выйти</button
             ><button id="confirm-discard" class="secondary-button">Выйти без сохранения</button
@@ -754,6 +777,29 @@ FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
 COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
 IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
 CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ -->
+
+<!-- (The MIT License)
+
+Copyright (C) 2014-2017 by Vitaly Puzrin and Andrei Tuputcyn
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in
+all copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+THE SOFTWARE.
  -->
 
 <!-- MIT License

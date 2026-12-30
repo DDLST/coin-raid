@@ -1,4 +1,5 @@
 :root {
+  --game-layout: 1;
   color-scheme: dark;
   font-family:
     ui-sans-serif,
@@ -733,8 +734,16 @@ button:disabled {
   color: #d9e5cc !important;
   min-height: 44px;
 }
-.loot-modal .save-note {
-  margin-bottom: 15px !important;
+#loot-odds {
+  color: #c8ddce !important;
+  font-size: clamp(12px, 1.65vw, 14px) !important;
+  text-wrap: balance;
+  margin: 6px 0 14px !important;
+}
+@media (max-height: 360px) {
+  .loot-modal .detail {
+    display: none;
+  }
 }
 @media (max-width: 700px) {
   .game-hud {
@@ -1354,9 +1363,9 @@ button:disabled {
     font-size: 12px !important;
     min-height: 28px;
   }
-  .loot-modal .save-note {
-    font-size: 8px !important;
-    margin-bottom: 9px !important;
+  #loot-odds {
+    font-size: 12px !important;
+    margin: 2px 0 8px !important;
   }
   .modal-stats {
     margin: 9px 0;
@@ -1621,6 +1630,40 @@ button:disabled {
   margin-bottom: 12px;
   color: #c7d5b6;
   font-size: 12px;
+}
+.story-art {
+  position: relative;
+  min-width: 0;
+}
+#story-recovery:not([hidden]) {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  justify-items: center;
+  place-content: center;
+  gap: 8px;
+  padding: 4px 7px;
+  background: radial-gradient(ellipse, #102421ea, #0d231feb);
+  border: 1px solid #d3b77a45;
+  border-radius: 12px;
+  color: #f8e8c4;
+  text-align: center;
+  font:
+    500 clamp(13px, 1.7vw, 16px)/1.25 system-ui,
+    sans-serif;
+}
+#story-retry {
+  min-height: 40px;
+  padding: 7px 17px;
+  border: 1px solid #f0cc85;
+  border-radius: 9px;
+  font-weight: 700;
+  background: #edcb8e;
+  color: #251b12;
+}
+#story-retry:hover,
+#story-retry:focus-visible {
+  background: #ffdfa7;
 }
 .story-modal canvas {
   display: block;
@@ -3037,9 +3080,12 @@ body.touch-mode .toast {
   .story-actions {
     grid-column: 1/-1;
   }
-  .story-modal canvas {
+  .story-art {
     grid-column: 1;
     grid-row: 2/4;
+  }
+  .story-modal canvas {
+    min-height: 98px;
     max-height: 46dvh;
     object-fit: contain;
   }

@@ -14,6 +14,12 @@ export class SaveSystem {
   private interiorLoadRevision: number | null = null;
 
   constructor(private readonly context: GameScene) {}
+  get canPersist() {
+    return saves.canPersist;
+  }
+  get notice() {
+    return saves.notice;
+  }
   initialize(): void {
     this.context.journey.saved = saves.read();
     saves.changed = () => this.refreshSaveUI();
@@ -28,7 +34,12 @@ export class SaveSystem {
   refreshSaveUI(): void {
     const { journey, flow } = this.context;
     const loading = this.interiorLoadRevision === flow.revision;
-    this.context.element<HTMLButtonElement>('load-button').disabled = loading || !journey.saved;
+    const canPersist = this.canPersist;
+    this.context.element('save-button').hidden = !canPersist;
+    const load = this.context.element<HTMLButtonElement>('load-button');
+    load.disabled = loading || !journey.saved;
+    load.hidden = !canPersist && !journey.saved;
+    this.context.element('save-slots').hidden = !canPersist;
     const startButton = this.context.element<HTMLButtonElement>('load-start');
     startButton.hidden = flow.state !== 'ready' || !journey.saved;
     startButton.disabled = loading || !journey.saved;
@@ -44,9 +55,14 @@ export class SaveSystem {
       this.context.element('title-status').textContent = saves.notice;
     this.context.element('save-status').textContent = loading
       ? 'Подготовка интерьера…'
-      : (journey.saved
-          ? (saves.latest === 'auto' ? 'Авто' : 'Ручное') + ' · ' + saves.date(saves.latest) + '. '
-          : 'Автозапись после босса и в деревне. ') + saves.notice;
+      : !canPersist
+        ? saves.notice
+        : (journey.saved
+            ? (saves.latest === 'auto' ? 'Авто' : 'Ручное') +
+              ' · ' +
+              saves.date(saves.latest) +
+              '. '
+            : 'Автозапись после босса и в деревне. ') + saves.notice;
   }
   snapshot(): Snapshot {
     const { hero, worldState, journey, visuals } = this.context;
@@ -79,6 +95,7 @@ export class SaveSystem {
           x: e.sprite.x,
           y: e.sprite.y,
           hp: e.hp,
+          hitByPlayer: e.hitByPlayer,
           phase2: e.phase2,
           openingUsed: e.openingUsed,
           legendUsed: e.legendUsed,
@@ -123,17 +140,18 @@ export class SaveSystem {
     ) {
       return false;
     }
+    if (!this.canPersist) {
+      this.refreshSaveUI();
+      return false;
+    }
     const attempted = this.write('manual');
     journey.dirty = !journey.storageAvailable;
     return attempted;
   }
   async finishSave() {
-    const { journey, flow } = this.context;
     if (!this.saveProgress()) return false;
-    if (!journey.dirty) return true;
-    const revision = flow.revision;
-    const saved = await saves.confirmed();
-    return saved && flow.state === 'confirm' && revision === flow.revision;
+    // When localStorage is blocked, a queued write alone cannot confirm a save.
+    return this.context.journey.storageAvailable || saves.confirmed();
   }
   checkpoint(): void {
     const { hero, worldState } = this.context;
@@ -148,14 +166,15 @@ export class SaveSystem {
       journey.storageAvailable = saves.save(slot, this.snapshot());
       journey.saved = saves.read();
       this.refreshSaveUI();
-      if (slot === 'manual')
+      if (slot === 'manual' && this.context.flow.state !== 'confirm')
         this.context.menu.toast(
           journey.storageAvailable ? 'Сохранено на устройстве. ' + saves.notice : saves.notice,
         );
       return true;
     } catch {
       journey.storageAvailable = false;
-      this.context.menu.toast('Запись не удалась. Попробуй сохранить ещё раз.');
+      saves.notice = 'Запись не удалась. Попробуй сохранить ещё раз.';
+      if (this.context.flow.state !== 'confirm') this.context.menu.toast(saves.notice);
       return false;
     }
   }
@@ -296,6 +315,7 @@ export class SaveSystem {
         y: e.y,
       });
       enemy.phase2 = e.phase2;
+      enemy.hitByPlayer = e.hitByPlayer;
       enemy.openingUsed = e.openingUsed;
       enemy.legendUsed = e.legendUsed;
       enemy.training = e.training;
@@ -354,7 +374,7 @@ export class SaveSystem {
         false,
       );
       this.context.menu.showStats();
-      this.context.element('modal-save').hidden = false;
+      this.context.element('modal-save').hidden = !this.canPersist;
     }
     journey.tutorialFinished = journey.lessonIndex >= LESSONS.length;
     this.context.telemetry.startJourney('continue', this.context.tutorial.trainingArea());

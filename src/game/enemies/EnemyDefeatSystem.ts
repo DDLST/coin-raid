@@ -13,29 +13,34 @@ export class EnemyDefeatSystem {
       return;
     }
     enemy.dead = true;
+    // Weather can finish an enemy the player hurt. A purely environmental death
+    // still pays out resources and advances the world, but earns no personal score.
+    const credited = enemy.hitByPlayer === true;
     let paid = 0;
     let awarded = false;
     if (!enemy.training) {
-      journey.kills++;
-      journey.score += enemy.reward * COMBAT_CONFIG.killScoreMultiplier;
+      if (credited) {
+        journey.kills++;
+        journey.score += enemy.reward * COMBAT_CONFIG.killScoreMultiplier;
+      }
       if (enemy.kind === 'boss') {
         const p = journey.progress[enemy.region];
         p.bossDead = true;
         if (!p.rewarded) {
-          paid = this.context.economy.grantCoins(enemy.reward, enemy.region, 'boss');
+          paid = this.context.economy.grantCoins(enemy.reward, enemy.region, 'boss', credited);
           journey.profile.skillPoints += BOSS_SPARKS;
           awarded = true;
         }
       } else {
-        paid = this.context.economy.grantCoins(enemy.reward, enemy.region, 'enemy');
+        paid = this.context.economy.grantCoins(enemy.reward, enemy.region, 'enemy', credited);
       }
-      this.context.quests.onQuestEvent('kill');
+      if (credited) this.context.quests.onQuestEvent('kill');
       hero.hp = Math.min(
         stats(journey.profile).maxHP,
         hero.hp + journey.profile.upgrades.recovery * COMBAT_CONFIG.recoveryHealPerLevel,
       );
     }
-    this.context.tutorial.lessonEvent('kill');
+    if (credited) this.context.tutorial.lessonEvent('kill');
     if (enemy.training || paid > 0)
       this.context.effects.popup(
         enemy.sprite.x,

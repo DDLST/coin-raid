@@ -1508,20 +1508,6 @@ export const LOOT_CONFIG = {
   soulsPerRegion: 7,
   fallbackSouls: 40,
 } as const;
-const lootTotalWeight = Object.values(LOOT_CONFIG.weights).reduce((sum, weight) => sum + weight, 0);
-export const LOOT_ODDS = [
-  ['Пусто', LOOT_CONFIG.weights.empty],
-  ['сила', LOOT_CONFIG.weights.souls],
-  ['лечение', LOOT_CONFIG.weights.heal],
-  ['облик / улучшение', LOOT_CONFIG.weights.upgrade],
-  ['оружие / броня', LOOT_CONFIG.weights.equipment],
-]
-  .map(
-    ([label, weight]) =>
-      `${label} ${Math.round((Number(weight) / lootTotalWeight) * 10000) / 100}%`,
-  )
-  .join(' · ');
-
 export const TRIAL_CONFIG = {
   sprintTarget: 8,
   sprintTargetPerRegion: 1,

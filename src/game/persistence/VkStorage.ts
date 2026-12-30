@@ -1,4 +1,5 @@
 import bridge from '@vkontakte/vk-bridge';
+import { gzip, Inflate } from 'pako';
 
 const PART = 3400;
 const MAX_PARTS = 16;
@@ -33,39 +34,51 @@ async function put(key: string, value: string) {
   if (reply.result !== true) throw new Error('VK rejected save');
 }
 
-async function encode(raw: string) {
-  const data = new Blob([raw]);
-  if (data.size > MAX_BYTES) throw new Error('Save too large');
-  const zip =
-    typeof CompressionStream !== 'undefined' && typeof DecompressionStream !== 'undefined';
-  const bytes = zip
-    ? await new Response(data.stream().pipeThrough(new CompressionStream('gzip'))).arrayBuffer()
-    : await data.arrayBuffer();
-  if (bytes.byteLength > PART * MAX_PARTS * 0.75) throw new Error('Local save only');
-  return (zip ? 'g' : 'u') + btoa(String.fromCharCode(...new Uint8Array(bytes)));
+export class SaveFormatError extends Error {
+  constructor() {
+    super('Invalid or unsupported VK save');
+  }
 }
 
-async function decode(encoded: string) {
-  if (!/^[gu]/.test(encoded) || encoded.length > PART * MAX_PARTS)
-    throw new Error('Invalid encoding');
-  const bytes = Uint8Array.from(atob(encoded.slice(1)), (c) => c.charCodeAt(0));
-  if (encoded[0] === 'u') return new TextDecoder().decode(bytes);
-  const reader = new Blob([bytes])
-    .stream()
-    .pipeThrough(new DecompressionStream('gzip'))
-    .getReader();
-  let size = 0;
-  const decoder = new TextDecoder();
-  let result = '';
-  while (true) {
-    const { value, done } = await reader.read();
-    if (done) return result + decoder.decode();
-    size += value.length;
-    if (size > MAX_BYTES) {
-      await reader.cancel();
-      throw new Error('Oversized save');
-    }
-    result += decoder.decode(value, { stream: true });
+async function encode(raw: string) {
+  const plain = new TextEncoder().encode(raw);
+  if (plain.byteLength > MAX_BYTES) throw new Error('Save too large');
+  let bytes: Uint8Array;
+  // Keep the same gzip packet on both modern browsers and older WebViews.
+  try {
+    const stream = new Blob([plain]).stream().pipeThrough(new CompressionStream('gzip'));
+    bytes = new Uint8Array(await new Response(stream).arrayBuffer());
+  } catch {
+    bytes = gzip(plain);
+  }
+  if (1 + Math.ceil(bytes.byteLength / 3) * 4 > PART * MAX_PARTS)
+    throw new Error('Local save only');
+  return 'g' + btoa(String.fromCharCode(...bytes));
+}
+
+function decode(encoded: string) {
+  try {
+    if (!/^[gu]/.test(encoded) || encoded.length > PART * MAX_PARTS) throw new SaveFormatError();
+    const bytes = Uint8Array.from(atob(encoded.slice(1)), (c) => c.charCodeAt(0));
+    const decoder = new TextDecoder('utf-8', { fatal: true });
+    // Earlier WebViews wrote uncompressed UTF-8 packets.
+    if (encoded[0] === 'u') return decoder.decode(bytes);
+
+    // Decode locally without relying on DecompressionStream or another network
+    // request. Stop at the same byte limit even if the packet expands further.
+    const stream = new Inflate({ windowBits: 31, chunkSize: 16384 });
+    let size = 0;
+    let result = '';
+    stream.onData = (chunk) => {
+      size += chunk.length;
+      if (size > MAX_BYTES) throw new SaveFormatError();
+      result += decoder.decode(chunk, { stream: true });
+    };
+    if (!stream.push(bytes, true) || stream.err || !stream.ended || !size)
+      throw new SaveFormatError();
+    return result + decoder.decode();
+  } catch {
+    throw new SaveFormatError();
   }
 }
 
@@ -90,7 +103,7 @@ export class VkStorage {
   }
   private async state() {
     const [head, epoch] = await get([this.key, await resetKey(this.key)]);
-    if (epoch && !/^!?[a-f0-9]{32}$/.test(epoch)) throw new Error('Invalid VK reset marker');
+    if (epoch && !/^!?[a-f0-9]{32}$/.test(epoch)) throw new SaveFormatError();
     return { head, epoch };
   }
   async read() {
@@ -100,15 +113,15 @@ export class VkStorage {
     // An interrupted wipe, or a late write from a tab opened before the wipe.
     if (epoch.startsWith('!') || !head || !head.startsWith(prefix)) return { ...state, raw: '' };
     const payload = head.slice(prefix.length);
-    if (!payload.startsWith('@')) return { ...state, raw: await decode(payload) };
+    if (!payload.startsWith('@')) return { ...state, raw: decode(payload) };
     const parts = /^@([ab]):(\d+):([a-z0-9]+)$/.exec(payload);
-    if (!parts || +parts[2] < 1 || +parts[2] > MAX_PARTS) throw new Error('Unknown manifest');
+    if (!parts || +parts[2] < 1 || +parts[2] > MAX_PARTS) throw new SaveFormatError();
     const chunks = await get(
       Array.from({ length: +parts[2] }, (_, i) => this.key + '_' + parts[1] + i),
     );
     const tag = parts[3] + ':';
-    if (chunks.some((s) => !s.startsWith(tag))) throw new Error('Incomplete VK save');
-    return { ...state, raw: await decode(chunks.map((s) => s.slice(tag.length)).join('')) };
+    if (chunks.some((s) => !s.startsWith(tag))) throw new SaveFormatError();
+    return { ...state, raw: decode(chunks.map((s) => s.slice(tag.length)).join('')) };
   }
   private async check(head: string, epoch: string) {
     const stored = await this.state();
