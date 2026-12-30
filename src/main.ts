@@ -1,6 +1,8 @@
 import './style.css';
 import { isVK } from './game/core/Platform';
 import './grove.css';
+import './title.css';
+import { bindTitlePanel } from './game/ui/TitlePanel';
 import { GAME_VERSION } from './game/Constants';
 import { ForestAudio } from './game/audio/GameAudio';
 import { bindMetrikaSettings } from './game/core/Metrika';
@@ -26,11 +28,13 @@ function refreshStartButtons(): void {
 
 function showStartFailure(): void {
   started = false;
+  attachAudio();
+  document.getElementById('title-tools')!.inert = false;
   refreshStartButtons();
   if (reloadNeeded) {
     newButton.textContent = 'Обновить страницу';
     loadButton.hidden = true;
-    titleStatus.textContent = 'Движок не загрузился. Обнови страницу.';
+    titleStatus.textContent = 'Игра не загрузилась. Проверь подключение и обнови страницу.';
   } else {
     titleStatus.textContent = 'Загрузка прервалась. Попробуй ещё раз.';
   }
@@ -49,10 +53,27 @@ async function start(action: StartAction): Promise<void> {
   loadButton.disabled = true;
   titleStatus.textContent = 'Загрузка игры…';
   const audio = new ForestAudio();
+  document.getElementById('title-tools')!.inert = true;
+  attachAudio(audio);
   audio.unlock();
   let loading = true;
+  // A stalled script or image may never fire an error on a flaky mobile connection.
+  // A late response must not start a second scene after the retry was offered.
+  let timer: number | undefined;
+  let stalled!: () => void;
+  const timeout = new Promise<never>((_, reject) => {
+    stalled = () => {
+      reloadNeeded = true;
+      reject(new Error('Startup stalled'));
+    };
+  });
+  const progressed = () => {
+    window.clearTimeout(timer);
+    timer = window.setTimeout(stalled, 40000);
+  };
+  progressed();
   try {
-    const [{ createGame }, artwork] = await Promise.all([
+    const assets = Promise.all([
       import('./game/createGame').catch((error: unknown) => {
         reloadNeeded = true;
         if (!loading) {
@@ -62,17 +83,21 @@ async function start(action: StartAction): Promise<void> {
       }),
       loadStartupArtwork((fraction) => {
         if (loading) {
+          progressed();
           titleStatus.textContent =
             fraction === 1 ? 'Запуск игры…' : `Загрузка игры ${Math.round(fraction * 100)}%`;
         }
       }),
     ]);
+    const [{ createGame }, artwork] = await Promise.race([assets, timeout]);
     createGame('game', action, artwork, audio);
+    document.getElementById('title-tools')!.inert = false;
   } catch {
     audio.destroy();
     showStartFailure();
   } finally {
     loading = false;
+    window.clearTimeout(timer);
   }
 }
 
@@ -83,6 +108,7 @@ document.getElementById('menu-version')!.textContent = isVK
   ? `Осколки души · v${GAME_VERSION}`
   : `RAID COIN · v${GAME_VERSION}`;
 bindMetrikaSettings();
+const attachAudio = bindTitlePanel(saves.read()?.audio);
 saves.changed = () => {
   if (!started) titleStatus.textContent = saves.notice;
 };

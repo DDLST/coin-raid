@@ -28,14 +28,14 @@ export const GAME_TRANSITIONS: Record<GameState, readonly GameState[]> = {
   ready: ['playing'],
   playing: ['ready', 'paused', 'intro', 'story', 'shop', 'menu', 'loot', 'dying', 'won', 'confirm'],
   paused: ['playing', 'menu', 'confirm', 'ready'],
-  intro: ['playing', 'ready'],
-  story: ['playing', 'won', 'ready'],
+  intro: ['playing', 'ready', 'confirm'],
+  story: ['playing', 'won', 'ready', 'confirm'],
   shop: ['playing', 'ready'],
   menu: ['playing', 'paused', 'confirm', 'ready'],
   loot: ['playing', 'ready'],
   dying: ['playing', 'ready'],
   won: ['playing', 'confirm', 'ready'],
-  confirm: ['playing', 'paused', 'menu', 'won', 'ready'],
+  confirm: ['playing', 'paused', 'menu', 'won', 'ready', 'intro', 'story'],
 };
 
 // Время задаётся в секундах; значения с суффиксом Ms — в миллисекундах.

@@ -5,6 +5,7 @@ import { type GameScene } from '../GameScene';
 import { MASTERY_BRANCHES, weaponFor } from '../progression/PlayerProgression';
 import { learnMastery, learnSkill, refundBranch, toggleSkill } from '../progression/Skills';
 import { type MenuTab } from './InterfaceState';
+import { setPreferredAudio, toggleFullscreen } from './UserSettings';
 
 /** Привязка DOM-кнопок, клавиатуры и мыши, сброс ввода и полноэкранный режим. */
 export class InputController {
@@ -20,7 +21,11 @@ export class InputController {
     const click = (id: string, fn: () => void) =>
       this.context.element(id).addEventListener('click', fn, { signal });
     click('primary-button', () => this.context.menu.primaryAction());
-    click('restart-button', () => this.context.menu.requestNew());
+    const home = () => this.context.menu.requestHome();
+    click('restart-button', home);
+    click('story-home', home);
+    click('intro-home', home);
+    click('quit-button', home);
     click('new-button', () => this.context.menu.requestNew());
     click('menu-button', () => this.context.menu.toggleMenu());
     const openTab = (tab: MenuTab) => {
@@ -57,7 +62,9 @@ export class InputController {
     });
     click('guide-toggle', () => this.context.menu.toggleGuide());
     click('fullscreen-button', () => this.fullscreen());
-    const fullscreen = () => this.fullscreen();
+    const fullscreen = () => {
+      if (this.context.flow.state !== 'ready') this.fullscreen();
+    };
     ui.keys.F.on('down', fullscreen);
     this.disposers.push(() => ui.keys.F.off('down', fullscreen));
     const pause = (_key: Phaser.Input.Keyboard.Key, event: KeyboardEvent) => {
@@ -67,6 +74,50 @@ export class InputController {
     };
     ui.keys.P.on('down', pause);
     this.disposers.push(() => ui.keys.P.off('down', pause));
+    // На главном экране фокус, Tab, Esc и Enter принадлежат HTML-элементам.
+    for (const type of ['keydown', 'keyup']) {
+      document.addEventListener(
+        type,
+        (event) => {
+          const state = this.context.flow.state;
+          if (state === 'ready') {
+            event.stopPropagation();
+            return;
+          }
+          // Нажатие и отпускание Esc могут попасть в один кадр Phaser.
+          if (
+            event.type !== 'keydown' ||
+            !(event instanceof KeyboardEvent) ||
+            event.key !== 'Escape' ||
+            state === 'dying'
+          )
+            return;
+          event.stopPropagation();
+          event.preventDefault();
+          if (event.repeat) return;
+          switch (state) {
+            case 'story':
+            case 'intro':
+            case 'won':
+              this.context.menu.requestHome();
+              break;
+            case 'confirm':
+              this.context.menu.cancelExit();
+              break;
+            case 'paused':
+              this.context.menu.togglePause();
+              break;
+            case 'shop':
+            case 'loot':
+              this.context.element(state + '-close').click();
+              break;
+            default:
+              this.context.menu.toggleMenu();
+          }
+        },
+        { signal },
+      );
+    }
     window.addEventListener(
       'keydown',
       (event) => {
@@ -209,6 +260,7 @@ export class InputController {
           this.context.audio.setSettings({
             [key]: Number((e.target as HTMLInputElement).value) / 100,
           });
+          setPreferredAudio(this.context.audio.settings);
           journey.dirty = true;
         },
         { signal },
@@ -219,6 +271,7 @@ export class InputController {
       this.context.audio.setSettings({
         muted: !this.context.audio.settings.muted,
       });
+      setPreferredAudio(this.context.audio.settings);
       journey.dirty = true;
       this.context.menu.renderAudio();
     });
@@ -420,7 +473,6 @@ export class InputController {
     click('story-back', () => this.context.story.advanceStory(-1));
     click('story-next', () => this.context.story.advanceStory());
     click('story-skip', () => this.context.story.finishStory());
-    click('quit-button', () => this.context.menu.confirmExit('title'));
     click('confirm-cancel', () => this.context.menu.cancelExit());
     click('confirm-save', async () => {
       if (await this.context.saves.finishSave()) {
@@ -459,14 +511,7 @@ export class InputController {
     );
   }
   fullscreen(): void {
-    const operation = document.fullscreenElement
-      ? document.exitFullscreen()
-      : document.documentElement.requestFullscreen?.();
-    operation?.catch(() =>
-      this.context.menu.toast(
-        'Игра уже занимает всю страницу. Полный экран недоступен в этом браузере.',
-      ),
-    );
+    void toggleFullscreen((message) => this.context.menu.toast(message));
   }
   resetInput(preserveMovement = false): void {
     const { hero, ui } = this.context;
@@ -489,32 +534,7 @@ export class InputController {
       this.context.menu.toggleMenu();
       return true;
     }
-    switch (flow.state) {
-      case 'menu':
-        if (pressed('ESC')) {
-          this.context.menu.toggleMenu();
-        }
-        return false;
-      case 'shop':
-        if (pressed('ESC')) {
-          this.context.element('shop-close').click();
-        }
-        return false;
-      case 'story':
-      case 'confirm':
-      case 'loot':
-      case 'intro':
-        return false;
-    }
-    if (pressed('ESC')) {
-      if (flow.state === 'paused') {
-        this.context.menu.togglePause();
-      } else {
-        this.context.menu.toggleMenu();
-      }
-      return true;
-    }
-    if (pressed('ENTER') && !flow.playing) {
+    if (pressed('ENTER') && (flow.state === 'paused' || flow.state === 'won')) {
       this.context.menu.primaryAction();
     }
     return false;

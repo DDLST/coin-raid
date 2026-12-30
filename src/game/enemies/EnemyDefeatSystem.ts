@@ -9,7 +9,7 @@ export class EnemyDefeatSystem {
 
   killEnemy(enemy: Enemy): void {
     const { hero, worldState, journey } = this.context;
-    if (enemy.dead) {
+    if (enemy.dead || enemy.legend) {
       return;
     }
     enemy.dead = true;

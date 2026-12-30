@@ -1,13 +1,15 @@
 import { PLAYER_CONFIG } from '../Constants';
-import { isVK, localKey } from '../core/Platform';
+import { isVK } from '../core/Platform';
+import { offerRevival, setOfferRevival } from './UserSettings';
 import { waitForReward } from '../core/RewardAds';
 import type { GameScene } from '../GameScene';
 import { grantBlessing } from '../player/Blessing';
 import type { BlessingKind } from '../progression/PlayerProgression';
 
-const preference = localKey('revival-off');
 export class RewardMenu {
-  revivalEnabled = true;
+  get revivalEnabled() {
+    return offerRevival();
+  }
   private revision = 0;
   private busy = false;
   private retry?: number;
@@ -17,24 +19,8 @@ export class RewardMenu {
     for (const value of document.querySelectorAll('[data-blessing-gain]'))
       value.textContent = '+' + PLAYER_CONFIG.blessingGain;
     const setting = this.game.element<HTMLInputElement>('offer-revival');
-    try {
-      this.revivalEnabled = localStorage.getItem(preference) !== '1';
-    } catch {
-      /* session only */
-    }
     setting.checked = this.revivalEnabled;
-    setting.addEventListener(
-      'change',
-      () => {
-        this.revivalEnabled = setting.checked;
-        try {
-          localStorage.setItem(preference, setting.checked ? '0' : '1');
-        } catch {
-          /* session only */
-        }
-      },
-      { signal },
-    );
+    setting.addEventListener('change', () => setOfferRevival(setting.checked), { signal });
     for (const kind of ['health', 'stamina'] as const) {
       this.game
         .element('bless-' + kind)
@@ -91,7 +77,7 @@ export class RewardMenu {
       if (token !== this.revision || !this.visible()) return;
       this.status(
         ok
-          ? 'Выбери один бонус до очищения земли. Он сохранится после гибели.'
+          ? 'Нажми на бонус, чтобы посмотреть рекламу. Дар действует до очищения земли и сохраняется после гибели.'
           : 'Сейчас нет доступного ролика.',
         ok,
       );

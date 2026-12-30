@@ -216,6 +216,7 @@
 #boss-hud .bar.boss {
   position: relative;
 }
+#boss-hud.opening-ready .bar.boss::before,
 #boss-hud.ward-ready .bar.boss::after {
   content: '';
   position: absolute;
@@ -223,6 +224,12 @@
   width: 2px;
   background: #fff2c2;
   box-shadow: 0 0 4px 1px #edb353;
+}
+#boss-hud.opening-ready .bar.boss::before {
+  left: 80%;
+  background: #e2faff;
+  box-shadow: 0 0 4px 1px #66caec;
+  z-index: 1;
 }
 #boss-hud.raging #boss-name {
   color: #ffc488;

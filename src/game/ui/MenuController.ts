@@ -90,6 +90,8 @@ export class MenuController {
       b.classList.toggle('selected', b.dataset.menuTab === ui.menuTab);
     }
     this.context.rewards.render();
+    this.context.element('menu-close').textContent =
+      ui.menuReturn === 'paused' ? 'К паузе' : 'В игру';
     if (ui.menuTab === 'equipment') {
       this.renderEquipment();
     }
@@ -118,7 +120,17 @@ export class MenuController {
       const cleared = report.regions.reduce((sum, r) => sum + r.clears, 0);
       const deaths = report.regions.reduce((sum, r) => sum + r.deaths, 0);
       const survived = report.regions.reduce((sum, r) => sum + r.survived, 0);
-      this.context.element('telemetry-export').textContent = 'Скачать сводку JSON';
+      const button = this.context.element('telemetry-export');
+      const copy = this.context.element<HTMLTextAreaElement>('stats-copy');
+      const inline =
+        !('download' in document.createElement('a')) ||
+        !/^(desktop_web|desktop_web_messenger)$/.test(
+          document.documentElement.dataset.platform ?? '',
+        );
+      button.textContent = inline ? 'Показать сводку' : 'Скачать сводку';
+      copy.hidden = true;
+      copy.value = '';
+      button.dataset.inline = String(inline);
       this.context.element('telemetry-status').textContent =
         `События в этой вкладке · ${report.events_count}/500. Зачистки · ${cleared}. Щиты пережиты · ${survived}. Смерти · ${deaths}. Игра никому не отправляет журнал. В сводке только статистика без идентификаторов.`;
       return;
@@ -235,6 +247,8 @@ export class MenuController {
         Math.round(this.context.audio.settings[key] * 100),
       );
     }
+    this.context.element<HTMLInputElement>('offer-revival').checked =
+      this.context.rewards.revivalEnabled;
     this.context.element('audio-track').textContent = this.context.audio.trackTitle;
     this.context.element('mute-button').textContent = this.context.audio.settings.muted
       ? 'Включить звук'
@@ -321,7 +335,7 @@ export class MenuController {
     this.context.element('primary-button').textContent = button;
     this.context.element('start-rules').hidden = !rules;
     this.context.element('modal-stats').hidden = true;
-    this.context.element('restart-button').hidden = true;
+    this.context.element('restart-button').hidden = this.context.flow.state === 'ready';
     this.context.element('modal-save').hidden = true;
     this.context.element('load-start').hidden = true;
     this.context.element('start-save-note').hidden = !rules;
@@ -361,6 +375,24 @@ export class MenuController {
     this.context.element('title-options').hidden = false;
     this.context.element('title-status').textContent = '';
     this.context.saves.refreshSaveUI();
+    this.context.element('primary-button').focus({ preventScroll: true });
+  }
+
+  requestHome(): void {
+    const { flow, journey } = this.context;
+    // Пролог идёт до первого игрового шага. Не перезаписываем старое сохранение пустым миром.
+    if (flow.state === 'story' && !journey.storyClosing) {
+      this.showTitle();
+      return;
+    }
+    if (
+      flow.state === 'menu' ||
+      flow.state === 'paused' ||
+      flow.state === 'won' ||
+      flow.state === 'story' ||
+      flow.state === 'intro'
+    )
+      this.confirmExit('title');
   }
 
   requestNew(): void {
@@ -379,13 +411,14 @@ export class MenuController {
     this.context.controls.resetInput();
     this.context.element('confirm-overlay').hidden = false;
     this.context.element('confirm-title').textContent =
-      target === 'new' ? 'Начать новое путешествие?' : 'Завершить путешествие?';
+      target === 'new' ? 'Начать новое путешествие?' : 'Выйти в главное меню?';
   }
 
   cancelExit(): void {
     const { ui } = this.context;
     this.context.element('confirm-overlay').hidden = true;
     this.context.flow.transitionTo(ui.confirmReturn);
+    this.context.controls.resetInput();
   }
 
   commitExit(): void {

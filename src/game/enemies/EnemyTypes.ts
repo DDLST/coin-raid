@@ -29,6 +29,7 @@ export type Enemy = {
   flash: number;
   phase2: boolean;
   enraged: boolean;
+  openingUsed: boolean;
   legendUsed: boolean;
   legend?: Legend;
   dead: boolean;

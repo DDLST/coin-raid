@@ -235,6 +235,7 @@
   visibility: hidden;
 }
 #blessing-actions button {
+  white-space: nowrap;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -259,20 +260,6 @@
 #blessing-actions svg {
   width: 26px;
   flex: none;
-}
-#blessing-actions small {
-  display: block;
-  font-size: 12px;
-  font-weight: 500;
-  color: #f4dbab;
-  margin-top: 4px;
-}
-#blessing-actions small::before {
-  content: '';
-  display: inline-block;
-  border-left: 6px solid currentColor;
-  border-block: 4px solid transparent;
-  margin-right: 5px;
 }
 #blessing-actions button:is(:hover, :focus-visible) {
   filter: brightness(1.17);
@@ -309,9 +296,6 @@
   #blessing-actions svg {
     width: 21px;
   }
-  #blessing-actions small {
-    margin-top: 3px;
-  }
   #blessing-actions {
     gap: 6px;
   }
@@ -328,16 +312,6 @@
     gap: 8px;
     min-height: 46px;
     padding: 5px;
-  }
-  #blessing-actions button > span {
-    display: flex;
-    flex: 1;
-    justify-content: space-between;
-    align-items: center;
-    gap: 5px;
-  }
-  #blessing-actions small {
-    margin: 0;
   }
 }
 @media (max-height: 460px), (max-width: 700px) {

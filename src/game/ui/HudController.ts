@@ -12,7 +12,7 @@ import {
 import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { weaponFor } from '../progression/PlayerProgression';
-import { LEGENDS } from '../enemies/LegendaryPatterns';
+import { LEGENDS, legendDuration } from '../enemies/LegendaryPatterns';
 import { type EnemyAttack } from '../world/WorldLayout';
 
 /** Жизненные показатели, цель, сведения о боссе и направляющая стрелка. */
@@ -127,7 +127,9 @@ export class HudController {
                       ? 'Щит не пробить. Уходи с отмеченных мест до удара.'
                       : boss?.legendUsed
                         ? 'Щит разбит. Добей хранителя!'
-                        : 'При 10% здоровья хранитель укроется щитом. Готовься уклоняться.'
+                        : boss?.openingUsed
+                          ? 'При 10% здоровья щит вернётся на 40 секунд.'
+                          : 'Два щита при 80% и 10% здоровья. Уклоняйся и отбивайся от свиты.'
                     : `Накопи ${r.coins} силы биома, чтобы пробудить босса. Собрано: ${Math.min(p.coins, r.coins)}/${r.coins}.`;
 
     this.context.element('quest-text').textContent = objective;
@@ -139,7 +141,11 @@ export class HudController {
     const alert = this.context.element('legend');
     alert.hidden = !boss?.legend;
     if (boss?.legend) {
-      const { name, duration, color } = LEGENDS[boss.region];
+      const rule = LEGENDS[boss.region];
+      const { stage } = boss.legend;
+      const { color } = rule;
+      const name = stage === 'opening' ? rule.openingName : rule.name;
+      const duration = legendDuration[stage];
       const left = Math.max(0, duration - boss.legend.elapsed);
       alert.style.setProperty('--magic', '#' + color.toString(16).padStart(6, '0'));
       alert.style.setProperty('--remaining', String(left / duration));
@@ -151,6 +157,7 @@ export class HudController {
     }
     if (boss) {
       this.context.element('boss-hud').classList.toggle('raging', boss.phase2);
+      this.context.element('boss-hud').classList.toggle('opening-ready', !boss.openingUsed);
       this.context.element('boss-hud').classList.toggle('ward-ready', !boss.legendUsed);
       const names: Record<EnemyAttack, string> = {
         ...BOSS_NAMES,

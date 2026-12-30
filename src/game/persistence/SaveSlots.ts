@@ -2,7 +2,7 @@ import { account, localKey } from '../core/Platform';
 import type { WeaponId } from '../progression/PlayerProgression';
 import { PROFILE_KEY } from '../Constants';
 import { parseSave, type Snapshot } from './SaveSchema';
-import { VkStorage, within } from './VkStorage';
+import { resetKey, VkStorage, within } from './VkStorage';
 
 export type Slot = 'manual' | 'auto';
 type Entry = { time: number; raw: string | null; hasSave: boolean };
@@ -28,7 +28,7 @@ export class SaveSlots {
       for (const id of this.unique) if (items.includes(id)) this.unlocked.add(id);
   }
   private persistWeapons() {
-    if (!this.cloud) return;
+    if (!this.cloud || !this.useCache || !this.unlocked.size || !this.writable()) return;
     try {
       localStorage.setItem(this.unlockKey, JSON.stringify([...this.unlocked]));
     } catch {
@@ -36,6 +36,7 @@ export class SaveSlots {
     }
   }
   restoreWeapons(owned: WeaponId[]) {
+    if (!this.writable()) return;
     const count = this.unlocked.size;
     this.recordWeapons(owned);
     for (const id of this.unlocked) if (!owned.includes(id)) owned.push(id);
@@ -49,11 +50,93 @@ export class SaveSlots {
   private queue = Promise.resolve();
   private cloudSaved = 0;
   private revision = 0;
+  private epoch = '';
+  private deviceKey = '';
+  private erasing?: Promise<void>;
+  private locked = false;
+  private useCache = true;
+  private erasedEpoch?: string;
   private latestTime = 0;
   private lastHead?: string;
   private failed = new Set<Slot>();
   notice = '';
   changed = () => {};
+  get deletionInterrupted() {
+    return this.epoch.startsWith('!');
+  }
+  private writable() {
+    if (this.locked) return false;
+    try {
+      if (
+        this.useCache &&
+        this.deviceKey &&
+        (localStorage.getItem(this.deviceKey) ?? '') !== this.epoch
+      ) {
+        this.notice = 'Данные игры изменились на другой вкладке. Перезапусти игру.';
+        return false;
+      }
+    } catch {
+      // A browser without local storage may still have a working VK connection.
+    }
+    return true;
+  }
+  private alignDevice(force = false) {
+    if (!this.epoch) return true;
+    const prefix = 'vk:' + this.owner + ':';
+    let ok = true;
+    for (const kind of ['localStorage', 'sessionStorage'] as const) {
+      try {
+        const storage = globalThis[kind];
+        if (!force && storage.getItem(this.deviceKey) === this.epoch) continue;
+        const keys = new Set([
+          this.keys.manual,
+          this.keys.auto,
+          this.unlockKey,
+          prefix + 'revival-off',
+        ]);
+        for (let i = 0; i < storage.length; i++) {
+          const key = storage.key(i);
+          if (key?.startsWith(prefix + 'raid-coin-')) keys.add(key);
+        }
+        for (const key of keys) {
+          storage.removeItem(key);
+          if (storage.getItem(key) !== null) throw new Error('Local data remains');
+        }
+        storage.setItem(this.deviceKey, this.epoch);
+        if (storage.getItem(this.deviceKey) !== this.epoch) throw new Error('No reset marker');
+      } catch {
+        ok = false;
+      }
+    }
+    return ok;
+  }
+  eraseAll() {
+    if (!this.cloud) return Promise.reject(new Error('No VK account'));
+    if (this.erasing) return this.erasing;
+    this.locked = true;
+    this.revision++;
+    // Stop queued writes and drain any in-flight write before touching the remote banks.
+    const cloud = this.cloud;
+    this.erasing = this.queue
+      .then(async () => {
+        // If only local cleanup failed, retry it without wiping a new game started elsewhere.
+        this.erasedEpoch ??= await cloud.erase();
+        this.epoch = this.erasedEpoch;
+        this.records = clean();
+        this.unlocked.clear();
+        this.failed.clear();
+        this.latestTime = 0;
+        this.cloudSaved = 0;
+        this.lastHead = '';
+        if (!this.alignDevice(true)) throw new Error('Local reset failed');
+        this.notice = 'Данные игры удалены.';
+        this.changed();
+      })
+      .finally(() => {
+        this.erasing = undefined;
+      });
+    return this.erasing;
+  }
   constructor(
     private readonly owner: string,
     manualKey: string,
@@ -85,6 +168,10 @@ export class SaveSlots {
   private retain(slot: Slot, item: Entry) {
     this.records[slot] = item;
     this.latestTime = Math.max(this.latestTime, item.time);
+    if (!this.useCache) {
+      this.failed.add(slot);
+      return;
+    }
     try {
       if (item.raw) localStorage.setItem(this.keys[slot], item.raw);
       this.failed.delete(slot);
@@ -128,30 +215,56 @@ export class SaveSlots {
       this.notice = 'Нет ID VK. Прогресс доступен только до закрытия игры.';
       return;
     }
+    // Consult the reset fence *before* importing any permanent weapons or saves.
+    let remote;
     try {
-      this.recordWeapons(JSON.parse(localStorage.getItem(this.unlockKey) ?? '[]'));
+      this.deviceKey = await resetKey('device:' + this.keys.manual);
+      remote = await within(this.cloud.read(), 3500);
+      this.epoch = remote.epoch;
+      // If browser privacy settings prohibit clearing the old cache, use VK alone.
+      this.useCache = this.alignDevice();
     } catch {
-      /* No previous unlocks. */
-    }
-    for (const slot of slots) {
       try {
-        this.records[slot] = entry(localStorage.getItem(this.keys[slot]));
-        this.latestTime = Math.max(this.latestTime, this.records[slot].time);
+        this.epoch = localStorage.getItem(this.deviceKey) ?? '';
       } catch {
-        this.failed.add(slot);
+        // No local storage.
+      }
+    }
+    if (this.deletionInterrupted) {
+      this.locked = true;
+      this.notice = 'Удаление прервано. Повтори его в настройках главного меню.';
+      return;
+    }
+    if (this.useCache) {
+      try {
+        this.recordWeapons(JSON.parse(localStorage.getItem(this.unlockKey) ?? '[]'));
+      } catch {
+        /* No previous unlocks. */
+      }
+      for (const slot of slots) {
+        try {
+          this.records[slot] = entry(localStorage.getItem(this.keys[slot]));
+          this.latestTime = Math.max(this.latestTime, this.records[slot].time);
+        } catch {
+          this.failed.add(slot);
+        }
       }
     }
     try {
-      const { head, raw } = await within(this.cloud.read(), 3500);
+      if (!remote) throw new Error('No VK response');
+      const { head, raw } = remote;
       const upload = this.merge(raw, true);
       this.lastHead = head;
       if (upload) this.schedule();
+      else if (!this.useCache)
+        this.notice = 'Доступны только сохранения VK. Проверь доступ к хранилищу браузера.';
       else this.notice = head ? 'Сохранения загружены из VK.' : '';
     } catch {
       this.notice = 'Нет синхронизации с VK. Проверь сеть и перезапусти игру.';
     }
   }
   save(slot: Slot, snapshot: Snapshot | null) {
+    if (!this.writable()) return false;
     this.latestTime = Math.max(Date.now(), this.latestTime + 1);
     const savedAt = new Date(this.latestTime).toISOString();
     const raw = JSON.stringify(snapshot ? { ...snapshot, savedAt } : { deleted: true, savedAt });
@@ -171,7 +284,11 @@ export class SaveSlots {
       if (revision !== this.revision || !this.cloud) return;
       let message = '';
       try {
-        const { head, raw } = await this.cloud.read();
+        const { head, raw, epoch } = await this.cloud.read();
+        if (epoch !== this.epoch || !this.writable()) {
+          message = 'Данные игры изменились. Перезапусти игру для сверки.';
+          return;
+        }
         if (this.lastHead !== undefined && this.lastHead !== head) {
           message = 'Запись в VK изменилась. Перезапусти игру для сверки.';
           return;
@@ -189,7 +306,7 @@ export class SaveSlots {
           manual: JSON.parse(this.records.manual.raw ?? 'null'),
           auto: JSON.parse(this.records.auto.raw ?? 'null'),
         });
-        this.lastHead = upload ? await this.cloud.write(packet, head) : head;
+        this.lastHead = upload ? await this.cloud.write(packet, head, this.epoch) : head;
         this.cloudSaved = revision;
         message = 'Сохранено в VK.';
       } catch {

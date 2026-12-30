@@ -147,9 +147,10 @@ export class EnemySystem {
       stun: 0,
       flash: 0,
       phase2: false,
+      openingUsed: false,
       legendUsed: false,
       enraged: worldState.enemies.some(
-        (e) => !e.dead && e.region === index && e.kind === 'boss' && e.phase2,
+        (e) => !e.dead && e.region === index && e.kind === 'boss' && (e.phase2 || !!e.legend),
       ),
       dead: false,
       move: 'slash',

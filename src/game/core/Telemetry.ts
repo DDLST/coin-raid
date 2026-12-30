@@ -2,7 +2,7 @@ import { GAME_VERSION, REGIONS } from '../Constants';
 import { type GameScene } from '../GameScene';
 import { track, trackingActive } from './Metrika';
 
-import { distribution, isVK, localKey } from './Platform';
+import { account, distribution, isVK, localKey } from './Platform';
 const RECORDING_KEY = localKey('raid-coin-record-events');
 const PLAYER_KEY = localKey('raid-coin-event-player');
 const LOG_KEY = localKey(isVK ? 'raid-coin-stats-v2' : 'raid-coin-events-v1');
@@ -78,6 +78,7 @@ export class Telemetry {
   private attempt: Attempt | null = null;
 
   constructor(private readonly context: GameScene) {
+    if (isVK && !account) return;
     try {
       this.recording = localStorage.getItem(RECORDING_KEY) === '1';
     } catch {
@@ -113,7 +114,7 @@ export class Telemetry {
   setEnabled(enabled: boolean): void {
     this.recording = enabled;
     try {
-      localStorage.setItem(RECORDING_KEY, enabled ? '1' : '0');
+      if (!isVK || account) localStorage.setItem(RECORDING_KEY, enabled ? '1' : '0');
     } catch {
       // Настройка действует до закрытия вкладки.
     }
@@ -288,6 +289,14 @@ export class Telemetry {
 
   download(): void {
     const payload = isVK ? this.summary() : { schema_version: 1, events: this.events };
+    if (isVK && this.context.element('telemetry-export').dataset.inline === 'true') {
+      const output = this.context.element<HTMLTextAreaElement>('stats-copy');
+      output.hidden = false;
+      output.value = JSON.stringify(payload, null, 2);
+      output.focus();
+      output.select();
+      return;
+    }
     const blob = new Blob([JSON.stringify(payload, null, 2)], {
       type: 'application/json',
     });
@@ -370,6 +379,7 @@ export class Telemetry {
   }
 
   private saveLog(): void {
+    if (isVK && !account) return;
     try {
       sessionStorage.setItem(LOG_KEY, JSON.stringify(this.events));
     } catch {

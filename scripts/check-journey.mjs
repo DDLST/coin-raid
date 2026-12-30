@@ -67,8 +67,16 @@ try {
     getItem: (k) => memory.get(k),
     setItem: (k, v) => memory.set(k, v),
   };
-  const { isVK } = await load('core/Platform');
-  assert.equal(isVK, true);
+  const platform = await load('core/Platform');
+  assert.equal(platform.isVK, true);
+  const guestModule = await vite.ssrLoadModule('/src/game/core/Telemetry.ts?guest');
+  const guest = new guestModule.Telemetry(context);
+  guest.setEnabled(true);
+  guest.startJourney('new', true);
+  assert.equal(guest.summary().new_games, 1);
+  assert.equal(memory.size, 0);
+  platform.bindAccount(new URLSearchParams(), { vk_app_id: 54990674, vk_user_id: 287 });
+  assert.equal(platform.account, '287');
   const { Telemetry } = await load('core/Telemetry');
   const { trackingActive } = await load('core/Metrika');
   assert.equal(trackingActive(), false);
@@ -92,6 +100,7 @@ try {
   stats.setEnabled(false);
   stats.record('biome_cleared', {});
   const report = new Telemetry(context).summary();
+  assert.ok([...memory.keys()].every((key) => key.startsWith('vk:287:')));
   assert.equal(report.tutorials, 1);
   assert.equal(report.new_games, 1);
   assert.deepEqual(report.regions[0], {

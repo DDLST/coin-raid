@@ -82,7 +82,9 @@ export class EconomySystem {
       );
     }
     journey.profile.coins += paid;
-    if (worldState.area === 'biome') journey.score += value * COMBAT_CONFIG.pickupScoreMultiplier;
+    // Содержимое сундука не определяет счёт. Валюта и заряд выдаются по прежним правилам.
+    if (worldState.area === 'biome' && source !== 'chest')
+      journey.score += value * COMBAT_CONFIG.pickupScoreMultiplier;
     hero.ultimate = Math.min(
       ULTIMATE_MAX,
       hero.ultimate + Math.min(COMBAT_CONFIG.maxPickupCharge, value * COMBAT_CONFIG.pickupCharge),

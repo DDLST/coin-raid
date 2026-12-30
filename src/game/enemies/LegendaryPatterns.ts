@@ -5,7 +5,7 @@ import type { BossStrike } from './BossPatterns';
 export const LEGENDS = [
   {
     name: 'Суд клинков',
-    duration: 10,
+    openingName: 'Клятва стали',
     beat: 1.56,
     warning: 1.04,
     color: 0xffb75b,
@@ -13,7 +13,7 @@ export const LEGENDS = [
   },
   {
     name: 'Восстание могил',
-    duration: 12,
+    openingName: 'Зов из глубин',
     beat: 1.49,
     warning: 1.02,
     color: 0xe6b778,
@@ -21,7 +21,7 @@ export const LEGENDS = [
   },
   {
     name: 'Сумеречный ореол',
-    duration: 13,
+    openingName: 'Лунная завеса',
     beat: 1.65,
     warning: 0.95,
     color: 0xcda2ff,
@@ -29,7 +29,7 @@ export const LEGENDS = [
   },
   {
     name: 'Погребальный костёр',
-    duration: 14,
+    openingName: 'Пепельный круг',
     beat: 1.38,
     warning: 0.94,
     color: 0xffbf62,
@@ -37,7 +37,7 @@ export const LEGENDS = [
   },
   {
     name: 'Полярный разлом',
-    duration: 15,
+    openingName: 'Трещины во льду',
     beat: 1.32,
     warning: 0.92,
     color: 0x72eeff,
@@ -45,7 +45,7 @@ export const LEGENDS = [
   },
   {
     name: 'Хор забытых душ',
-    duration: 16,
+    openingName: 'Шёпот теней',
     beat: 1.27,
     warning: 0.9,
     color: 0xc798ff,
@@ -53,7 +53,7 @@ export const LEGENDS = [
   },
   {
     name: 'Гнев небес',
-    duration: 18,
+    openingName: 'Раскаты грома',
     beat: 1.17,
     warning: 0.86,
     color: 0x96bcff,
@@ -61,7 +61,7 @@ export const LEGENDS = [
   },
   {
     name: 'Небо в огне',
-    duration: 20,
+    openingName: 'Огненный взлёт',
     beat: 1.08,
     warning: 0.84,
     color: 0xffad54,
@@ -70,16 +70,25 @@ export const LEGENDS = [
 ] as const;
 
 export type Cast = Point & { wave: number };
-export type Legend = { elapsed: number; wave: number; casts: Cast[]; tookDamage: boolean };
+export const openingHealthRatio = 0.8;
+export const legendDuration = { opening: 30, final: 40 } as const;
+export type LegendStage = keyof typeof legendDuration;
+export type Legend = {
+  stage: LegendStage;
+  elapsed: number;
+  wave: number;
+  casts: Cast[];
+  tookDamage: boolean;
+};
 export const firstCast = 0.6;
 export const impactLifetime = 0.42;
 // Leave time for the last impact to fade before the ward drops.
-export const lastImpact = (region: number) => LEGENDS[region].duration - impactLifetime - 0.06;
+export const lastImpact = (stage: LegendStage) => legendDuration[stage] - impactLifetime - 0.06;
 export const castTime = (region: number, wave: number) => firstCast + wave * LEGENDS[region].beat;
 
 // Each salvo locks the hero's position ONCE. The shape used for the telegraph
 // is also used on impact. All gaps between parallel blades fit a 32 px body.
-export function legendaryPattern(region: number, target: Cast): BossStrike[] {
+export function legendaryPattern(region: number, target: Cast, stage: LegendStage): BossStrike[] {
   const { wave, x, y } = target;
   const { sigil } = LEGENDS[region];
   const turn = wave % 2 ? -1 : 1;
@@ -202,6 +211,20 @@ export function legendaryPattern(region: number, target: Cast): BossStrike[] {
         }
       }
       break;
+    }
+  }
+  // The opening salvo advances from a different bearing. Apply the same
+  // rigid turn to every line and mark so the escape lanes stay intact.
+  if (stage === 'opening') {
+    const heading = (region % 2 ? -1 : 1) * (q / 3 + Math.sin(wave * 0.67) * 0.24);
+    const c = Math.cos(heading),
+      s = Math.sin(heading);
+    for (const stroke of out) {
+      const dx = stroke.x - x,
+        dy = stroke.y - y;
+      stroke.x = x + dx * c - dy * s;
+      stroke.y = y + dx * s + dy * c;
+      if (stroke.shape === 'line') stroke.angle += heading;
     }
   }
   return out;

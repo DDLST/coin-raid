@@ -1,7 +1,7 @@
 import type Phaser from 'phaser';
 import { BOSS_CONFIG, ENEMY_ATTACK_CONFIG, REGIONS } from '../Constants';
 import type { Enemy } from '../enemies/EnemyTypes';
-import { LEGENDS, castTime } from '../enemies/LegendaryPatterns';
+import { legendDuration, castTime } from '../enemies/LegendaryPatterns';
 import type { GameScene } from '../GameScene';
 import { actionFrame, bowPose, clamp, ease, rotate, swordPose } from './EnemyAction';
 import { EnemyDetails } from './EnemyDetails';
@@ -284,7 +284,7 @@ export function legendMotion(e: Enemy) {
   const state = e.legend;
   if (!state) return { lift: 0, charge: 0, pulse: 0, drift: 0 };
   const t = state.elapsed,
-    end = LEGENDS[e.region].duration - t;
+    end = legendDuration[state.stage] - t;
   const flight = e.region === 7;
   const charge = ease(t / (flight ? 1.03 : 0.52)) * ease(end / (flight ? 0.95 : 0.47));
   const pulse =

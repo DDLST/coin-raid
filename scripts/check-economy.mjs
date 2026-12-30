@@ -58,6 +58,22 @@ try {
   const rows = [];
   let gross = 0;
   const freshLand = () => ({ income: 0, bossDead: false, rewarded: false });
+  const run = { score: 0, profile: newProfile(), progress: [{ ...freshLand(), coins: 0 }] };
+  const hero = { armed: true, ultimate: 0 };
+  const economy = new EconomySystem({
+    journey: run,
+    hero,
+    worldState: { area: 'biome', regionIndex: 0 },
+    hud: { updateHUD() {} },
+  });
+  assert.equal(economy.grantCoins(3, 0, 'chest'), 3);
+  assert.equal(run.profile.coins, 3);
+  assert.equal(run.score, 0);
+  assert.equal(run.progress[0].coins, 0);
+  assert.ok(hero.ultimate > 0);
+  economy.grantCoins(1, 0, 'pickup');
+  assert.ok(run.score > 0);
+  assert.equal(run.progress[0].coins, 1);
   for (const [i, land] of REGIONS.entries()) {
     const seals = i + 1;
     const roster = land.roster.flatMap((g) => Array(g.count).fill(g.kind));

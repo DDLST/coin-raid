@@ -5,10 +5,18 @@ const remote = new Map();
 let ignorePart = false,
   offline = false;
 const local = new Map();
-globalThis.localStorage = {
-  getItem: (key) => local.get(key) ?? null,
-  setItem: (k, v) => local.set(k, v),
-};
+const session = new Map();
+const storage = (items) => ({
+  getItem: (key) => items.get(key) ?? null,
+  setItem: (key, value) => items.set(key, value),
+  removeItem: (key) => items.delete(key),
+  get length() {
+    return items.size;
+  },
+  key: (index) => [...items.keys()][index] ?? null,
+});
+globalThis.localStorage = storage(local);
+globalThis.sessionStorage = storage(session);
 globalThis.testStorage = async (method, args) => {
   if (offline) throw new Error('offline');
   if (method === 'VKWebAppStorageGet')
@@ -124,6 +132,92 @@ try {
   assert.match(pc.notice, /изменилась/);
   remote.set('os2_287', 'broken');
   assert.equal((await device('287', 'clean')).read().profile.coins, 400);
+  // Explicit profile deletion is separate from clearing the two visible slots.
+  await assert.rejects(guest.eraseAll());
+  const { resetKey } = await load('persistence/VkStorage');
+  const marker = await resetKey('os2_287');
+  const otherSave = remote.get('os2_333');
+  local.set('vk:287:raid-coin-record-events', '1');
+  local.set('vk:287:raid-coin-audio', 'volume');
+  local.set('vk:287:revival-off', '1');
+  local.set('vk:2871:raid-coin-audio', 'other');
+  local.set('vk:287:different-project', 'keep');
+  session.set('vk:287:raid-coin-stats-v2', 'private');
+  session.set('vk:333:raid-coin-stats-v2', 'other');
+  remote.set('os2_287_b15', 'old revision');
+  const sameTab = await device('287');
+  offline = true;
+  await assert.rejects(synced.eraseAll());
+  assert.equal(remote.get('os2_287'), 'broken');
+  offline = false;
+  ignorePart = true;
+  await assert.rejects(synced.eraseAll(), /remains/);
+  assert.match(remote.get(marker), /^!/);
+  const interrupted = await device('287', 'old');
+  assert.ok(interrupted.deletionInterrupted);
+  assert.equal(interrupted.read(), null);
+  assert.equal(interrupted.save('auto', make(902)), false);
+  ignorePart = false;
+  const clearing = synced.eraseAll();
+  assert.equal(synced.eraseAll(), clearing);
+  assert.equal(synced.save('auto', make(901)), false);
+  await clearing;
+  assert.equal(synced.read(), null);
+  assert.equal(sameTab.save('manual', make(900)), false);
+  assert.match(remote.get(marker), /^[a-f0-9]{32}$/);
+  for (const [key, value] of remote) if (/^os2_287($|_)/.test(key)) assert.equal(value, '');
+  assert.equal(remote.get('os2_333'), otherSave);
+  assert.equal(local.get('vk:2871:raid-coin-audio'), 'other');
+  assert.equal(local.get('vk:287:different-project'), 'keep');
+  assert.equal(session.get('vk:333:raid-coin-stats-v2'), 'other');
+  assert.equal(session.has('vk:287:raid-coin-stats-v2'), false);
+  for (const key of local.keys())
+    assert.doesNotMatch(key, /^vk:287:(raid-coin-|revival-off)|^pc287[ma]$/);
+  // A second device with a valid but stale save must not restore erased data.
+  const fresh = await device('287');
+  assert.equal(fresh.read(), null);
+  const profileWeapons = [];
+  fresh.restoreWeapons(profileWeapons);
+  assert.deepEqual(profileWeapons, []);
+  resumed.save('manual', make(999));
+  await resumed.settled();
+  assert.equal(remote.get('os2_287'), '');
+  // A packet from an outstanding, pre-deletion request is harmless too.
+  remote.set('os2_287', previous);
+  assert.equal((await device('287', 'phone')).read(), null);
+  const restarted = await device('287');
+  restarted.save('manual', make(42));
+  await restarted.settled();
+  assert.ok(await restarted.confirmed());
+  assert.equal((await device('287', 'tablet')).read().profile.coins, 42);
+  restarted.save('auto', large);
+  await restarted.settled();
+  assert.equal((await device('287', 'phone')).read().profile.coins, 400);
+  // Queueing a save immediately before erasure cannot bring it back.
+  restarted.save('manual', make(555));
+  await restarted.eraseAll();
+  assert.equal((await device('287')).read(), null);
+  assert.equal((await device('333')).read().profile.coins, 300);
+  // A WebView with blocked storage cannot re-import old caches or report a false success.
+  const locked = await device('333');
+  const browser = globalThis.localStorage;
+  globalThis.localStorage = {
+    ...browser,
+    removeItem() {
+      throw new Error('blocked');
+    },
+  };
+  await assert.rejects(locked.eraseAll(), /Local reset/);
+  const cloudOnly = await device('333', 'mobile');
+  assert.equal(cloudOnly.read(), null);
+  cloudOnly.save('auto', make(22));
+  assert.ok(await cloudOnly.confirmed());
+  globalThis.localStorage = browser;
+  await locked.eraseAll();
+  assert.equal((await device('333')).read().profile.coins, 22);
+  console.log(
+    'VK: full wipe, both banks, local and session data, pending wipe/retry, stale devices and queued writes OK',
+  );
   const { footAt, STRIDE, rise } = await load('rendering/textures/RunCycle');
   for (let i = 0; i < 100; i++) {
     const u = i / 100;

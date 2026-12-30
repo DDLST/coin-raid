@@ -10,8 +10,114 @@
       content="Осколки души. Лис, духовное оружие, туман, нежить и костры. Сюжетная браузерная игра с клавиатурой, мышью и сенсорным управлением."
     />
     <title>Осколки души</title>
+    <style>
+      #boot-failure:not([hidden]) {
+        position: fixed;
+        inset: 0;
+        z-index: 99999;
+        display: grid;
+        place-content: center;
+        padding: 24px;
+        color: #fff1cd;
+        background: #0d2426f5;
+        text-align: center;
+        font:
+          500 17px/1.4 system-ui,
+          sans-serif;
+      }
+      #boot-failure button {
+        margin: 16px auto;
+        padding: 12px 26px;
+        border: 1px solid #ffe5a4;
+        border-radius: 10px;
+        color: #231807;
+        background: #f5c76d;
+        font: bold 17px system-ui;
+        cursor: pointer;
+      }
+      html:not([data-vk-bridge]) #title-status::before,
+      html[data-vk-bridge='ready']
+        body.at-title:has(#primary-button:disabled)
+        #title-status:not(:empty)::before {
+        content: '';
+        display: inline-block;
+        width: 0.85em;
+        height: 0.85em;
+        margin-right: 0.55em;
+        border: 2px solid #ac986c;
+        border-top-color: #fff1c2;
+        border-radius: 50%;
+        vertical-align: -0.15em;
+        animation: boot-pulse 0.9s linear infinite;
+      }
+      @keyframes boot-pulse {
+        to {
+          transform: rotate(1turn);
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        #title-status::before {
+          animation: none !important;
+        }
+      }
+      #game-age {
+        color: #ffe6a9;
+        margin-inline-start: 8px;
+        font: bold 14px/1.3 system-ui;
+      }
+      #title-about:not(:empty) {
+        font-size: 14px;
+        line-height: 1.4;
+        overflow-wrap: anywhere;
+        padding-block: 6px;
+      }
+    </style>
+    <script>
+      // Runs before the module is fetched, even when the connection fails during first load.
+      (() => {
+        const root = document.documentElement;
+        let broken = false;
+        function fail() {
+          if (root.dataset.vkBridge) return;
+          broken = true;
+          const panel = document.getElementById('boot-failure');
+          if (!panel || !panel.hidden) return;
+          panel.hidden = false;
+          const retry = panel.querySelector('button');
+          retry.onclick = () => location.reload();
+          retry.focus();
+        }
+        function observe(event) {
+          const node = event.target;
+          if (
+            (node instanceof HTMLScriptElement && node.type === 'module') ||
+            (node instanceof HTMLLinkElement && node.rel === 'stylesheet')
+          )
+            fail();
+        }
+        addEventListener('error', observe, true);
+        document.addEventListener('readystatechange', () => {
+          if (broken) fail();
+        });
+        const timer = setTimeout(fail, 35000);
+        window.addEventListener(
+          'vk-boot-finished',
+          () => {
+            clearTimeout(timer);
+            removeEventListener('error', observe, true);
+            document.getElementById('boot-failure').hidden = true;
+          },
+          { once: true },
+        );
+      })();
+    </script>
   </head>
   <body class="at-title">
+    <aside id="boot-failure" hidden role="alert">
+      Загрузка прервалась. Проверь подключение к интернету.
+      <button type="button">Повторить</button>
+    </aside>
+    <noscript>Для запуска игры включи JavaScript в браузере.</noscript>
     <main id="app">
       <div id="game" aria-label="Игровой мир"></div>
       <header class="game-hud">
@@ -104,7 +210,7 @@
             <span><b>K · дерево</b>Дерево навыков</span>
             <span><b>T · часы</b>Журнал испытаний</span>
             <span><b>Tab / Esc</b>Меню</span>
-            <span><b>P · F</b>Пауза · полный экран</span>
+            <span class="guide-pause"><b>P</b>Пауза</span>
           </div>
           <p id="guide-skills" class="guide-skills"></p>
           <p class="guide-tip">Выйди из подсвеченной зоны. Ударь, пока враг восстанавливается.</p>
@@ -151,7 +257,10 @@
           <h2 id="intro-title">Ты пришёл с оружием.</h2>
           <p id="intro-text">Но древний лес забирает силу у каждого, кто входит.</p>
         </div>
-        <button id="intro-skip">Пропустить</button>
+        <div class="intro-actions">
+          <button id="intro-home" aria-keyshortcuts="Escape">В главное меню</button>
+          <button id="intro-skip">Пропустить</button>
+        </div>
       </div>
       <div id="overlay" class="overlay">
         <section
@@ -188,9 +297,13 @@
           <div id="title-options" class="title-options">
             <p id="metrika-notice" class="save-note" hidden></p>
             <button id="load-start" class="secondary-button" hidden>Продолжить путешествие</button>
-            <p id="title-status" role="status"></p>
+            <div id="title-tools" hidden>
+              <button id="title-settings" type="button" aria-haspopup="dialog">Настройки</button>
+              <button id="title-guide" type="button" aria-haspopup="dialog">Управление</button>
+            </div>
+            <p id="title-status" role="status">Подключение к игре…</p>
           </div>
-          <button id="restart-button" class="secondary-button" hidden>Начать заново</button
+          <button id="restart-button" class="secondary-button" hidden>В главное меню</button
           ><button id="modal-save" class="secondary-button" hidden>Сохранить прогресс</button>
           <p class="control-hint" hidden>WASD · мышь + ЛКМ · Пробел · Q · R · Tab · H</p>
           <p id="start-save-note" class="save-note" hidden>
@@ -198,6 +311,68 @@
           </p>
         </section>
       </div>
+      <dialog id="title-panel" aria-labelledby="panel-title">
+        <header>
+          <h2 id="panel-title">Настройки</h2>
+          <button id="title-close" type="button">Назад</button>
+        </header>
+        <div class="panel-scroll">
+          <section id="title-sound" aria-label="Настройки игры">
+            <label
+              >Общая громкость<input type="range" id="title-master" min="0" max="100" /><output
+                for="title-master"
+              ></output
+            ></label>
+            <label
+              >Музыка<input type="range" id="title-music" min="0" max="100" /><output
+                for="title-music"
+              ></output
+            ></label>
+            <label
+              >Звуки мира<input type="range" id="title-effects" min="0" max="100" /><output
+                for="title-effects"
+              ></output
+            ></label>
+            <div class="panel-actions">
+              <button id="title-mute" class="title-action" type="button">Выключить звук</button>
+              <button id="title-fullscreen" class="title-action" type="button" hidden>
+                Полный экран
+              </button>
+            </div>
+            <p id="title-screen-status" role="status"></p>
+            <label class="revival-setting"
+              ><input id="title-revival" type="checkbox" checked /> Предлагать возрождение за
+              рекламу</label
+            >
+            <div id="title-about" data-age="" data-support=""></div>
+            <div id="title-data-actions"></div>
+          </section>
+          <section id="title-bindings" aria-label="Управление" hidden>
+            <div class="control-tabs">
+              <button type="button" class="title-action" id="title-touch" aria-pressed="false">
+                Сенсорный экран
+              </button>
+              <button type="button" class="title-action" id="title-keys" aria-pressed="false">
+                Клавиатура
+              </button>
+            </div>
+            <div id="title-gestures">
+              <p><b>Движение.</b> Веди джойстик слева. Направление удара лис выбирает сам.</p>
+              <p>
+                <b>Бой.</b> Удерживай «Атака» для серии ударов. Нажми «Парир.» перед ударом врага,
+                затем «Атака» для контрудара.
+              </p>
+              <p><b>Уклонение.</b> Направь джойстик в сторону и нажми «Уклонение».</p>
+              <p><b>Двери и сундуки.</b> Подойди ближе и коснись появившейся кнопки.</p>
+              <p>
+                <b>Меню.</b> Кнопка ☰ открывает вещи, навыки и настройки. Там же можно сохраниться
+                и вернуться в главное меню.
+              </p>
+            </div>
+            <div id="title-keymap"></div>
+          </section>
+        </div>
+      </dialog>
       <div id="menu-overlay" class="overlay" hidden>
         <section
           class="modal menu-modal"
@@ -239,27 +414,21 @@
                   <p id="blessing-note" role="status"></p>
                 </div>
                 <div id="blessing-actions" hidden>
-                  <button id="bless-health" type="button">
+                  <button id="bless-health" type="button" aria-describedby="blessing-note">
                     <svg viewBox="0 0 32 32" aria-hidden="true">
                       <path fill="#ef9576" d="M2 12 6 5h7l3 4 3-4h7l4 7-2 6-12 11L4 18Z" />
                       <path fill="#af4941" d="M2 12 10 15l6 14L4 18Zm8 3 6-6 6 6-6 14Z" />
                       <path fill="#ffd9a7" d="M2 12 6 5h7l-3 4Zm14 17 6-14 8-3-2 6Z" />
                     </svg>
-                    <span
-                      ><span><b data-blessing-gain>+5</b> здоровья</span
-                      ><small>За рекламу</small></span
-                    >
+                    <span><b data-blessing-gain>+5</b> здоровья</span>
                   </button>
-                  <button id="bless-stamina" type="button">
+                  <button id="bless-stamina" type="button" aria-describedby="blessing-note">
                     <svg viewBox="0 0 32 32" aria-hidden="true">
                       <path fill="#79d8be" d="M4 25 6 13 16 5l14-3-4 11-5 2 3 1-4 5-6 1 2 2-7 2Z" />
                       <path fill="#309e85" d="M4 25 30 2l-4 11-5 2 3 1-4 5-6 1 2 2-7 2Z" />
                       <path d="M2 30 19 14l7-9" fill="none" stroke="#fff2c4" stroke-width="2" />
                     </svg>
-                    <span
-                      ><span><b data-blessing-gain>+5</b> выносливости</span
-                      ><small>За рекламу</small></span
-                    >
+                    <span><b data-blessing-gain>+5</b> выносливости</span>
                   </button>
                 </div>
               </section>
@@ -386,10 +555,9 @@
               </details>
               <div class="settings-actions">
                 <button id="help-button" class="secondary-button">Управление · H</button
-                ><button id="fullscreen-button" class="secondary-button">Полный экран</button
+                ><button id="fullscreen-button" class="secondary-button" hidden>Полный экран</button
                 ><button id="pause-button" class="secondary-button">Пауза · P</button
-                ><button id="new-button" class="secondary-button">Новая игра</button
-                ><button id="quit-button" class="secondary-button">Завершить игру</button>
+                ><button id="new-button" class="secondary-button">Новая игра</button>
               </div>
               <details class="telemetry-settings" id="save-slots">
                 <summary>Сохранения</summary>
@@ -403,7 +571,7 @@
                 <button id="delete-auto" class="danger-button" hidden>Удалить автозапись</button>
               </details>
               <details class="telemetry-settings">
-                <summary>Журнал событий</summary>
+                <summary>Статистика игры</summary>
                 <label
                   ><input id="telemetry-enabled" type="checkbox" /> Записывать события
                   локально</label
@@ -412,6 +580,22 @@
                 <button id="telemetry-export" class="secondary-button" disabled>
                   Скачать JSON
                 </button>
+                <textarea
+                  id="stats-copy"
+                  aria-label="Сводка за сеанс"
+                  readonly
+                  hidden
+                  rows="5"
+                  style="
+                    width: 100%;
+                    color: inherit;
+                    background: #102221;
+                    border: 1px solid #846431;
+                    border-radius: 8px;
+                    font-size: 14px;
+                    user-select: text;
+                  "
+                ></textarea>
                 <button id="telemetry-clear" class="secondary-button" disabled>
                   Очистить журнал
                 </button>
@@ -426,7 +610,10 @@
               Автосохранение после босса и в деревне.
             </p>
           </div>
-          <button id="menu-close" class="primary-button">Вернуться в мир</button>
+          <div class="menu-return">
+            <button id="quit-button" class="secondary-button">В главное меню</button>
+            <button id="menu-close" class="primary-button">В игру</button>
+          </div>
         </section>
       </div>
       <div id="shop-overlay" class="overlay" hidden>
@@ -483,7 +670,9 @@
       <div id="story-overlay" class="overlay story-overlay" hidden>
         <section class="story-modal" role="dialog" aria-modal="true">
           <div class="story-top">
-            <span class="eyebrow">ЛИСЬЯ КЛЯТВА</span><span id="story-page">1 / 4</span>
+            <button id="story-home" type="button" aria-keyshortcuts="Escape">В главное меню</button>
+            <span class="eyebrow">ЛИСЬЯ КЛЯТВА</span>
+            <span id="story-page">1 / 4</span>
           </div>
           <canvas
             id="story-canvas"
@@ -497,7 +686,7 @@
             <button id="story-back" class="secondary-button" aria-keyshortcuts="ArrowLeft" disabled>
               ← Назад
             </button>
-            <button id="story-skip" hidden class="secondary-button">Пропустить историю</button
+            <button id="story-skip" hidden class="secondary-button">Пропустить</button
             ><button id="story-next" class="primary-button" aria-keyshortcuts="ArrowRight">
               Дальше →
             </button>
@@ -562,7 +751,7 @@
             <path d="M56 19l3 16 6 4-6 4-3 17-3-17-6-4 6-4z" fill="#f0fff6" />
           </svg>
         </div>
-        <h2 id="revive-title" tabindex="-1" autofocus>Второй шанс</h2>
+        <h2 id="revive-title" tabindex="-1">Второй шанс</h2>
         <p id="revive-info" aria-live="polite"></p>
         <div class="revive-actions">
           <span id="revive-wait" role="status">Проверяем доступность…</span>
@@ -574,7 +763,7 @@
       </dialog>
     </main>
     <dialog id="ad-wait" aria-labelledby="ad-title" aria-describedby="ad-note">
-      <h2 id="ad-title" tabindex="-1" autofocus>Ждём ответа от VK…</h2>
+      <h2 id="ad-title" tabindex="-1">Ждём ответа от VK…</h2>
       <p id="ad-note">Можно продолжить игру сразу. Для награды дождись подтверждения просмотра.</p>
       <button id="ad-skip" type="button">Продолжить без бонуса</button>
     </dialog>

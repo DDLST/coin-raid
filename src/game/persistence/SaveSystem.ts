@@ -3,6 +3,7 @@ import { stats } from '../combat/CombatRules';
 import { type GameScene } from '../GameScene';
 import { INTERIOR_ATLAS_KEY, loadInteriorArtwork } from '../rendering/ArtworkAssets';
 import { trainingEnemyParameters } from '../story/TrainingEnemyRules';
+import { preferredAudio } from '../ui/UserSettings';
 import { clampPoint } from '../world/Navigation';
 import { villagePosition } from '../world/WorldLayout';
 import { saves, type Slot } from './SaveSlots';
@@ -79,6 +80,7 @@ export class SaveSystem {
           y: e.sprite.y,
           hp: e.hp,
           phase2: e.phase2,
+          openingUsed: e.openingUsed,
           legendUsed: e.legendUsed,
           legend: e.legend ? { ...e.legend, casts: e.legend.casts.slice() } : undefined,
           variant: e.variant,
@@ -294,6 +296,7 @@ export class SaveSystem {
         y: e.y,
       });
       enemy.phase2 = e.phase2;
+      enemy.openingUsed = e.openingUsed;
       enemy.legendUsed = e.legendUsed;
       enemy.training = e.training;
       if (e.training) {
@@ -324,7 +327,7 @@ export class SaveSystem {
       this.context.enemySpawner.reset(worldState.regionIndex);
     }
     hero.hurtLeft = GAME_CONFIG.loadProtection;
-    this.context.audio.setSettings(saved.audio);
+    this.context.audio.setSettings(preferredAudio(saved.audio));
     this.context.audio.setRegion(worldState.regionIndex);
     this.context.flow.transitionTo('playing');
     this.context.world.configureCamera();

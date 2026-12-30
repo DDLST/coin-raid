@@ -1,0 +1,314 @@
+/* Элементы стартового экрана сохраняют положение иллюстрации при открытии настроек. */
+#title-tools {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  width: min(240px, 100%);
+  margin-top: 8px;
+}
+#title-tools button,
+#title-close,
+.title-action,
+#story-home,
+.intro-actions button {
+  min-width: 0;
+  min-height: 44px;
+  padding: 8px;
+  border: 1px solid #c6a77975;
+  border-radius: 9px 3px;
+  color: #ffedc3;
+  background: linear-gradient(145deg, #253030e6, #11191feb);
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1.25;
+  touch-action: manipulation;
+}
+#title-tools button:hover,
+#story-home:hover,
+#title-close:hover,
+.title-action:hover,
+.intro-actions button:hover {
+  background: #32463e;
+  border-color: #dfbc85;
+}
+#title-tools[inert] {
+  opacity: 0.6;
+}
+#title-panel {
+  width: min(540px, calc(100vw - 24px - env(safe-area-inset-left) - env(safe-area-inset-right)));
+  max-width: none;
+  max-height: calc(100dvh - 22px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  margin: auto;
+  padding: 0;
+  overflow: hidden;
+  border: 1px solid #cfa96c99;
+  border-radius: 18px 6px;
+  background: radial-gradient(ellipse at top left, #265044, transparent 75%), #0b201e;
+  color: #e0eee3;
+  box-shadow:
+    0 16px 72px #040b0ec9,
+    inset 0 0 22px #08181044;
+  font:
+    15px/1.45 system-ui,
+    sans-serif;
+}
+#title-panel[open] {
+  display: flex;
+  flex-direction: column;
+}
+#title-panel::backdrop {
+  background: #061013b8;
+  backdrop-filter: blur(4px);
+}
+#title-panel > header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px clamp(12px, 4vw, 24px);
+  border-bottom: var(--edge);
+}
+#title-panel h2 {
+  font: 600 clamp(22px, 5vw, 28px)/1.15 var(--display);
+  color: var(--gold);
+  margin: 0;
+}
+#title-close {
+  padding-inline: 16px;
+}
+.panel-scroll {
+  padding: clamp(12px, 4vw, 24px);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #77978a #0a201c;
+}
+#title-sound {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+  grid-template-columns: minmax(0, 1fr);
+}
+#title-sound label:not(.revival-setting) {
+  display: grid;
+  align-items: center;
+  gap: 4px 12px;
+  grid-template-columns: 9.5em minmax(70px, 1fr) 3em;
+}
+#title-sound output {
+  text-align: right;
+  color: var(--gold);
+  font-variant-numeric: tabular-nums;
+}
+#title-sound input {
+  accent-color: #f5d48e;
+  cursor: pointer;
+  margin: 0;
+}
+#title-sound input[type='range'] {
+  width: 100%;
+  min-height: 36px;
+}
+#title-revival {
+  flex: none;
+  height: 20px;
+  width: 20px;
+}
+#title-about:empty,
+#title-data-actions:empty,
+#title-screen-status:empty {
+  display: none;
+}
+#title-data-actions {
+  border-top: var(--edge);
+  padding-top: 12px;
+}
+#title-data-actions button {
+  width: 100%;
+  color: #f4cdbb;
+  border-color: #b58570;
+  background: #351f195c;
+}
+#title-screen-status {
+  margin: 0;
+  color: #ffdb9c;
+}
+.panel-actions,
+.control-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+.panel-actions .title-action,
+.control-tabs .title-action {
+  flex: 1 0 auto;
+  padding-inline: 12px;
+}
+.control-tabs .title-action[aria-pressed='true'] {
+  color: #172820;
+  background: linear-gradient(120deg, #d3af70, #fce4ac);
+}
+#title-gestures p {
+  margin: 14px 0 0;
+}
+#title-gestures b {
+  color: var(--gold);
+}
+#title-keymap .guide-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(185px, 100%), 1fr));
+  margin: 12px 0 0;
+  gap: 8px 12px;
+}
+#title-keymap .guide-grid span {
+  display: block;
+  padding: 6px 0;
+  border-bottom: 1px solid #bccca524;
+  font-size: 14px;
+  line-height: 1.4;
+}
+#title-keymap .guide-grid b {
+  display: block;
+  color: var(--gold);
+  font-size: 14px;
+}
+.menu-return {
+  display: grid;
+  flex: none;
+  gap: 8px;
+  grid-template-columns: 1fr 1fr;
+  margin-top: 7px;
+}
+#menu-overlay .menu-return button {
+  margin: 0;
+  width: 100%;
+  min-height: 44px;
+  padding: 6px;
+  font-size: 15px;
+}
+#quit-button {
+  border: var(--edge);
+  color: var(--gold);
+  background: #192e2a;
+}
+#story-home {
+  padding-inline: 14px;
+}
+.intro-actions {
+  display: flex;
+  pointer-events: auto;
+  gap: 10px;
+  position: absolute;
+  bottom: max(12px, env(safe-area-inset-bottom));
+  right: max(12px, env(safe-area-inset-right));
+}
+.intro-overlay .intro-caption {
+  bottom: calc(65px + env(safe-area-inset-bottom));
+  right: 7%;
+}
+@media (orientation: portrait) and (pointer: coarse),
+  (orientation: portrait) and (max-width: 700px) {
+  #title-tools {
+    margin-inline: auto;
+  }
+}
+@media (max-width: 480px) {
+  #title-sound label:not(.revival-setting) {
+    grid-template-columns: 1fr auto;
+    gap: 0;
+  }
+  #title-sound input[type='range'] {
+    grid-row: 2;
+    grid-column: 1/-1;
+  }
+  .story-top .eyebrow {
+    display: none;
+  }
+  #menu-overlay .menu-return {
+    grid-template-columns: minmax(132px, 1.45fr) 1fr;
+    gap: 6px;
+  }
+  #menu-overlay .menu-return button {
+    font-size: 13px;
+    padding-inline: 2px;
+  }
+}
+@media (orientation: landscape) and (max-height: 550px) {
+  #title-panel > header {
+    padding-block: 6px;
+  }
+  .panel-scroll {
+    padding-block: 10px;
+  }
+  #title-sound {
+    gap: 6px;
+  }
+  body.touch-mode .game-hud:has(~ #training-panel:not([hidden])) .hero-hud {
+    width: min(148px, 100%);
+    padding-inline: 5px;
+  }
+  body.touch-mode .game-hud:has(~ #training-panel:not([hidden])) .vital-row {
+    gap: 3px;
+  }
+  body.touch-mode .game-hud:has(~ #training-panel:not([hidden])) .vital-row strong {
+    width: 52px;
+  }
+  body.touch-mode .game-hud:has(~ #training-panel:not([hidden])) .journey-indicator {
+    /* Номер урока уже есть в заголовке подсказки под шкалами. */
+    display: none;
+  }
+}
+
+body:not(.at-title) #game-age {
+  display: none;
+}
+@media (max-height: 680px) {
+  body.at-title #title-controls-note {
+    display: none;
+  }
+}
+@media (orientation: landscape) and (max-height: 370px) {
+  body.at-title #overlay {
+    padding-block: max(9px, env(safe-area-inset-top)) max(9px, env(safe-area-inset-bottom));
+  }
+  body.at-title #modal-title {
+    font-size: 33px;
+    margin-block: 5px;
+  }
+  body.at-title #modal-description {
+    font-size: 14px;
+    line-height: 1.25;
+    margin-block: 6px;
+  }
+  body.at-title .start-modal {
+    width: min(60vw, 360px);
+  }
+}
+@media (max-width: 700px) {
+  #menu-body #menu-settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+  #menu-body #menu-settings > * {
+    grid-column: 1;
+    grid-row: auto;
+  }
+  #menu-settings .settings-actions {
+    grid-template-columns: repeat(auto-fit, minmax(122px, 1fr));
+  }
+  #menu-settings .settings-actions button,
+  #menu-body .save-actions button {
+    padding-inline: 6px;
+    white-space: nowrap;
+    min-height: 44px;
+  }
+  #menu-body .save-actions button {
+    flex: 1 0 auto;
+  }
+  #menu-settings .audio-settings {
+    gap: 6px;
+  }
+  #menu-settings .audio-settings label {
+    min-height: 32px;
+    font-size: 13px;
+  }
+}

@@ -10,7 +10,8 @@ const tau = Math.PI * 2;
 export function drawWard(scene: GameScene, enemy: Enemy, pose: ReturnType<EnemyMotion['pose']>) {
   const { x, y, charge, pulse, w } = pose;
   const { color, sigil } = LEGENDS[enemy.region];
-  const t = enemy.legend!.elapsed;
+  const { elapsed: t, stage } = enemy.legend!;
+  const spin = stage === 'opening' ? -1 : 1;
   const g = scene.visuals.combatInk;
   const r = w * (0.45 + 0.19 * charge + 0.027 * pulse);
   const volume = 0.93 * charge * enemy.sprite.alpha;
@@ -19,16 +20,16 @@ export function drawWard(scene: GameScene, enemy: Enemy, pose: ReturnType<EnemyM
     x,
     y,
     r * 2.37,
-    t * (enemy.region % 2 ? 0.28 : -0.28),
+    t * spin * (enemy.region % 2 ? 0.28 : -0.28),
     volume,
   );
   for (let n = 0; n < 3; n++) {
-    const a = (n * tau) / 3 + t * 0.92;
+    const a = (n * tau) / 3 + t * spin * 0.92;
     g.lineStyle(1.6, color, volume * 0.78);
     g.beginPath();
     g.arc(x, y, r + 6, a - 0.99, a, false);
     g.strokePath();
-    g.fillStyle(0xfff3cf, volume);
+    g.fillStyle(stage === 'opening' ? 0xc6f2ff : 0xfff3cf, volume);
     g.fillCircle(x + Math.cos(a) * (r + 6), y + Math.sin(a) * (r + 6), 2.4);
   }
   // The spell is channelled from the lifted hand or the dragon's jaws.

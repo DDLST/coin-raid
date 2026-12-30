@@ -3,6 +3,9 @@ import type { GameScene } from '../GameScene';
 import type { Enemy } from './EnemyTypes';
 import {
   LEGENDS,
+  legendDuration,
+  openingHealthRatio,
+  type LegendStage,
   castTime,
   impactLifetime,
   lastImpact,
@@ -23,16 +26,25 @@ export class LegendarySystem {
     return old - enemy.hp;
   }
 
-  private rally(boss: Enemy) {
-    boss.phase2 = boss.enraged = true;
+  private rally(boss: Enemy, active = true) {
+    boss.enraged = active;
     for (const e of this.game.worldState.enemies)
-      if (!e.dead && e.region === boss.region) e.enraged = true;
+      if (!e.dead && e.region === boss.region) e.enraged = active;
   }
 
   private checkThresholds(boss: Enemy, before: number) {
-    if (boss.dead) return;
+    if (boss.dead || boss.legend) return;
+    // Clamp before evaluating rage, even on lethal damage. Further hits
+    // cannot spend the remaining HP until this ward has run its course.
+    const first = boss.maxHP * openingHealthRatio;
+    if (!boss.openingUsed && !boss.phase2 && boss.hp <= first) {
+      boss.hp = Math.min(before, first);
+      this.begin(boss, 'opening');
+      return;
+    }
     const threshold = boss.maxHP * BOSS_CONFIG.legendHealthRatio;
     if (!boss.phase2 && boss.hp <= boss.maxHP * BOSS_CONFIG.rageHealthRatio) {
+      boss.phase2 = true;
       this.rally(boss);
       this.game.ui.hudLeft = 0;
       this.game.telemetry.record('phase_changed', { stage: 'boss_enraged' });
@@ -45,19 +57,21 @@ export class LegendarySystem {
     // The hit crossing 10% pays only the damage above the shield. No queued overflow.
     if (!boss.legendUsed && boss.hp <= threshold) {
       boss.hp = Math.min(before, threshold);
-      this.begin(boss);
+      this.begin(boss, 'final');
     }
   }
 
   resume(boss: Enemy) {
-    if (boss.phase2) this.rally(boss);
+    if (boss.phase2 || boss.legend) this.rally(boss);
     this.checkThresholds(boss, boss.hp);
   }
 
-  private begin(boss: Enemy) {
+  private begin(boss: Enemy, stage: LegendStage) {
     const { worldState, hero, audio, telemetry, effects, ui } = this.game;
-    boss.legendUsed = true;
-    boss.legend = { elapsed: 0, wave: 0, casts: [], tookDamage: false };
+    boss.openingUsed = true;
+    boss.legendUsed = stage === 'final';
+    this.rally(boss);
+    boss.legend = { stage, elapsed: 0, wave: 0, casts: [], tookDamage: false };
     boss.mode = 'recover';
     const dx = this.game.visuals.player.x - boss.sprite.x;
     const dy = this.game.visuals.player.y - boss.sprite.y;
@@ -78,13 +92,12 @@ export class LegendarySystem {
     audio.play(boss.region === 7 ? 'roar' : 'boss');
   }
 
-  private place(boss: Enemy, cast: Cast, age: number) {
+  private place(boss: Enemy, stage: LegendStage, cast: Cast, age: number) {
     const { warning } = LEGENDS[boss.region];
-    for (const attack of legendaryPattern(boss.region, cast)) {
+    for (const attack of legendaryPattern(boss.region, cast, stage)) {
       const span = warning + attack.delay;
       const remaining = span - age;
-      if (remaining <= 0 || castTime(boss.region, cast.wave) + span > lastImpact(boss.region))
-        continue;
+      if (remaining <= 0 || castTime(boss.region, cast.wave) + span > lastImpact(stage)) continue;
       this.game.worldState.hazards.push({
         x: attack.x,
         y: attack.y,
@@ -104,12 +117,14 @@ export class LegendarySystem {
 
   restore(boss: Enemy, saved: Legend) {
     boss.legend = { ...saved, casts: saved.casts.slice() };
-    boss.legendUsed = true;
+    boss.openingUsed = true;
+    boss.phase2 = boss.legendUsed = saved.stage === 'final';
     this.rally(boss);
-    boss.hp = Math.min(boss.hp, boss.maxHP * BOSS_CONFIG.legendHealthRatio);
+    const threshold = boss.phase2 ? BOSS_CONFIG.legendHealthRatio : openingHealthRatio;
+    boss.hp = Math.min(boss.hp, boss.maxHP * threshold);
     boss.mode = 'recover';
     for (const cast of saved.casts)
-      this.place(boss, cast, saved.elapsed - castTime(boss.region, cast.wave));
+      this.place(boss, saved.stage, cast, saved.elapsed - castTime(boss.region, cast.wave));
   }
 
   update(boss: Enemy, dt: number) {
@@ -118,9 +133,11 @@ export class LegendarySystem {
     const state = boss.legend;
     if (!state) return false;
     const { worldState, visuals, audio, effects, ui } = this.game;
-    const { duration, color, warning } = LEGENDS[boss.region];
+    const { stage } = state;
+    const duration = legendDuration[stage];
+    const { color, warning } = LEGENDS[boss.region];
     state.elapsed += dt;
-    if (state.elapsed >= duration) {
+    if (state.elapsed + 1e-9 >= duration) {
       this.game.telemetry.record('legend_survived', { flawless: !state.tookDamage });
       this.game.achievements.survived(state.tookDamage);
       boss.legend = undefined;
@@ -132,16 +149,19 @@ export class LegendarySystem {
       effects.addEffect('ring', boss.sprite, color, 94);
       effects.particles(boss.sprite.x, boss.sprite.y, 18, color);
       audio.play('parry');
-      this.game.enemyAttacks.summonMinions(boss, BOSS_CONFIG.rageMinions);
+      // The opening assault temporarily empowers the escort. The permanent
+      // rage phase still begins at 50% HP, without changing its normal stats.
+      if (stage === 'opening') this.rally(boss, false);
+      else this.game.enemyAttacks.summonMinions(boss, BOSS_CONFIG.rageMinions);
       return true;
     }
     const time = castTime(boss.region, state.wave);
-    if (state.elapsed >= time && time + warning <= lastImpact(boss.region)) {
+    if (state.elapsed >= time && time + warning <= lastImpact(stage)) {
       const cast = { x: visuals.player.x, y: visuals.player.y, wave: state.wave++ };
       state.casts.push(cast);
       if (state.casts.length > 2) state.casts.shift();
       // HazardSystem ticks later in this frame.
-      this.place(boss, cast, state.elapsed - time - dt);
+      this.place(boss, stage, cast, state.elapsed - time - dt);
       audio.play(boss.region === 7 ? 'meteor' : boss.region === 0 ? 'slash' : 'cast');
     }
     return true;

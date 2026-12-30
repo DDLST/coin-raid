@@ -57,17 +57,40 @@ async function connect() {
   status.textContent = 'Проверяем сохранения…';
   const launch = await within(bridge.send('VKWebAppGetLaunchParams'), 1500).catch(() => undefined);
   bindAccount(params, launch);
+  document.documentElement.dataset.platform =
+    launch?.vk_platform ?? params.get('vk_platform') ?? '';
   const { saves } = await import('./game/persistence/SaveSlots');
   await saves.start();
   status.textContent = saves.notice;
+  const { mountEraseProfile } = await import('./game/persistence/EraseProfile');
+  mountEraseProfile();
   await import('./main');
+  showGameInfo();
   document.documentElement.dataset.vkBridge = 'ready';
 }
 
-connect().catch(() => {
-  status.textContent =
-    'Не удалось подключиться к ВКонтакте. Открой игру внутри VK и повтори запуск.';
-  start.disabled = false;
-  start.textContent = 'Повторить';
-  start.addEventListener('click', () => location.reload(), { once: true });
-});
+function showGameInfo() {
+  const info = document.getElementById('title-about');
+  if (!info) return;
+  const label = info.dataset.age?.trim() ?? '';
+  const age = /^(0|6|12|16|18)\+$/.test(label) ? label : '';
+  const support = info.dataset.support?.trim().slice(0, 96);
+  if (age) {
+    const badge = document.createElement('span');
+    badge.id = 'game-age';
+    badge.textContent = age;
+    document.getElementById('modal-tag')!.after(badge);
+  }
+  info.textContent = [age, support ? 'Поддержка · ' + support : ''].filter(Boolean).join(' · ');
+}
+
+connect()
+  .catch(() => {
+    document.documentElement.dataset.vkBridge = 'error';
+    status.textContent =
+      'Не удалось подключиться к ВКонтакте. Открой игру внутри VK и повтори запуск.';
+    start.disabled = false;
+    start.textContent = 'Повторить';
+    start.addEventListener('click', () => location.reload(), { once: true });
+  })
+  .finally(() => window.dispatchEvent(new Event('vk-boot-finished')));

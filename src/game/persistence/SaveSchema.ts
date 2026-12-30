@@ -1,4 +1,11 @@
-import { type Legend, LEGENDS, castTime, lastImpact } from '../enemies/LegendaryPatterns';
+import {
+  type Legend,
+  LEGENDS,
+  castTime,
+  lastImpact,
+  legendDuration,
+  openingHealthRatio,
+} from '../enemies/LegendaryPatterns';
 import {
   DEFAULT_AUDIO,
   FIELD_INCOME,
@@ -38,6 +45,7 @@ export type SavedEnemy = Point & {
   region: number;
   hp: number;
   phase2: boolean;
+  openingUsed: boolean;
   legendUsed: boolean;
   legend?: Legend;
   variant: number;
@@ -191,13 +199,15 @@ export function parseSave(raw: string | null): Snapshot | null {
           continue;
         }
         let legend: Legend | undefined;
-        if (e.kind === 'boss' && e.phase2 === true && !legacy && e.legend) {
+        if (e.kind === 'boss' && !legacy && e.legend) {
           const data = obj(e.legend);
-          const elapsed = number(data.elapsed, LEGENDS[e.region].duration);
+          // Saves before 10.12.4 only carried the final legend; keep its elapsed time.
+          const stage = data.stage === 'opening' && !e.phase2 ? 'opening' : 'final';
+          const elapsed = number(data.elapsed, legendDuration[stage]);
           let wave = 0;
           while (
             castTime(e.region, wave) <= elapsed &&
-            castTime(e.region, wave) + LEGENDS[e.region].warning <= lastImpact(e.region)
+            castTime(e.region, wave) + LEGENDS[e.region].warning <= lastImpact(stage)
           )
             wave++;
           const casts: Legend['casts'] = [];
@@ -213,15 +223,23 @@ export function parseSave(raw: string | null): Snapshot | null {
               )
                 casts.push({ ...point(raw), wave: c.wave });
             }
-          legend = { elapsed, wave, casts, tookDamage: data.tookDamage !== false };
+          legend = { stage, elapsed, wave, casts, tookDamage: data.tookDamage !== false };
         }
         enemies.push({
           ...(e.training === true ? point(e) : positioned(e, e.region)),
           kind: e.kind as EnemyKind,
           region: e.region,
           hp,
-          phase2: e.phase2 === true,
-          legendUsed: e.kind === 'boss' && (!!legend || e.legendUsed === true),
+          phase2: e.phase2 === true || legend?.stage === 'final',
+          // Do not move a pre-update battle back to 80% or add a retroactive shield.
+          openingUsed:
+            e.kind === 'boss' &&
+            (!!legend ||
+              e.phase2 === true ||
+              e.openingUsed === true ||
+              (e.openingUsed === undefined && hp <= REGIONS[e.region].bossHP * openingHealthRatio)),
+          legendUsed:
+            e.kind === 'boss' && (legend ? legend.stage === 'final' : e.legendUsed === true),
           legend,
           variant: Math.floor(number(e.variant, 20)),
           training: e.training === true,
