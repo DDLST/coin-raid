@@ -1,11 +1,11 @@
-import Phaser from 'phaser';
+import { HeroRig } from './HeroRig';
+import { drawArmor, hideArmor } from './HeroArmor';
+import { drawRoll } from './HeroRoll';
 import {
-  DODGE_TIME,
   UPPER_ARM_LENGTH,
   FOREARM_LENGTH,
   INTRO_DURATION,
   PLAYER_CONFIG,
-  ROLL_GRIPS,
   ULTIMATE_CONFIG,
   WEAPON_ART,
   WEAPON_STEAL_AT,
@@ -15,29 +15,37 @@ import { weaponFor } from '../progression/PlayerProgression';
 import { type Point } from '../world/Navigation';
 import {
   ARM_SCALE,
-  ARM_PIVOT,
   HAND_PIVOT,
   BODY_PIVOT,
   BODY_SIZE,
   BODY_SCALE,
   createArmedMotionArtwork,
-  createRollArtwork,
 } from './textures/CharacterTextures';
 import { ARMOR_SCALE } from './textures/GroveTextures';
 import { prepareRun, rise, STRIDE } from './textures/RunCycle';
+import { createCoat, coatOpening } from './textures/Coat';
 import { HeroMotion } from './HeroMotion';
-import { armElbow, weaponPose, weaponTexture } from './WeaponAnimation';
+import { paintSleeve, projectedElbow } from './HeroArm';
+import { weaponPose, weaponTexture } from './WeaponAnimation';
 
 /** Поза героя, броня, хват оружия, руки и визуальные зоны его атак. */
 export class HeroRenderer {
+  private delta = 0;
+  private readonly rig = new HeroRig();
   private readonly motion = new HeroMotion();
-  private lastTrace = 0;
   constructor(private readonly context: GameScene) {}
 
   hideArms(): void {
+    this.hideHands();
+    this.motion.hide();
+    this.rig.hide();
+    hideArmor(this.context);
+  }
+
+  private hideHands(): void {
     const { visuals } = this.context;
     for (const arm of visuals.arms) {
-      for (const part of [arm.upper, arm.forearm, arm.hand, arm.shoulder]) {
+      for (const part of [arm.sleeve, arm.hand, arm.shoulder]) {
         part.setVisible(false);
       }
     }
@@ -70,13 +78,17 @@ export class HeroRenderer {
     grip: Point,
     rotation: number,
     depth: number,
+    profile: boolean,
+    side: number,
     open = false,
-    side = 1,
     restingElbow?: Point,
     reach = 0,
+    assistDepth?: number,
+    rollOpening?: Point,
   ): void {
     const { hero, visuals } = this.context;
     const parts = visuals.arms[index];
+    if (!rollOpening) shoulder = this.rig.shoulder(index, grip);
     const angle = rotation - Math.PI / 2;
     const wrist = {
       x: grip.x - Math.cos(angle) * 1.5,
@@ -85,62 +97,87 @@ export class HeroRenderer {
     // В профиль обе лапы сгибаются к поясу. В анфас локти направлены в стороны.
     let elbow = restingElbow;
     if (!elbow || reach > 0) {
-      const target = armElbow(shoulder, wrist, (index === 0 ? -1 : 1) * side);
+      const bend = (profile || index === 1 ? 1 : -1) * side;
+      const target = projectedElbow(shoulder, wrist, bend, profile);
       elbow = elbow
         ? { x: elbow.x + (target.x - elbow.x) * reach, y: elbow.y + (target.y - elbow.y) * reach }
         : target;
     }
+    if (!rollOpening)
+      elbow = this.motion.followElbow(
+        index,
+        shoulder,
+        grip,
+        elbow,
+        hero.attackTime >= 0 || hero.ultimateLeft > 0,
+        this.delta,
+      );
     const alpha = visuals.player.alpha;
-    // Используем живописные части одного атласа. Концы скрыты под наплечником и манжетой.
-    const segment = (
-      image: Phaser.GameObjects.Image,
-      from: Point,
-      to: Point,
-      width: number,
-      inset: number,
-    ) => {
-      const angle = Math.atan2(to.y - from.y, to.x - from.x);
-      const length = Math.hypot(to.x - from.x, to.y - from.y);
-      image
-        .setVisible(true)
-        .setPosition(from.x - Math.cos(angle) * inset, from.y - Math.sin(angle) * inset)
-        .setOrigin(0.5, ARM_PIVOT)
-        .setDisplaySize(
-          width * ARM_SCALE,
-          (length + inset + (image === parts.upper ? 1.1 : 2.2)) * ARM_SCALE,
-        )
-        .setRotation(angle - Math.PI / 2)
-        .setDepth(depth)
-        .setAlpha(alpha);
-    };
-    parts.upper.setTexture(this.context.journey.profile.skin + '-arm-upper');
-    parts.forearm.setTexture(this.context.journey.profile.skin + '-arm-bracer');
-    segment(parts.upper, shoulder, elbow, 11.4, 4.2);
-    segment(parts.forearm, elbow, wrist, 10.1, 2.6);
-    const armor = this.context.journey.profile.armor;
-    const outward = elbow.x - shoulder.x;
-    const cap = armor === 'iron' ? 15 : 13;
+    const { armor, skin } = this.context.journey.profile;
+    const far = profile && index === 1;
+    const mirror = (index === 0 ? 1 : -1) * (profile ? -side : side) > 0;
+    const z = far ? visuals.player.depth - 0.21 : depth;
+    const travel = armor === 'travel';
+    const rim = coatOpening(profile, index);
+    const showRim = travel && !far && (profile || side > 0);
+    const jointAngle = this.rig.torso.angle;
+    const opening = showRim ? (rollOpening ?? this.rig.torso.point(rim.x, rim.y)) : shoulder;
+    const root = showRim
+      ? {
+          x: opening.x + 1.82 * Math.sin(jointAngle) + 0.22 * (shoulder.x - opening.x),
+          y: opening.y - 1.82 * Math.cos(jointAngle) + 0.18 * (shoulder.y - opening.y),
+        }
+      : shoulder;
+    const sleeve = paintSleeve(parts.sleeve, skin, root, elbow, grip);
+    elbow = sleeve.elbow;
+    parts.sleeve.setDepth(Math.min(z, visuals.player.depth + 0.119)).setAlpha(alpha);
+    const outward =
+      (elbow.x - root.x) * Math.cos(jointAngle) + (elbow.y - root.y) * Math.sin(jointAngle);
+    const pauldron = this.rig.settle(index, jointAngle - outward * (travel ? 0.011 : 0.028), true);
+    const rear = !profile && side < 0;
+    const cap = (armor === 'iron' ? 14.8 : 13.1) * (rear ? 0.89 : 1);
     parts.shoulder
-      .setTexture('pauldron-' + armor)
-      .setVisible(armor !== 'travel')
-      .setFlipX(outward > 0)
-      .setDisplaySize(cap * ARMOR_SCALE, cap * ARMOR_SCALE)
-      .setPosition(shoulder.x + outward * 0.23, shoulder.y + (elbow.y - shoulder.y) * 0.22)
-      .setRotation(-outward * 0.034 + visuals.player.rotation)
-      .setDepth(depth + 0.025)
+      .setVisible(!far && (!travel || showRim))
+      .setDepth(visuals.player.depth + (rear ? 0.115 : 0.14))
       .setAlpha(alpha);
-    const cuff = Math.atan2(elbow.y - grip.y, elbow.x - grip.x) - Math.PI / 2;
+    if (showRim) {
+      parts.shoulder
+        .setTexture(skin + '-rim-' + rim.key)
+        .setFlipX(profile && side < 0)
+        .setScale(rim.scale)
+        .setPosition(opening.x, opening.y)
+        .setRotation(pauldron);
+    } else if (!travel && !far) {
+      parts.shoulder
+        .setTexture('pauldron-' + armor)
+        .setFlipX(mirror)
+        .setDisplaySize(cap * ARMOR_SCALE, cap * ARMOR_SCALE)
+        .setPosition(
+          shoulder.x + (elbow.x - shoulder.x) * 0.13,
+          shoulder.y + (elbow.y - shoulder.y) * 0.1,
+        )
+        .setRotation(pauldron);
+    }
+    const cuff = this.rig.settle(index, sleeve.cuff);
     parts.hand
       .setVisible(true)
-      .setTexture(open ? 'hand-open' : index === 0 ? 'hand-grip' : 'hand-palm')
+      .setTexture(
+        skin +
+          '-' +
+          (open
+            ? 'hand-open'
+            : visuals.sword.visible && (index === 0 || assistDepth !== undefined)
+              ? 'hand-grip'
+              : 'hand-palm'),
+      )
       .setOrigin(0.5, HAND_PIVOT)
       .setPosition(grip.x, grip.y)
-      .setDisplaySize((open ? 10.5 : 8.8) * ARM_SCALE, 12 * ARM_SCALE)
-      .setFlipX(index === 1)
+      .setDisplaySize((open ? 9.4 : 7.8) * ARM_SCALE, 10.4 * ARM_SCALE)
+      .setFlipX(!mirror)
       .setRotation(cuff)
-      .setDepth(depth + (index === 0 || (!open && depth > visuals.player.depth) ? 0.28 : 0.04))
+      .setDepth(assistDepth ?? z + (index === 0 ? 0.28 : 0.04))
       .setAlpha(alpha);
-    for (const part of [parts.upper, parts.forearm, parts.hand, parts.shoulder]) {
+    for (const part of [parts.sleeve, parts.hand, parts.shoulder]) {
       if (hero.hurtFlash > 0) {
         part.setTint(0xa4eaff);
       } else {
@@ -152,8 +189,8 @@ export class HeroRenderer {
   drawBody() {
     const { hero, worldState, journey, visuals } = this.context;
     createArmedMotionArtwork(this.context, journey.profile.skin);
+    createCoat(this.context, journey.profile.skin);
     prepareRun(this.context, journey.profile.skin);
-    createRollArtwork(this.context, journey.profile.skin);
     const t = visuals.animationTime;
     const item = weaponFor(journey.profile);
     const spec = this.context.combat.currentAttackSpec();
@@ -172,7 +209,7 @@ export class HeroRenderer {
               ? Math.atan2(hero.velocity.y, hero.velocity.x)
               : hero.face;
     const roll = hero.dodgeLeft > 0;
-    const { direction, stride, turn, dt, brace } = this.motion.sample(
+    const { direction, look, viewMix, stride, turn, dt, brace } = this.motion.sample(
       visuals.player,
       t,
       facing,
@@ -180,16 +217,32 @@ export class HeroRenderer {
       roll,
       hero.attackTime >= 0 || hero.ultimateLeft > 0 || hero.guardLeft > 0,
       hero.guardLeft > 0 && hero.ultimateLeft <= 0 && hero.attackTime < 0 && !roll,
+      hero.attackTime >= 0 ? w.windup - hero.attackTime : 0,
     );
-    const rollTime = 1 - hero.dodgeLeft / DODGE_TIME;
-    const rollPhase = Math.min(3, Math.floor(rollTime * 4));
-    const tuck = roll ? Math.sin(Math.PI * rollTime) : 0;
+    this.delta = dt;
     const held =
       hero.armed &&
       this.context.flow.state !== 'dying' &&
       !(
         this.context.flow.state === 'intro' && INTRO_DURATION - journey.introLeft >= WEAPON_STEAL_AT
       );
+    if (roll) {
+      if (this.motion.parts.length === 0)
+        this.motion.draw(journey.profile.skin, 'front', phase, 0, 0, false);
+      this.motion.hide();
+      this.hideHands();
+      const frame = drawRoll(
+        this.context,
+        direction,
+        held,
+        w.id,
+        this.drawArm.bind(this),
+        this.motion.parts,
+        this.rig,
+      );
+      if (held) this.motion.easeWeapon(frame.rotation, frame.relative, dt, 1);
+      return { t, w, poseTime: -1, poseSpec: w, held, ...frame };
+    }
     const profile = direction === 'left' || direction === 'right';
     const view = profile ? 'side' : direction;
     const side = direction === 'left' || direction === 'back' ? -1 : 1;
@@ -227,48 +280,28 @@ export class HeroRenderer {
         profile,
       },
     );
-    // The final left-facing source painting actually faces east. Mirror the
-    // right landing with its own grip to avoid a one-frame reversal.
-    const mirrorLanding = roll && direction === 'left' && rollPhase === 3;
-    const rollView = mirrorLanding ? 'right' : direction;
-    const modular = this.context.flow.state !== 'dying' && !roll;
-    const key = roll
-      ? `${journey.profile.skin}-${rollView}-roll-${rollPhase}`
-      : modular
-        ? `${journey.profile.skin}-torso-${view}`
-        : direction === 'front'
-          ? journey.profile.skin
-          : journey.profile.skin + '-' + direction;
+    const modular = this.context.flow.state !== 'dying';
+    const key = modular
+      ? journey.profile.skin + (journey.profile.armor === 'travel' ? '-hips-' : '-fitted-') + view
+      : direction === 'front'
+        ? journey.profile.skin
+        : journey.profile.skin + '-' + direction;
     const breath = Math.sin(t * 2.5) * (1 - stride);
-    const bounce = modular ? rise(phase) * stride + 0.44 * breath : 0;
+    const bounce = modular ? rise(phase) * stride + 0.44 * breath - 1.36 * turn : 0;
     const reach = Math.cos((phase + 0.057) * 2 * Math.PI) * stride;
     const swingArm = -reach;
-    const relaxed = poseTime < 0 && hero.guardLeft <= 0;
-    if (relaxed && held) {
-      pose.handX += side * (profile ? swingArm * (pose.both ? 1.1 : 2.2) : 0.85 * swingArm);
-      pose.handY += 0.8 * reach - stride;
-      pose.rotation += side * ((pose.both ? 0.03 : 0.056) * swingArm + 0.014 * breath);
+    if (held) {
+      const sway = (1 - pose.ready) * (1 - brace);
+      pose.handX += sway * side * (profile ? swingArm * (pose.both ? 1.1 : 2.2) : 0.85 * swingArm);
+      pose.handY += sway * (0.8 * reach - stride);
+      pose.rotation += sway * side * ((pose.both ? 0.03 : 0.056) * swingArm + 0.014 * breath);
     }
-    if (roll) {
-      const [x, y] = ROLL_GRIPS[rollView][rollPhase];
-      pose.handX = (x - 64) * BODY_SCALE * (mirrorLanding ? -1 : 1);
-      pose.handY = (y - 128 * 0.68) * BODY_SCALE;
-      // Keep long weapons outside the face on the landing frame. Carry this
-      // last wrist angle into the next stance so the blade does not snap upright.
-      pose.rotation += side * 0.48 * tuck;
-      if (rollPhase === 0 && (w.style === 'axe' || w.style === 'staff'))
-        pose.rotation = side * (1.04 + 0.2 * tuck);
-      if (rollPhase === 3) {
-        const carried = w.style === 'axe' || !profile ? 1.32 : 0.78;
-        pose.rotation = side * (carried + 0.12 * tuck);
-        this.motion.easeWeapon(pose.rotation, { x: pose.handX, y: pose.handY }, dt, true);
-      }
-    } else if (held) {
+    if (held) {
       const smooth = this.motion.easeWeapon(
         pose.rotation,
         { x: pose.handX, y: pose.handY },
         dt,
-        poseTime >= poseSpec.windup,
+        Math.max(0, Math.min(1, poseTime / Math.max(0.001, poseSpec.windup))),
       );
       pose.handX = smooth.x;
       pose.handY = smooth.y;
@@ -278,26 +311,22 @@ export class HeroRenderer {
       hero.activeSkill === 'axe_leap' && hero.attackTime >= 0
         ? Math.sin(Math.min(1, hero.attackTime / w.duration) * Math.PI) * 12
         : 0;
-    const lift = bounce + jump + (roll ? 1.6 * tuck - 4.8 : 0);
-    // Keep the collision pivot fixed, rotating the tucked paintings between key poses.
-    const rollAngle =
-      (rollTime * 4 - rollPhase - 0.5) * (rollPhase === 1 || rollPhase === 2 ? 53 : 21);
-    const lean = roll
-      ? side * rollAngle
-      : (held ? pose.lean : 0) +
-        (profile ? side * 2.9 * stride : 0.82 * swingArm) -
-        side * turn * 2.2;
+    const lift = bounce + jump;
+    const lean =
+      (held ? pose.lean : 0) +
+      (profile ? side * 2.9 * stride : 0.82 * swingArm) -
+      Math.cos(facing) * turn * 2.2;
     visuals.player
       .setTexture(key)
       .setOrigin(0.5, BODY_PIVOT + lift / (BODY_SIZE * BODY_SCALE))
-      .setFlipX(mirrorLanding || (modular && direction === 'left'))
+      .setFlipX(modular && direction === 'left')
       .setAngle(lean)
       .setScale(BODY_SCALE)
       .setDepth(20 + visuals.player.y * 0.01);
     visuals.playerShadow
       .setDepth(worldState.area === 'interior' ? 15 : 8)
       .setPosition(visuals.player.x, visuals.player.y + 25)
-      .setScale(1 + 0.13 * tuck - bounce * 0.035 - jump * 0.012);
+      .setScale(1 - bounce * 0.035 - jump * 0.012);
     if (hero.hurtFlash > 0) {
       visuals.player.setTint(0xa4eaff);
     } else {
@@ -309,74 +338,66 @@ export class HeroRenderer {
         : 1,
     );
 
-    if (modular)
-      this.motion.draw(journey.profile.skin, view, phase, bounce, jump, hero.hurtFlash > 0);
-    else this.motion.hide();
-    if (roll && t - this.lastTrace >= 0.053) {
-      this.lastTrace = t;
-      const p = visuals.player;
-      const echo = this.context.add
-        .image(p.x, p.y, key)
-        .setOrigin(p.originX, p.originY)
-        .setScale(BODY_SCALE)
-        .setRotation(p.rotation)
-        .setFlipX(p.flipX)
-        .setDepth(9)
-        .setTint(0xa6ede0)
-        .setAlpha(0.15 * tuck);
-      this.context.tweens.add({
-        targets: echo,
-        alpha: 0,
-        duration: 115,
-        onComplete: () => echo.destroy(),
+    if (modular) {
+      const elapsed = Math.max(0, poseTime);
+      const impact = Math.min(
+        1,
+        Math.max(
+          0,
+          (elapsed - poseSpec.windup) / Math.max(0.001, poseSpec.activeEnd - poseSpec.windup),
+        ),
+      );
+      const transfer = impact * impact * (3 - 2 * impact);
+      const weight = pose.ready * (-0.65 + 1.65 * Math.sin(Math.PI * transfer * 0.7));
+      const descent = jump > 0 ? -Math.cos((Math.PI * elapsed) / w.duration) : 0;
+      const gesture = {
+        phase,
+        stride,
+        turn,
+        drive: pose.ready,
+        guard: brace,
+        jump,
+        descent,
+        weight,
+      };
+      const rig = this.rig;
+      rig.pose(this.context, view, look, lift, gesture);
+      this.motion.draw(
+        journey.profile.skin,
+        view,
+        phase,
+        bounce,
+        jump,
+        hero.hurtFlash > 0,
+        viewMix,
+        gesture,
+        rig,
+      );
+      rig.tailTip(
+        this.context,
+        this.motion.parts[6],
+        0.08 * Math.sin(t * 2.72 - 0.75) +
+          stride * 0.109 * Math.sin(phase * 2 * Math.PI - 1.75) -
+          side * 0.12 * weight,
+      );
+      drawArmor(this.context, {
+        view,
+        mirror: rig.torso.mirror,
+        point: rig.torso.point,
+        angle: rig.torso.angle,
+        hipPoint: rig.hips.point,
+        hipAngle: rig.hips.angle,
+        phase,
+        stride,
+        jump,
+        drive: pose.ready,
+        turn,
       });
+    } else {
+      this.motion.hide();
+      this.rig.hide();
+      hideArmor(this.context);
     }
-    const armor = journey.profile.armor;
-    // Кадры переката уже содержат согнутые лапы. Привязываем ткань к спине в каждом кадре.
-    const anchor =
-      direction === 'front'
-        ? [
-            [51, 52],
-            [43, 56],
-            [53, 67],
-            [65, 55],
-          ]
-        : direction === 'back'
-          ? [
-              [46, 45],
-              [39, 68],
-              [53, 66],
-              [51, 47],
-            ]
-          : [
-              [53, 43],
-              [55, 50],
-              [47, 62],
-              [54, 44],
-            ];
-    const [rx, ry] = anchor[rollPhase] ?? [0, 0];
-    const torso = roll
-      ? this.bodyPoint(
-          ((direction === 'left' ? 97 - rx : rx) - 48.5) * 0.948,
-          (ry - 66) * 0.948,
-          lift,
-        )
-      : this.bodyPoint(profile ? side * 1.1 : 0, direction === 'back' ? -20 : -16, lift);
-    const width = profile ? 22 : 29;
-    const height = direction === 'back' ? 26 : armor === 'robe' ? 34 : 30;
-    visuals.armorSprite
-      .setVisible(this.context.flow.state !== 'dying' && armor !== 'travel')
-      .setTexture(
-        `armor-${armor}-${roll && rollPhase > 0 && rollPhase < 3 ? 'back' : profile ? 'side' : direction}`,
-      )
-      .setPosition(torso.x, torso.y)
-      .setDisplaySize((roll ? 21 : width) * ARMOR_SCALE, (roll ? 17 : height) * ARMOR_SCALE)
-      .setFlipX(direction === 'left')
-      .setAngle(visuals.player.angle + (roll ? side * [12, 83, 160, 15][rollPhase] : 0))
-      .setAlpha(visuals.player.alpha)
-      .setDepth(visuals.player.depth + 0.1);
-    if (hero.hurtFlash > 0) visuals.armorSprite.setTint(0xa4eaff);
-    else visuals.armorSprite.clearTint();
     const swing = pose.rotation - Math.PI / 2 + visuals.player.rotation;
     const art = WEAPON_ART[w.id];
     const rotation = pose.rotation + visuals.player.rotation;
@@ -391,52 +412,51 @@ export class HeroRenderer {
     const relaxedHand = (index: number) => {
       const motion = index ? reach : swingArm;
       const across = index ? -side : side;
-      return this.bodyPoint(
-        profile
+      const grip = this.motion.followPalm(index, {
+        x: profile
           ? side * ((index ? 8.6 : 0) + motion * 8.5 + 2 * stride)
-          : across * (13.6 - motion * 1.8),
-        -4.4 - 3.4 * stride - motion * (profile ? 4.6 : 3.6) + breath * 0.28,
-        lift,
-      );
+          : across * (13.45 - motion * 1.95),
+        y: -4.4 - 3.4 * stride - motion * (profile ? 4.6 : 3.6) + breath * 0.28,
+      });
+      return this.bodyPoint(grip.x, grip.y, lift);
     };
     const freeElbow = (index: number) => {
       const motion = index ? reach : swingArm;
       const lateral = profile
-        ? (index ? 4.8 : -6.1) + 5.4 * motion - 1.65 * stride
-        : (index ? -1 : 1) * (14.1 + 0.72 * motion);
+        ? (index ? 4.8 : -7.8) + 5.4 * motion - 1.65 * stride
+        : (index ? -1 : 1) * (15.65 + 0.9 * motion);
       return this.bodyPoint(side * lateral, -13.3 - 1.15 * stride - 1.3 * motion, lift);
     };
     let hand = this.bodyPoint(pose.handX, pose.handY, lift);
-    let other = pose.casting ? this.bodyPoint(pose.otherX, pose.otherY, lift) : relaxedHand(1);
-    if (hero.dodgeLeft <= 0) {
-      if (!held) {
-        hand = relaxedHand(0);
-        other = relaxedHand(1);
-      } else if (pose.both) {
-        const distance = w.style === 'spear' ? -12 : w.style === 'axe' ? -8 : -6;
-        const dx = Math.cos(rotation - Math.PI / 2) * distance;
-        const dy = Math.sin(rotation - Math.PI / 2) * distance;
-        for (let n = 0; n < 4; n++) {
-          hand = this.reachableGrip(hand, shoulders[0], rotation);
-          other = { x: hand.x + dx, y: hand.y + dy };
-          const clamped = this.reachableGrip(other, shoulders[1], rotation);
-          hand.x += clamped.x - other.x;
-          hand.y += clamped.y - other.y;
-        }
-        other = { x: hand.x + dx, y: hand.y + dy };
-      } else {
+    const freeHand = relaxedHand(1);
+    let other = pose.casting ? this.bodyPoint(pose.otherX, pose.otherY, lift) : freeHand;
+    if (!held) {
+      hand = relaxedHand(0);
+      other = freeHand;
+    } else if (pose.both) {
+      const distance = w.style === 'spear' ? -12 : w.style === 'axe' ? -8 : -6;
+      const dx = Math.cos(rotation - Math.PI / 2) * distance;
+      const dy = Math.sin(rotation - Math.PI / 2) * distance;
+      for (let n = 0; n < 4; n++) {
         hand = this.reachableGrip(hand, shoulders[0], rotation);
-        other = this.reachableGrip(
-          other,
-          shoulders[1],
-          pose.casting
-            ? pose.otherAngle + visuals.player.rotation
-            : Math.PI + visuals.player.rotation,
-        );
+        other = { x: hand.x + dx, y: hand.y + dy };
+        const clamped = this.reachableGrip(other, shoulders[1], rotation);
+        hand.x += (clamped.x - other.x) * pose.assist;
+        hand.y += (clamped.y - other.y) * pose.assist;
       }
+      other = { x: hand.x + dx, y: hand.y + dy };
+    } else {
+      hand = this.reachableGrip(hand, shoulders[0], rotation);
+      other = this.reachableGrip(
+        other,
+        shoulders[1],
+        pose.casting
+          ? pose.otherAngle + visuals.player.rotation
+          : Math.PI + visuals.player.rotation,
+      );
     }
     if (held && modular && (pose.both || pose.casting)) {
-      const rest = relaxedHand(1);
+      const rest = freeHand;
       const assist = pose.both ? pose.assist : pose.ready;
       other = { x: rest.x + (other.x - rest.x) * assist, y: rest.y + (other.y - rest.y) * assist };
     }
@@ -449,65 +469,41 @@ export class HeroRenderer {
       .setPosition(hand.x, hand.y)
       .setRotation(rotation)
       .setDepth(weaponDepth)
-      .setAlpha(visuals.player.alpha * (1 - tuck * tuck) ** 2);
-    this.hideArms();
+      .setAlpha(visuals.player.alpha);
+    this.hideHands();
     if (modular && !held) {
       const depth = visuals.player.depth;
       for (let i = 0; i < 2; i++) {
         const z = profile ? (i === 0 ? 0.25 : -0.25) : direction === 'back' ? -0.2 : 0.2;
         const angle = Math.PI + visuals.player.rotation;
-        const grip = this.reachableGrip(i ? other : hand, shoulders[i], angle);
-        this.drawArm(
-          i,
-          shoulders[i],
-          grip,
+        const grip = this.reachableGrip(
+          this.rig.freeWrist(i, i ? other : hand),
+          this.rig.shoulder(i, i ? other : hand),
           angle,
-          depth + z,
-          false,
-          profile ? -side : side,
-          freeElbow(i),
         );
+        this.drawArm(i, shoulders[i], grip, angle, depth + z, profile, side, false, freeElbow(i));
       }
     } else if (held) {
-      if (hero.dodgeLeft > 0) {
-        visuals.arms[0].hand
-          .setVisible(true)
-          .setTexture('hand-grip')
-          .setFlipX(false)
-          .setOrigin(0.5, HAND_PIVOT)
-          .setPosition(hand.x, hand.y)
-          .setDisplaySize(8 * ARM_SCALE, 11 * ARM_SCALE)
-          .setRotation(rotation)
-          .setDepth(weaponDepth + 0.08)
-          .setAlpha(visuals.sword.alpha);
-      } else {
-        this.drawArm(
-          0,
-          shoulders[0],
-          hand,
-          rotation,
-          weaponDepth - 0.24,
-          false,
-          profile ? -side : side,
-        );
-        this.drawArm(
-          1,
-          shoulders[1],
-          other,
-          pose.both
-            ? rotation
-            : pose.casting
-              ? pose.otherAngle + visuals.player.rotation
-              : Math.PI + visuals.player.rotation,
-          pose.both
-            ? weaponDepth - 0.25
-            : visuals.player.depth + (direction === 'back' || profile ? -0.2 : 0.18),
-          pose.casting,
-          side,
-          freeElbow(1),
-          pose.both ? pose.assist : pose.casting ? pose.ready : 0,
-        );
-      }
+      this.drawArm(0, shoulders[0], hand, rotation, weaponDepth - 0.24, profile, side, false);
+      this.drawArm(
+        1,
+        shoulders[1],
+        pose.both || pose.casting ? other : this.rig.freeWrist(1, other),
+        pose.both
+          ? rotation
+          : pose.casting
+            ? pose.otherAngle + visuals.player.rotation
+            : Math.PI + visuals.player.rotation,
+        pose.both
+          ? weaponDepth - 0.25
+          : visuals.player.depth + (direction === 'back' || profile ? -0.2 : 0.18),
+        profile,
+        side,
+        pose.casting && pose.ready > 0.2,
+        freeElbow(1),
+        pose.both ? pose.assist : pose.casting ? pose.ready : 0,
+        pose.both && pose.assist > 0.55 ? weaponDepth + 0.02 : undefined,
+      );
     }
 
     return { t, w, poseTime, poseSpec, held, art, rotation, hand, swing, lift };
@@ -615,7 +611,7 @@ export class HeroRenderer {
     }
     if (hero.shieldLeft > 0) {
       // Centre the ward on the moving torso, clear of the eyes and ears.
-      const centre = this.bodyPoint(0, -14, frame.lift);
+      const centre = 'centre' in frame ? frame.centre : this.bodyPoint(0, -14, frame.lift);
       const radius = 51 + Math.sin(t * 5) * 1.4;
       const shine = Math.min(1, hero.shieldLeft / 0.2);
       g.lineStyle(5, 0x78d6f4, 0.13 * shine);

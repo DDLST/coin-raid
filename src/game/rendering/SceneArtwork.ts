@@ -12,15 +12,14 @@ import { createArtwork } from './textures/BaseTextures';
 import {
   BODY_PIVOT,
   BODY_SCALE,
-  ARM_PIVOT,
   HAND_PIVOT,
   createArmedMotionArtwork,
   createHeroArtwork,
-  createRollArtwork,
 } from './textures/CharacterTextures';
 import { createGroveArtwork } from './textures/GroveTextures';
 import { createMysticArtwork } from './textures/EnemyTextures';
 import { createVillageArtwork } from './textures/VillageTextures';
+import { createSleeve } from './HeroArm';
 import { weaponTexture } from './WeaponAnimation';
 
 /** Создание текстур и графических объектов сцены. */
@@ -38,7 +37,6 @@ export function createSceneArtwork(scene: GameScene): void {
     createGroveArtwork(scene);
     createArmedMotionArtwork(scene);
 
-    createRollArtwork(scene);
     createResidentArtwork(scene);
     scene.textures.createCanvas(ARTWORK_READY_KEY, 1, 1)?.refresh();
   }
@@ -53,8 +51,7 @@ export function createSceneArtwork(scene: GameScene): void {
     .setDepth(20);
   scene.visuals.arms = Array.from({ length: 2 }, () => ({
     shoulder: scene.add.image(0, 0, 'pauldron-iron').setVisible(false),
-    upper: scene.add.image(0, 0, 'arm-upper').setOrigin(0.5, ARM_PIVOT).setVisible(false),
-    forearm: scene.add.image(0, 0, 'arm-bracer').setOrigin(0.5, ARM_PIVOT).setVisible(false),
+    sleeve: createSleeve(scene),
     hand: scene.add.image(0, 0, 'hand-grip').setOrigin(0.5, HAND_PIVOT).setVisible(false),
   }));
   scene.visuals.sword = scene.add

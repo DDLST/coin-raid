@@ -27,8 +27,7 @@ export class RenderState {
   animationTime = 0;
   arms: {
     shoulder: Phaser.GameObjects.Image;
-    upper: Phaser.GameObjects.Image;
-    forearm: Phaser.GameObjects.Image;
+    sleeve: Phaser.GameObjects.Image;
     hand: Phaser.GameObjects.Image;
   }[] = [];
   weaponTrail: (Point & { angle: number; at: number })[] = [];

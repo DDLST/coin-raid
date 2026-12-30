@@ -1679,34 +1679,6 @@ export const WEAPON_SIZE = Object.fromEntries(
   WEAPONS.map((w) => [w.id, WEAPON_ART[w.id].size]),
 ) as Record<WeaponId, number>;
 
-// Центры кистей на четырёх рисунках переката. Учитывается исходная сетка 128 × 128.
-export const ROLL_GRIPS: Record<string, readonly (readonly [number, number])[]> = {
-  front: [
-    [86, 97],
-    [60, 107],
-    [43, 80],
-    [52, 109],
-  ],
-  back: [
-    [101, 60],
-    [71, 73],
-    [62, 55],
-    [111, 107],
-  ],
-  left: [
-    [55, 52],
-    [61, 95],
-    [53, 64],
-    [88, 103],
-  ],
-  right: [
-    [95, 46],
-    [48, 88],
-    [52, 63],
-    [94, 96],
-  ],
-};
-
 export const UPPER_ARM_LENGTH = 12;
 export const FOREARM_LENGTH = 14;
 
@@ -2134,8 +2106,6 @@ export const EQUIPMENT_ATLAS_FRAMES: [string, number, number, number, number][] 
   ['staff', 910, 0, 1034, 352],
   ['dawnblade', 124, 345, 270, 663],
   ['runicstaff', 384, 345, 510, 659],
-  ['arm-upper', 642, 357, 779, 649],
-  ['arm-bracer', 924, 352, 1037, 652],
   ['hand-palm', 121, 663, 258, 866],
   ['hand-grip', 383, 659, 518, 867],
   ['hand-open', 645, 651, 805, 869],

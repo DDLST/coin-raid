@@ -160,16 +160,23 @@ export function createCombatArtwork(scene: Phaser.Scene): void {
 export function createEquipmentArtwork(scene: Phaser.Scene): void {
   const atlas = spriteSheet(scene, 'equipment-atlas');
   for (const [key, x, y, right, bottom] of EQUIPMENT_ATLAS_FRAMES) {
-    const equipment = !key.startsWith('arm-') && !key.startsWith('hand-');
+    const equipment = !key.startsWith('hand-');
     if (equipment) {
       paintSprite(scene, atlas, 'held-' + key, [x, y, right, bottom], 256, 8);
       continue;
     }
-    // Arms and gloves have their own pivots in HeroRenderer.
+    // The glove pivot is the point where the fingers close around the hilt.
     const t = scene.textures.createCanvas(key, 40, 40);
     if (!t) throw Error('Arm texture unavailable');
     const c = t.getContext();
     c.imageSmoothingQuality = 'high';
+    // The grip reference includes a short length of the old hilt.
+    // Retain the knuckles only so the actual weapon passes through the fist.
+    if (key === 'hand-grip') {
+      c.beginPath();
+      c.rect(4, 7.1, 32, 29);
+      c.clip();
+    }
     c.drawImage(cutSprite(atlas, [x, y, right, bottom]), 4, 4, 32, 32);
     t.refresh();
   }

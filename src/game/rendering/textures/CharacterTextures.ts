@@ -10,7 +10,6 @@ const BODY_PAD = 10;
 export const BODY_SIZE = 128 + 2 * BODY_PAD;
 export const BODY_PIVOT = (BODY_PAD + 128 * 0.68) / BODY_SIZE;
 export const ARM_SCALE = 40 / 32;
-export const ARM_PIVOT = 4 / 40;
 export const HAND_PIVOT = (4 + 32 * 0.36) / 40;
 
 export function createPose(
@@ -65,38 +64,12 @@ export function createHeroArtwork(scene: Phaser.Scene): void {
 }
 
 export function createArmedMotionArtwork(scene: Phaser.Scene, selected = 'fox'): void {
-  if (scene.textures.exists(selected + '-arm-upper')) return;
+  const key = selected + '-hand-grip';
+  if (scene.textures.exists(key)) return;
   const skin = SKINS.find((s) => s.id === selected);
   if (!skin) return;
-  const upper = scene.textures.get('arm-upper').getSourceImage() as CanvasImageSource;
-  const cuff = scene.textures.get('arm-bracer').getSourceImage() as CanvasImageSource;
-  createPose(scene, selected + '-arm-upper', skin, (c) => c.drawImage(upper, 0, 0), 40);
-  createPose(scene, selected + '-arm-bracer', skin, (c) => c.drawImage(cuff, 0, 0), 40);
-}
-
-export function createRollArtwork(scene: Phaser.Scene, selected = 'fox'): void {
-  if (scene.textures.exists(selected + '-front-roll-0')) return;
-  const skin = SKINS.find((s) => s.id === selected);
-  if (!skin) return;
-  const sheet = spriteSheet(scene, 'roll-atlas', true);
-  // Only the separators move. Keep the original grip and shoulder coordinates.
-  const columns = [0, 152, 285, 432, 576];
-  const rows = [0, 144, 282, 422, 576];
-  const k = 128 / 144;
-  for (const [row, direction] of HERO_DIRECTIONS.entries()) {
-    for (let i = 0; i < 4; i++) {
-      const left = i === 3 && row >= 2 ? 424 : columns[i];
-      const right = i === 2 && row >= 2 ? 424 : columns[i + 1];
-      const piece = cutSprite(sheet, [left, rows[row], right, rows[row + 1]]);
-      createPose(scene, selected + '-' + direction + '-roll-' + i, skin, (c) =>
-        c.drawImage(
-          piece,
-          BODY_PAD + (left - i * 144) * k,
-          BODY_PAD + (rows[row] - row * 144) * k,
-          piece.width * k,
-          piece.height * k,
-        ),
-      );
-    }
+  for (const key of ['hand-grip', 'hand-palm', 'hand-open']) {
+    const source = scene.textures.get(key).getSourceImage() as HTMLCanvasElement;
+    createPose(scene, selected + '-' + key, skin, (c) => c.drawImage(source, 0, 0), 40);
   }
 }
